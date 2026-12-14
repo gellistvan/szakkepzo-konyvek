@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nettó–bruttó–ÁFA átváltó</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="dir">Irány</label><select id="dir" aria-label="Irány"><option value="1" selected>nettóból bruttó</option><option value="2">bruttóból nettó</option></select></div>
+<div class="row"><label for="amt">Összeg (a kiválasztott irány bemenete)</label><input id="amt" type="range" min="100" max="100000" step="10" value="1200" aria-label="Összeg (a kiválasztott irány bemenete)"><output id="amt_o" for="amt"></output></div>
+<div class="row"><label for="rate">ÁFA-kulcs</label><select id="rate" aria-label="ÁFA-kulcs"><option value="5">5 %</option><option value="18">18 %</option><option value="27" selected>27 %</option></select></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 520 250" role="img" aria-label="Három oszlop: nettó ár, ÁFA, bruttó ár a megadott kulcs szerint; az oszlopok magassága a megadott összegekkel arányos."></svg>
+<p class="small">Tanulási példa, a kulcs ellenőrizendő (aktuális mérték: hatályos ÁFA törvény). Bruttó = nettó · (1 + k); nettó = bruttó / (1 + k); az ÁFA a nettó k-szorosa.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"amt":"Ft"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const k=v.rate/100, net=v.dir===1?v.amt:v.amt/(1+k), afa=net*k, br=net+afa;
+const defs=document.createElementNS(NS,"defs"), pt=document.createElementNS(NS,"pattern");
+pt.setAttribute("id","hat");pt.setAttribute("width","8");pt.setAttribute("height","8");pt.setAttribute("patternUnits","userSpaceOnUse");pt.setAttribute("patternTransform","rotate(45)");
+const pl=document.createElementNS(NS,"line");pl.setAttribute("x1","0");pl.setAttribute("y1","0");pl.setAttribute("x2","0");pl.setAttribute("y2","8");pl.setAttribute("stroke",css("--line"));pl.setAttribute("stroke-width","2");
+pt.appendChild(pl);defs.appendChild(pt);FIG.svg.appendChild(defs);
+const Y0=20,H=190,X0=60,mx=Math.max(br,1),sy=g=>Y0+H-g/mx*H;
+el("line",{x1:X0,y1:Y0+H,x2:X0+420,y2:Y0+H,stroke:css("--line")});
+const B=[["nettó",net,"none"],["ÁFA ("+fmt(v.rate,0)+" %)",afa,"url(#hat)"],["bruttó",br,css("--hl")]];
+B.forEach((b,i)=>{const x=X0+30+i*135;
+  el("rect",{x:x,y:sy(b[1]),width:90,height:sy(0)-sy(b[1]),fill:b[2],"fill-opacity":i===2?0.5:1,stroke:css("--line"),"stroke-width":1.5});
+  el("text",{x:x+45,y:sy(b[1])-6,"text-anchor":"middle","font-size":13,"font-weight":"bold"},fmt(b[1],0).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" Ft");
+  el("text",{x:x+45,y:Y0+H+18,"text-anchor":"middle","font-size":12},b[0]);});
+const chk=br/(1+k);
+status("<b>Képlet:</b> ÁFA = nettó · "+fmt(v.rate,0)+"/100; bruttó = nettó · "+fmt(1+k,2)+". <b>Ellenőrzés:</b> bruttó / "+fmt(1+k,2)+" = "+fmt(chk,0)+" Ft "+(Math.abs(chk-net)<0.5?"<span class='ok'>= nettó</span>":"<span class='bad'>≠ nettó</span>")+". Példák 27 %-nál: nettó 1 200 → ÁFA 324, bruttó 1 524; bruttó 15 240 → nettó 12 000, ÁFA 3 240; nettó 8 000 → bruttó 10 160.");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

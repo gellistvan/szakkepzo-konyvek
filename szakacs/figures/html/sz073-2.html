@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sózás és bepárlás</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="m">Kezdeti levestömeg</label><input id="m" type="range" min="5" max="20" step="1" value="10" aria-label="Kezdeti levestömeg"><output id="m_o" for="m"></output></div>
+<div class="row"><label for="e">Elpárolgott víz aránya</label><input id="e" type="range" min="0" max="40" step="1" value="25" aria-label="Elpárolgott víz aránya"><output id="e_o" for="e"></output></div>
+<div class="row"><label for="s">Az elején adott só (a tervezett %-a)</label><input id="s" type="range" min="0" max="100" step="1" value="100" aria-label="Az elején adott só (a tervezett %-a)"><output id="s_o" for="s"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 250" role="img" aria-label="Csúszkás számoló: a bepárlás növelésével a leves sókoncentrációja 0,9%-ról 1,2% fölé emelkedik, ha a teljes sót az elején adjuk."></svg>
+<p class="small">Szemléltető számítás tanulási értékekkel: a tervezett só a kezdeti tömeg 0,9 %-a (10 kg-nál 90 g); c = m_só / (m_leves − m_elpárolgott). Alapérték: 90 g az elején, 25 % elpárolgás → 1,2 % (túlsózott); 67 %-nál (60 g) → 0,8 %, a végén 7,5 g-mal 0,9 %. Üzemben a receptúra az irányadó.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"m":"kg", "e":"%", "s":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const m0=v.m*1000, ev=v.e/100, sh=v.s/100, W=640, H=250;
+const plan=m0*0.009, s0=plan*sh, mf=m0*(1-ev), c=s0/mf*100, tgt=0.9, tsalt=mf*tgt/100, diff=s0-tsalt;
+const fg=css("--fg")||"#111", X=p=>50+p*(540/1.8);
+el("rect",{x:X(0.8),y:60,width:X(1.0)-X(0.8),height:60,fill:"rgba(46,125,50,.35)",stroke:"#2e7d32"});
+el("rect",{x:X(1.0),y:60,width:X(1.8)-X(1.0),height:60,fill:"rgba(183,28,28,.22)"});
+el("text",{x:(X(0.8)+X(1.0))/2,y:52,"text-anchor":"middle","font-size":12,fill:"#2e7d32"},"tanulási tartomány 0,8–1,0 %");
+el("text",{x:(X(1.0)+X(1.8))/2,y:52,"text-anchor":"middle","font-size":12,fill:"#b71c1c"},"túlsózott");
+el("line",{x1:50,x2:590,y1:120,y2:120,stroke:fg});
+for(let p=0;p<=1.8001;p+=0.2){el("line",{x1:X(p),x2:X(p),y1:120,y2:126,stroke:fg});el("text",{x:X(p),y:142,"text-anchor":"middle","font-size":12,fill:fg},fmt(p,1));}
+el("text",{x:320,y:160,"text-anchor":"middle","font-size":12,fill:fg},"sókoncentráció (%)");
+el("line",{x1:X(tgt),x2:X(tgt),y1:55,y2:125,stroke:fg,"stroke-dasharray":"5 3","stroke-width":2});
+el("text",{x:X(tgt),y:40,"text-anchor":"middle","font-size":12,"font-weight":"bold",fill:fg},"cél 0,9 %");
+const cx=X(Math.min(c,1.8));
+const col=c>1.0005?"#b71c1c":(c<0.7995?"#c55a11":"#2e7d32");
+el("rect",{x:50,y:78,width:Math.max(0,cx-50),height:24,fill:col,opacity:.75});
+el("circle",{cx:cx,cy:90,r:9,fill:col,stroke:fg,"stroke-width":2});
+el("text",{x:Math.min(cx,560),y:76,"text-anchor":"middle","font-size":13,"font-weight":"bold",fill:fg},fmt(c,2)+" %");
+const q=c>1.0005?"TÚLSÓZOTT":(c<0.7995?"híg (még sózható)":"a tanulási tartományban");
+el("text",{x:320,y:200,"text-anchor":"middle","font-size":13,fill:fg},"c = "+fmt(s0,1)+" g / "+fmt(mf/1000,2)+" kg = "+fmt(c,2)+" %");
+el("text",{x:320,y:222,"text-anchor":"middle","font-size":12,fill:fg},"a végső tömeg 0,9 %-a: "+fmt(tsalt,1)+" g só; az elején adott: "+fmt(s0,1)+" g");
+status("<b class='"+(c>1.0005?"bad":(c<0.7995?"":"ok"))+"'>"+q+"</b> – "+fmt(v.m,0)+" kg leves, "+fmt(v.e,0)+" % elpárolgás, a tervezett só "+fmt(v.s,0)+" %-a az elején ("+fmt(s0,1)+" g). Végső koncentráció: <b>"+fmt(c,2)+" %</b> (cél 0,9 %). "+
+ (diff>0.05?"Többlet a célhoz képest: <b>"+fmt(diff,1)+" g</b> – a leves sósabb a kelleténél.":(diff<-0.05?"Hiányzó só a célig: <b>"+fmt(-diff,1)+" g</b> – a végén kóstolva pótolható.":"A célnak megfelel.")));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

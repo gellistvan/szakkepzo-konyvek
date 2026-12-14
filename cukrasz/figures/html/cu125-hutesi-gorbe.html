@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hűtési görbe-szimulátor: főzött krém</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="mode">Hűtési mód</label><select id="mode" aria-label="Hűtési mód"><option value="1">szobahőn (22 °C)</option><option value="2">hűtőszekrényben (4 °C)</option><option value="3" selected>jeges vízfürdőben (2 °C)</option><option value="4">gyorshűtőben (0 °C)</option></select></div>
+<div class="row"><label for="dd">Rétegvastagság</label><input id="dd" type="range" min="1" max="15" step="0.5" value="3" aria-label="Rétegvastagság"><output id="dd_o" for="dd"></output></div>
+<div class="row"><label for="stir">Keverés</label><input id="stir" type="checkbox" checked aria-label="Keverés"></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 300" role="img" aria-label="Hőmérséklet–idő diagram: a főzött krém maghőmérséklete a rétegvastagság és a hűtési mód függvényében; a jeges vízfürdőben a vékony réteg gyorsan lehűl, a magas, hűtőszekrényben álló réteg a határidőn túl is meleg marad; a kritikus határok sávként és függőleges vonalként láthatók."></svg>
+<p class="small">Newton-hűlés: T(t) = T_környezet + (86 − T_környezet)·e^(−t/τ), τ = k·d² (k perc/cm²: szoba 6, hűtő 3, jeges fürdő keverve 0,4, gyorshűtő 0,25; keverés a jeges fürdőnél nélkül ×3, a többinél ×0,6). Határ: 60 → 20 °C legfeljebb 2 óra, majd 5 °C alá további legfeljebb 4 óra (a cu125 HACCP-táblázata; ellenőrizendő). Szemléltető, egyszerűsített modell, nem mért adat: a relatív hatást (vastagság, hűtési mód) mutatja; az 5. feladat 28 °C-os és a valós eset 68 °C-os adata mérés-jellegű példaadat, amelyet a modell nem pontosan ad vissza (a magas réteg a modellben még lassabban hűl, a határ így sem teljesül).</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"dd":"cm"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+function mk(R,xmin,xmax,ymin,ymax){return {sx:v=>R.x+(v-xmin)/(xmax-xmin)*R.w, sy:v=>R.y+R.h-(v-ymin)/(ymax-ymin)*R.h};}
+function axes(R,m,xt,yt,xl,yl){
+  el("line",{x1:R.x,y1:R.y+R.h,x2:R.x+R.w,y2:R.y+R.h,stroke:css("--line"),"stroke-width":1.5});
+  el("line",{x1:R.x,y1:R.y,x2:R.x,y2:R.y+R.h,stroke:css("--line"),"stroke-width":1.5});
+  xt.forEach(t=>{el("line",{x1:m.sx(t[0]),y1:R.y,x2:m.sx(t[0]),y2:R.y+R.h,stroke:css("--grid"),"stroke-width":0.6});
+    el("text",{x:m.sx(t[0]),y:R.y+R.h+14,"font-size":11,"text-anchor":"middle"},t[1]);});
+  yt.forEach(t=>{el("line",{x1:R.x,y1:m.sy(t[0]),x2:R.x+R.w,y2:m.sy(t[0]),stroke:css("--grid"),"stroke-width":0.6});
+    el("text",{x:R.x-6,y:m.sy(t[0])+4,"font-size":11,"text-anchor":"end"},t[1]);});
+  el("text",{x:R.x+R.w/2,y:R.y+R.h+32,"font-size":12,"text-anchor":"middle"},xl);
+  el("text",{x:12,y:R.y+R.h/2,"font-size":12,"text-anchor":"middle",transform:"rotate(-90 12 "+(R.y+R.h/2)+")"},yl);}
+function line(m,pts,o){el("polyline",Object.assign({points:pts.map(p=>m.sx(p[0])+","+m.sy(p[1])).join(" "),fill:"none",stroke:css("--line"),"stroke-width":2.2},o||{}));}
+
+const M={room:["szobahőn",22,6],fridge:["hűtőszekrényben",4,3],ice:["jeges vízfürdőben",2,0.4],blast:["gyorshűtőben",0,0.25]};
+const key=["room","fridge","ice","blast"][v.mode-1], T0=86, tk=M[key][1];
+let k=M[key][2]; if(key=="ice"){if(!v.stir)k*=3;} else if(v.stir)k*=0.6;
+const tau=k*v.dd*v.dd, Tof=t=>tk+(T0-tk)*Math.exp(-t/tau);
+const tto=T=>T<=tk?Infinity:-tau*Math.log((T-tk)/(T0-tk));
+const TM=480, R={x:60,y:15,w:470,h:230}, m=mk(R,0,TM,0,90);
+el("rect",{x:R.x,y:m.sy(60),width:R.w,height:m.sy(5)-m.sy(60),fill:css("--grid"),"fill-opacity":0.6});
+el("text",{x:R.x+R.w-4,y:m.sy(60)+13,"font-size":11,"text-anchor":"end","font-weight":"bold"},"veszélyzóna 5–60 °C");
+axes(R,m,[[0,"0"],[60,"1 h"],[120,"2 h"],[180,"3 h"],[240,"4 h"],[300,"5 h"],[360,"6 h"],[420,"7 h"],[480,"8 h"]],[[0,"0"],[20,"20"],[40,"40"],[60,"60"],[80,"80"]],"idő a főzés végétől","maghőmérséklet (°C)");
+[20,5].forEach(g=>el("line",{x1:R.x,y1:m.sy(g),x2:R.x+R.w,y2:m.sy(g),stroke:css("--line"),"stroke-dasharray":"2 3"}));
+const t60=tto(60), t20=tto(20), t5=tto(5);
+const dl1=t60+120, dl2=t60+360;
+[[dl1,"60→20: 2 h"],[dl2,"összesen 6 h"]].forEach((d,i)=>{if(isFinite(d[0])&&d[0]<=TM){el("line",{x1:m.sx(d[0]),y1:R.y,x2:m.sx(d[0]),y2:R.y+R.h,stroke:css("--hl2"),"stroke-width":1.5,"stroke-dasharray":"6 3"});
+  el("text",{x:m.sx(d[0])+3,y:R.y+11+i*12,"font-size":10},d[1]);}});
+const pts=[];for(let t=0;t<=TM;t+=2)pts.push([t,Tof(t)]);
+const ok1=(t20-t60)<=120, ok2=(t5-t60)<=360, ok=ok1&&ok2;
+line(m,pts,{"stroke-width":3,"stroke-dasharray":ok?"":"8 4"});
+[[t60,60,"o"],[t20,20,"s"],[t5,5,"^"]].forEach(p=>{if(isFinite(p[0])&&p[0]<=TM)el("circle",{cx:m.sx(p[0]),cy:m.sy(p[1]),r:5,fill:css("--bg")||"#fff",stroke:css("--line"),"stroke-width":2});});
+const f=x=>isFinite(x)?fmt(x,0)+" perc":"nem éri el (8 órán belül sem)";
+status("<b>"+M[key][0]+"</b>, réteg: <b>"+fmt(v.dd,1)+" cm</b>, "+(v.stir?"keverve":"keverés nélkül")+" (τ = "+fmt(tau,0)+" perc). 60 °C-ig: <b>"+f(t60)+"</b> · 20 °C-ig: <b>"+f(t20)+"</b> · 5 °C-ig: <b>"+f(t5)+"</b>. "
+ +"2 óránál: <b>"+fmt(Tof(120),0)+" °C</b>, 6 óránál: <b>"+fmt(Tof(360),0)+" °C</b>. A 60 → 20 °C szakasz: "+(isFinite(t20-t60)?fmt(t20-t60,0)+" perc":"–")+" (határ 120) "+(ok1?'<span class="ok">megfelelt</span>':'<span class="bad">nem felelt meg</span>')
+ +" · a 60 → 5 °C szakasz: "+(isFinite(t5-t60)?fmt(t5-t60,0)+" perc":"–")+" (határ 360) "+(ok2?'<span class="ok">megfelelt</span>':'<span class="bad">nem felelt meg</span>')
+ +(ok?"":' · <span class="bad"><b>Selejtezendő</b> (a görbe szaggatott)</span>'));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

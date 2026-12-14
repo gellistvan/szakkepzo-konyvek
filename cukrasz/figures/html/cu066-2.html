@@ -14,7 +14,7 @@ input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
 #status{margin:8px 0;min-height:3em}
 .ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
 svg{width:100%;height:auto;display:block}
-svg text{fill:var(--fg);font-family:system-ui,sans-serif}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
@@ -23,7 +23,7 @@ svg text{fill:var(--fg);font-family:system-ui,sans-serif}
 <div class="row"><label for="n">Adagszám</label><input id="n" type="range" min="1" max="24" step="1" value="12" aria-label="Adagszám"><output id="n_o" for="n"></output></div>
 <div id="status" aria-live="polite"></div>
 <svg id="v" viewBox="0 0 560 210" role="img" aria-label="Tápérték-kalkulátor: nyersanyagsorok tömeggel és 100 g-os adatokkal, sütési veszteség, adagszám; eredmény 100 g-ra és adagra"></svg>
-<p class="small">A tápanyagadatok a fejezet tanulási példái; valódi jelöléshez gyártói adatlap és hiteles tápanyagtáblázat kell, az átváltási tényezők és kerekítési szabályok az 1169/2011/EU rendelet szerint ellenőrizendők. Az 1. példa (10 %): 378 g, 1319 kJ / 315 kcal, 9,8 / 10,3 / 45,4 g; a 2. példa (12 %): 708,4 g, 2293 kJ, 8,2 / 33,7 / 53,1 / 0,4 g.</p>
+<p class="small">A tápanyagadatok a fejezet tanulási példái; valódi jelöléshez gyártói adatlap és hiteles tápanyagtáblázat kell, az átváltási tényezők és kerekítési szabályok az 1169/2011/EU rendelet szerint ellenőrizendők. Az 1. példa (10 %): 378 g, 1319 kJ / 313 kcal, 9,8 / 10,3 / 45,4 g; a 2. példa (12 %): 708,4 g, 2293 kJ, 8,2 / 33,7 / 53,1 / 0,4 g.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
@@ -51,15 +51,15 @@ if(window.LASTP!==v.preset){P[v.preset].forEach((r,i)=>r.forEach((x,j)=>{documen
 const rows=[];for(let i=0;i<6;i++){const r=[0,1,2,3,4,5].map(j=>document.getElementById("c"+i+"_"+j).value);if(r[0].trim()&&+r[1]>0)rows.push([r[0],...r.slice(1).map(x=>+x||0)]);}
 const m=rows.reduce((a,r)=>a+r[1],0), kesz=m*(1-v.loss/100);
 const t=[2,3,4,5].map(k=>rows.reduce((a,r)=>a+r[1]*r[k]/100,0));
-const e=17*t[0]+37*t[1]+17*t[2]+8*t[3], per=t.map(x=>x/kesz*100), e100=e/kesz*100, adag=kesz/v.n;
+const e=17*t[0]+37*t[1]+17*t[2]+8*t[3], per=t.map(x=>x/kesz*100), e100=e/kesz*100, kc100=(4*t[0]+9*t[1]+4*t[2]+2*t[3])/kesz*100, adag=kesz/v.n;
 const names=["energia","fehérje","zsír","szénhidrát","rost"];
 const vals100=[e100,...per], valsA=[e100*adag/100,...per.map(x=>x*adag/100)];
 el("text",{x:10,y:20,"font-size":13,"font-weight":"bold"},"nyers "+fmt(m,1)+" g → késztermék "+fmt(kesz,1)+" g; "+v.n+" adag, 1 adag "+fmt(adag,1)+" g");
 el("text",{x:170,y:46,"font-size":12,"font-weight":"bold"},"100 g-ban");el("text",{x:370,y:46,"font-size":12,"font-weight":"bold"},"1 adagban");
 names.forEach((nm,i)=>{const y=70+i*30;el("text",{x:10,y:y,"font-size":13},nm);
- const u=i?" g":" kJ";el("text",{x:170,y:y,"font-size":13},fmt(vals100[i],i?1:0)+u+(i?"":" / "+fmt(vals100[0]/4.184,0)+" kcal"));
- el("text",{x:370,y:y,"font-size":13},fmt(valsA[i],i?1:0)+u+(i?"":" / "+fmt(valsA[0]/4.184,0)+" kcal"));});
-status("Tápanyag = Σ m·c/100; késztömeg = "+fmt(m,1)+" g · (1 − "+fmt(v.loss,0)+" %) = <b>"+fmt(kesz,1)+" g</b>; energia: 17 kJ/g fehérje és szénhidrát, 37 kJ/g zsír, 8 kJ/g rost; kcal = kJ / 4,184. Összes energia: "+fmt(e,1)+" kJ.");
+ const u=i?" g":" kJ";el("text",{x:170,y:y,"font-size":13},fmt(vals100[i],i?1:0)+u+(i?"":" / "+fmt(kc100,0)+" kcal"));
+ el("text",{x:370,y:y,"font-size":13},fmt(valsA[i],i?1:0)+u+(i?"":" / "+fmt(kc100*adag/100,0)+" kcal"));});
+status("Tápanyag = Σ m·c/100; késztömeg = "+fmt(m,1)+" g · (1 − "+fmt(v.loss,0)+" %) = <b>"+fmt(kesz,1)+" g</b>; energia: 17 kJ/g fehérje és szénhidrát, 37 kJ/g zsír, 8 kJ/g rost; kcal: 4 kcal/g fehérje és szénhidrát, 9 kcal/g zsír, 2 kcal/g rost. Összes energia: "+fmt(e,1)+" kJ.");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HACCP-kockázati rács</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="gg">Gyakoriság G</label><input id="gg" type="range" min="1" max="5" step="1" value="3" aria-label="Gyakoriság G"><output id="gg_o" for="gg"></output></div>
+<div class="row"><label for="ss">Súlyosság S</label><input id="ss" type="range" min="1" max="5" step="1" value="5" aria-label="Súlyosság S"><output id="ss_o" for="ss"></output></div>
+<div class="row"><label for="thr">Küszöb (K ≥)</label><input id="thr" type="range" min="5" max="15" step="1" value="10" aria-label="Küszöb (K ≥)"><output id="thr_o" for="thr"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 330" role="img" aria-label="5×5 kockázati rács gyakoriság és súlyosság szerint; a csúszkákkal egy veszély pontja és a küszöb állítható"></svg>
+<p class="small">Tanulási példa: a pontozási skálát és a küszöbértéket (itt K ≥ 10) a HACCP-csoport határozza meg; nem hatósági előírás.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"gg":"", "ss":"", "thr":""};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const cx=g=>110+(g-1)*80, cy=s=>270-(s-1)*50;
+for(let g=1;g<=5;g++)for(let s=1;s<=5;s++){const k=g*s;
+  el("rect",{x:cx(g)-40,y:cy(s)-25,width:80,height:50,fill:k>=v.thr?"rgba(60,60,60,0.65)":"rgba(120,120,120,0.08)",stroke:css("--line"),"stroke-width":0.8});
+  el("text",{x:cx(g),y:cy(s)+5,"font-size":14,"text-anchor":"middle",fill:k>=v.thr?"#fff":css("--fg")},String(k));}
+const H={A:[3,5],B:[1,5],C:[3,4]};
+for(const n in H){el("rect",{x:cx(H[n][0])-36,y:cy(H[n][1])-21,width:72,height:42,fill:"none",stroke:css("--line"),"stroke-width":1.5,"stroke-dasharray":"4 3"});
+  el("text",{x:cx(H[n][0])-30,y:cy(H[n][1])-8,"font-size":12,"font-weight":"bold"},n);}
+el("rect",{x:cx(v.gg)-40,y:cy(v.ss)-25,width:80,height:50,fill:"none",stroke:css("--hl"),"stroke-width":4});
+for(let g=1;g<=5;g++){el("text",{x:cx(g),y:300,"font-size":12,"text-anchor":"middle"},String(g));el("text",{x:62,y:cy(g)+5,"font-size":12,"text-anchor":"end"},String(g));}
+el("text",{x:310,y:322,"font-size":12,"text-anchor":"middle"},"gyakoriság G");
+el("text",{x:14,y:160,"font-size":12,"text-anchor":"middle",transform:"rotate(-90 14 160)"},"súlyosság S");
+const K=v.gg*v.ss;
+status("<b>K = "+v.gg+" × "+v.ss+" = "+K+"</b> → "+(K>=v.thr?"a küszöb ("+v.thr+") fölött: a lépéssel kiemelten kell foglalkozni, döntési fa következik.":"a küszöb ("+v.thr+") alatt: GHP-szintű kezelés is elég lehet.")+" A fejezet példái: A = 15, C = 12, B = 5 (szaggatott keretek).");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

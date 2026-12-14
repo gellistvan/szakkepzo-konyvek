@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulációs lap</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="db">Adagszám</label><input id="db" type="range" min="1" max="100" step="1" value="1" aria-label="Adagszám"><output id="db_o" for="db"></output></div>
+<div class="row"><label for="hk">Haszonkulcs</label><input id="hk" type="range" min="0" max="300" step="5" value="130" aria-label="Haszonkulcs"><output id="hk_o" for="hk"></output></div>
+<div class="row"><label for="afa">ÁFA-kulcs (tanulási érték)</label><select id="afa" aria-label="ÁFA-kulcs (tanulási érték)"><option value="27" selected>27% (módszerpélda)</option><option value="5">5% (helyben fogyasztott étel)</option></select></div>
+<div class="row"><label for="unit">Mennyiség mértékegysége</label><select id="unit" aria-label="Mennyiség mértékegysége"><option value="ok" selected>helyes: g → kg, ml → l átváltással</option><option value="bad">hiba: a gramm számát kilogrammként számolja</option></select></div>
+<div class="row"><label for="rnd">Soronkénti kerekítés (egész Ft)</label><input id="rnd" type="checkbox" aria-label="Soronkénti kerekítés (egész Ft)"></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 330" role="img" aria-label="Táblázat a rántott szelet öt nyersanyagával, alatta az anyagköltség, a haszonkulccsal számolt nettó és az áfával számolt bruttó ár; csúszkák az adagszámhoz és a haszonkulcshoz."></svg>
+<p class="small">Tanulási árak (ellenőrizendő). Alapadatok: karaj 150 g, 2200 Ft/kg; liszt 20 g, 180 Ft/kg; tojás 0,5 db, 55 Ft/db; zsemlemorzsa 30 g, 600 Ft/kg; olaj 20 ml, 800 Ft/l. Összeg 395,10 Ft; nettó 908,73 Ft; bruttó 27%: 1 154,09 Ft, 5%: 954,17 Ft. Soronkénti kerekítéssel 396 Ft.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"db":"adag", "hk":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const R=[["Sertéskaraj",150,"g",2200,"Ft/kg",1000],["Liszt",20,"g",180,"Ft/kg",1000],["Tojás",0.5,"db",55,"Ft/db",1],["Zsemlemorzsa",30,"g",600,"Ft/kg",1000],["Olaj",20,"ml",800,"Ft/l",1000]];
+const W=640,H=330;S.setAttribute("viewBox","0 0 "+W+" "+H);
+const fg=css("--fg")||"#111";
+const num=(x,d)=>Number(x).toLocaleString("hu-HU",{minimumFractionDigits:d,maximumFractionDigits:d});
+const bad=v.unit==="bad";
+const xs=[14,200,300,420,540];
+["Nyersanyag","mennyiség (1 adag)","egységár","tétel költség (Ft)",v.rnd?"kerekítve":""].forEach((h,i)=>el("text",{x:xs[i],y:22,"font-size":12,"font-weight":"bold","text-anchor":i?"middle":"start"},h));
+el("line",{x1:8,x2:632,y1:30,y2:30,stroke:fg});
+let sum=0;const wrong=[];
+R.forEach((r,j)=>{const y=34+j*34;const wr=bad&&r[5]===1000;const q=wr?r[1]:r[1]/r[5];let cost=q*r[3];if(v.rnd)cost=Math.round(cost);sum+=cost;
+  if(wr)wrong.push(r[0]);
+  el("rect",{x:xs[3]-70,y:y,width:140,height:28,fill:"none",stroke:wr?"#b71c1c":"none","stroke-width":3});
+  el("text",{x:xs[0],y:y+19,"font-size":13},r[0]);
+  el("text",{x:xs[1],y:y+19,"font-size":13,"text-anchor":"middle"},num(r[1],r[1]%1?1:0)+" "+r[2]);
+  el("text",{x:xs[2],y:y+19,"font-size":13,"text-anchor":"middle"},r[3]+" "+r[4]);
+  el("text",{x:xs[3],y:y+19,"font-size":13,"text-anchor":"middle","font-weight":wr?"bold":"normal",fill:wr?"#b71c1c":fg},num(cost,v.rnd?0:2)+(wr?" ⚠":""));
+  if(wr)el("text",{x:xs[4]-20,y:y+19,"font-size":12,fill:"#b71c1c"},"ezerszeres!");});
+el("line",{x1:8,x2:632,y1:208,y2:208,stroke:fg});
+const net=sum*(1+v.hk/100),gross=net*(1+v.afa/100);
+const L=[["Összesen (SZUM)",sum],["Nettó ár ("+v.hk+"% haszonkulcs)",net],["Bruttó ár ("+v.afa+"% ÁFA)",gross]];
+L.forEach((l,j)=>{const y=212+j*28;el("text",{x:xs[0],y:y+16,"font-size":13,"font-weight":"bold"},l[0]);el("text",{x:xs[3],y:y+16,"font-size":13,"font-weight":"bold","text-anchor":"middle"},num(l[1],2));});
+status("1 adag: anyagköltség <b>"+num(sum,2)+" Ft</b>, nettó ár <b>"+num(net,2)+" Ft</b>, bruttó ár <b>"+num(gross,2)+" Ft</b>."+
+ (v.db>1?"<br>"+v.db+" adagra: anyagköltség "+num(sum*v.db,2)+" Ft, nettó "+num(net*v.db,2)+" Ft, bruttó "+num(gross*v.db,2)+" Ft.":"")+
+ (bad?'<br><span class="bad">Mértékegység-hiba: a gramm/milliliter számát kilogrammként/literként szorozták az egységárral ('+wrong.join(", ")+'), ezért a tételek ezerszeresek (pl. 150 × 2 200 = 330 000 Ft). Átváltás: g → kg, ml → l (÷ 1000).</span>':"<br>A képlet soronként: mennyiség (átváltva kg-ra/l-re) × egységár; az összeg a SZUM(). Alapadatokkal 395,10 Ft; 908,73 Ft; 1 154,09 Ft (27%) vagy 954,17 Ft (5%)."));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

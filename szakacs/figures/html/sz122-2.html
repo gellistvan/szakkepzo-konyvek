@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zselatinkalkulátor</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="ml">Folyadék</label><input id="ml" type="range" min="200" max="2000" step="50" value="800" aria-label="Folyadék"><output id="ml_o" for="ml"></output></div>
+<div class="row"><label for="gl">Zselatin-arány</label><input id="gl" type="range" min="6" max="20" step="1" value="12" aria-label="Zselatin-arány"><output id="gl_o" for="gl"></output></div>
+<div class="row"><label for="lap">Egy lap tömege</label><input id="lap" type="range" min="2" max="3.3" step="0.1" value="2.5" aria-label="Egy lap tömege"><output id="lap_o" for="lap"></output></div>
+<div class="row"><label for="sav">Savas folyadék (+20 %)</label><input id="sav" type="checkbox" aria-label="Savas folyadék (+20 %)"></div>
+<div class="row"><label for="alk">Alkoholos folyadék (+15 %)</label><input id="alk" type="checkbox" aria-label="Alkoholos folyadék (+15 %)"></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 600 235" role="img" aria-label="Csúszkás kalkulátor: a folyadék térfogatából és a zselatin arányából kiszámolja a gramm- és lapszámot, a savas és alkoholos korrekcióval és a kötésfok-sávval."></svg>
+<p class="small">Tanulási érték: zselatin = folyadék (l) · g/l · (1 + 0,20 savas + 0,15 alkoholos); kötésfok-sáv: 10 g/l puha, 12 g/l szeletelhető, 15 g/l kiborítható (ellenőrizendő: gyártói adat; a gyártói útmutató mérvadó).</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"ml":"ml", "gl":"g/l", "lap":"g"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const sav=v.sav, alk=v.alk, f=1+0.2*sav+0.15*alk;
+const g=v.ml/1000*v.gl*f, lap=g/v.lap, lapUp=Math.ceil(lap-1e-9);
+const fg=css("--fg")||"#111", mu="#8a8a8a";
+// kötésfok-sáv a beállított g/l alapján (módosítók nélkül): puha / szeletelhető / kiborítható
+const zones=[["puha",6,11],["szeletelhető",11,13.5],["kiborítható",13.5,20]];
+const X=gl=>40+(gl-6)*(520/14);
+zones.forEach((z,i)=>{el("rect",{x:X(z[1]),y:150,width:X(z[2])-X(z[1]),height:34,fill:["#ececec","#c4c4c4","#8a8a8a"][i],stroke:fg,"stroke-width":1});
+ el("text",{x:(X(z[1])+X(z[2]))/2,y:172,"text-anchor":"middle","font-size":13,fill:i===2?"#fff":"#111"},z[0]);});
+[6,8,10,12,14,16,18,20].forEach(t=>el("text",{x:X(t),y:204,"text-anchor":"middle","font-size":11,fill:fg},t));
+el("text",{x:300,y:224,"text-anchor":"middle","font-size":12,fill:fg},"zselatin-arány (g/l)");
+el("path",{d:`M${X(v.gl)},146 l-7,-14 l14,0 z`,fill:"#c55a11",stroke:fg});
+const zi=v.gl<11?0:(v.gl<13.5?1:2);
+// lapok szemléltetése
+for(let i=0;i<Math.min(lapUp,40);i++){el("rect",{x:40+i*13,y:40,width:10,height:26,fill:(i+1<=Math.floor(lap+1e-9))?"#8a8a8a":"#ececec",stroke:fg,"stroke-width":.8});}
+el("text",{x:40,y:30,"font-size":12,fill:fg},"lapok ("+fmt(v.lap,1)+" g/lap; a világos lap csak részben kell)");
+if(lapUp>40)el("text",{x:570,y:58,"font-size":12,"text-anchor":"end",fill:fg},"…");
+status(`<b>${fmt(v.ml,0)} ml</b> folyadék, ${fmt(v.gl,0)} g/l`+(sav?", savas (+20 %)":"")+(alk?", alkoholos (+15 %)":"")+`: zselatin <b>${fmt(g,2)} g</b> = <b>${fmt(lap,2)} lap</b> (kerekítve felfelé: <b>${lapUp} lap</b>). Kötésfok: <b>${zones[zi][0]}</b>.`+
+ (v.ml===800&&v.gl===12&&!sav&&!alk?" (A fejezet 1. példája: 9,6 g → 3,84 lap → 4 lap.)":"")+
+ (v.ml===750&&v.gl===15&&!sav&&!alk?" (A fejezet 2. feladata: 11,25 g.)":""));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

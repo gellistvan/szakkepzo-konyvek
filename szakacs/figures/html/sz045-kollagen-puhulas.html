@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kollagén-puhulás: hőmérséklet és idő</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="hus">Hústípus</label><select id="hus" aria-label="Hústípus"><option value="marha" selected>marhalábszár (sok kollagén)</option><option value="sertes">sertésszűz (kevés kötőszövet)</option></select></div>
+<div class="row"><label for="T">Maghőmérséklet</label><input id="T" type="range" min="50" max="100" step="1" value="90" aria-label="Maghőmérséklet"><output id="T_o" for="T"></output></div>
+<div class="row"><label for="t">Idő</label><input id="t" type="range" min="0" max="4" step="0.25" value="1" aria-label="Idő"><output id="t_o" for="t"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 245" role="img" aria-label="Csúszkák a hőmérséklet és az idő beállítására, a hús puhulásának mérőjével."></svg>
+<p class="small">Szemléltető, kvalitatív modell, nem mérési adat (a kollagén kb. 70 °C fölött alakul zselatinná; ellenőrizendő: szakirodalom, konkrét technológia). A receptúra ideje a mérvadó.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"T":"°C", "t":"óra"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const TAU80=1.9, T=v.T, t=v.t/4*4, type=v.hus, fg=css("--fg")||"#111";
+const g=(T,t)=>(T<=70||t<=0)?0:100*(1-Math.exp(-Math.pow(t/(TAU80*Math.pow(2,(80-T)/10)),2)));
+const pork=(T,t)=>T<55?0:(T>=75&&t>1.5?Math.max(40,85-(t-1.5)*18):85);
+const f=type==="marha"?g:pork;
+const val=f(T,t);
+const X=(h)=>70+h*(520/4), Y=(p)=>200-p*1.6;
+for(let p=0;p<=100;p+=25){el("line",{x1:70,x2:590,y1:Y(p),y2:Y(p),stroke:"#999","stroke-width":.5});el("text",{x:62,y:Y(p)+4,"text-anchor":"end","font-size":11,fill:fg},p+" %");}
+for(let h=0;h<=4;h++){el("text",{x:X(h),y:218,"text-anchor":"middle","font-size":11,fill:fg},h+" h");}
+el("text",{x:330,y:236,"text-anchor":"middle","font-size":11,fill:fg},"idő (óra)");
+el("line",{x1:70,x2:590,y1:Y(90),y2:Y(90),stroke:fg,"stroke-width":1.4,"stroke-dasharray":"6 4"});
+el("text",{x:588,y:Y(90)-4,"text-anchor":"end","font-size":11,fill:fg},"omlós (90 % fölött)");
+let d="";for(let i=0;i<=80;i++){const h=i/20;d+=(i?"L":"M")+X(h)+" "+Y(f(T,h))+" ";}
+el("path",{d:d,fill:"none",stroke:"#1f4e79","stroke-width":3});
+el("line",{x1:X(t),x2:X(t),y1:Y(100),y2:Y(0),stroke:"#d32f2f","stroke-width":1.5,"stroke-dasharray":"3 3"});
+el("circle",{cx:X(t),cy:Y(val),r:6,fill:"#d32f2f",stroke:fg});
+const word=val>=90?"omlós":(val>=50?"félig puha, még rágós":"rágós");
+const wr=type==="marha"?word:(T<55?"nyers, még nem kész":(val<60?"kiszáradt, rostos":"puha, szaftos"));
+status(`<b>${type==="marha"?"Marhalábszár":"Sertésszűz"}</b>, maghőmérséklet <b>${T} °C</b>, idő <b>${fmt(t,2)} óra</b> → puhulás <b>${Math.round(val)} %</b>: <b>${wr}</b>.`+
+ (type==="marha"?(T<=70?"<br>70 °C és alatta a kollagén nem alakul zselatinná: ettől a hús nem puhul, hiába telik az idő.":(val<90?"<br>Még nem elég az idő ezen a hőmérsékleten.":"")):
+  "<br>Kevés kötőszövet: nem a kollagén korlátozza a puhulást; a hosszú, forró hőkezelés kiszárítja."));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visszakeresés a tételszámokkal</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 420" role="img" aria-label="Háromoszlopos gráf: beszállítói tételek, készétel-tételek és kiadások vonalakkal összekötve; a kijelölt szezámtétel és a belőle készült ételek kiemelve."></svg>
+<p class="small">Mintakonyha, kitalált tételszámokkal (a 0815 tej példatétel; az áruátvételi lap 0814-es tejét a konyha visszautasította, ezért az ábra nem használja). A kiadások (ebéd, rendezvény, étlap) szemléltető példák. A PDF/EPUB statikus változata az S-240512 tétel útját mutatja: kiemelt keret = érintett elem.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const W=640,H=420,BW=170,BH=46,fg=css("--fg")||"#111";S.setAttribute("viewBox","0 0 "+W+" "+H);
+const SUP=[["S-240512","szezám"],["250411B","csirkemell"],["0815","tej (példatétel)"]];
+const DISH=[["szezámos panír","2025-05-02/B"],["hummusz","2025-05-02/C"],["csirkepörkölt","2025-05-02/A"],["rakott krumpli","2025-05-02/D"]];
+const OUT=[["ebéd",""],["rendezvény",""],["étlap",""]];
+const E1=[[0,0],[0,1],[1,2],[1,0],[2,3]], E2=[[0,0],[0,1],[1,1],[1,2],[2,0],[3,0]];
+const XS=[10,235,460], ys=[[60,170,280],[40,130,220,310],[75,170,265]];
+const cols=[SUP,DISH,OUT]; window.ST20=window.ST20||{sel:[0,0]}; const st=window.ST20;
+const key=(c,i)=>c+":"+i;
+const adj={}; const add=(a,b)=>{(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a);};
+E1.forEach(e=>add(key(0,e[0]),key(1,e[1]))); E2.forEach(e=>add(key(1,e[0]),key(2,e[1])));
+let hit=new Set();
+if(st.sel){const start=key(st.sel[0],st.sel[1]);const dir=st.sel[0];
+  // előre és hátra a lánc mentén: a kijelölt tételtől minden irányban
+  hit=new Set([start]);const fwd=[start];while(fwd.length){const u=fwd.pop();const c=+u.split(":")[0];(adj[u]||[]).forEach(w=>{const cw=+w.split(":")[0];
+    if(!hit.has(w)&&((cw>c&&dir<=c)||(cw<c&&dir>=c))){hit.add(w);fwd.push(w);}});}
+}
+const P=(c,i)=>[XS[c],ys[c][i]];
+const edges=E1.map(e=>[[0,e[0]],[1,e[1]]]).concat(E2.map(e=>[[1,e[0]],[2,e[1]]]));
+edges.forEach(e=>{const on=hit.has(key(...e[0]))&&hit.has(key(...e[1]));const a=P(...e[0]),b=P(...e[1]);
+  el("line",{x1:a[0]+BW,y1:a[1]+BH/2,x2:b[0],y2:b[1]+BH/2,stroke:on?fg:"#999","stroke-width":on?3:1,"stroke-dasharray":on?"0":"5 4",opacity:st.sel&&!on?0.5:1});});
+["Beszállítói tételek","Konyhai készétel-tételek","Napi kiadás / rendezvény"].forEach((t,c)=>el("text",{x:XS[c]+BW/2,y:22,"text-anchor":"middle","font-size":13,"font-weight":"bold",fill:fg},t));
+cols.forEach((col,c)=>col.forEach((n,i)=>{const p=P(c,i),on=hit.has(key(c,i)),sel=st.sel&&st.sel[0]==c&&st.sel[1]==i;
+  const r=el("rect",{x:p[0],y:p[1],width:BW,height:BH,rx:7,fill:on?"#cfcfcf":"none",stroke:on?"#111":"#888","stroke-width":sel?5:on?3:1,"stroke-dasharray":on?"0":"5 4",style:"cursor:pointer",opacity:st.sel&&!on?0.6:1});
+  r.setAttribute("tabindex","0");r.setAttribute("role","button");r.setAttribute("aria-label",n[0]+" "+n[1]);
+  const go=()=>{st.sel=(st.sel&&st.sel[0]==c&&st.sel[1]==i)?null:[c,i];draw();};
+  r.addEventListener("click",go);r.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});
+  el("text",{x:p[0]+BW/2,y:p[1]+(n[1]?19:28),"text-anchor":"middle","font-size":13,"font-weight":on?"bold":"normal",fill:fg,"pointer-events":"none"},n[0]);
+  if(n[1])el("text",{x:p[0]+BW/2,y:p[1]+36,"text-anchor":"middle","font-size":11,fill:fg,"pointer-events":"none"},n[1]);}));
+if(!st.sel){status("Kattints egy beszállítói tételre (pl. S-240512), készételre vagy kiadásra: a lánc mentén kiemelődik minden hozzákapcsolt elem.");}
+else{const c=st.sel[0];const nm=cols[c][st.sel[1]][0];const aff=[...hit].filter(k=>k!==key(...st.sel));
+  const nms=aff.map(k=>{const [cc,ii]=k.split(":").map(Number);return cols[cc][ii][0];});
+  let h="<b>Kijelölt: "+nm+"</b> – érintett: "+(nms.length?nms.join(", "):"–")+".<br>";
+  h+=c==0?"Teendők: 1. <b>zárolás</b>: a megmaradt tétel „TILOS FELHASZNÁLNI” címkével; 2. <b>megkeresés</b>: mely készétel-tételekbe és kiadásokba került; 3. az érintett készétel-tételek <b>zárolása</b>; 4. értesítés a vezetőnek (a hatóságot az üzemi eljárás szerint a kijelölt személy értesíti)."
+    :c==1?"Visszafelé: mely beszállítói tételekből készült; előre: mely kiadásokba került – az érintetteket zárolni kell, a már kiadottaknál a vezető dönt a visszahívásról.":"Visszafelé követve látszik, mely készételek és beszállítói tételek tartoznak a kiadáshoz.";
+  status(h);}
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

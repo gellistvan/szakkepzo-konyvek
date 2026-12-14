@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kereslet–kínálat: eltolódás és egyensúly</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="a">Kereslet eltolása (a)</label><input id="a" type="range" min="-40" max="40" step="1" value="0" aria-label="Kereslet eltolása (a)"><output id="a_o" for="a"></output></div>
+<div class="row"><label for="b">Kínálat eltolása (b)</label><input id="b" type="range" min="-40" max="40" step="1" value="0" aria-label="Kínálat eltolása (b)"><output id="b_o" for="b"></output></div>
+<div class="row"><label for="P">Ár</label><input id="P" type="range" min="0" max="2000" step="10" value="1000" aria-label="Ár"><output id="P_o" for="P"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 400" role="img" aria-label="Kereslet–kínálat diagram csúszkákkal: az eltolt görbék új metszéspontja, a megadott áron a felesleg vagy a hiány és a bevétel."></svg>
+<p class="small">Tanulási függvények: Q_D = 160 + a − 0,08·P, Q_S = 40 + b + 0,04·P. Alaphelyzetben P* = 1000 Ft, Q* = 80 adag; a = +20 esetén P* ≈ 1166,67 Ft, Q* ≈ 86,7 adag; 1400 Ft-on Q_D = 48, Q_S = 96, felesleg 48 adag. A görbék meredeksége csak irányt szemléltet.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"a":"adag", "b":"adag", "P":"Ft"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const W=640,H=400;S.setAttribute("viewBox","0 0 "+W+" "+H);
+const fg=css("--fg")||"#111";
+const X=q=>64+q/170*540, Y=p=>350-p/2100*320;
+const qd=p=>160+v.a-0.08*p, qs=p=>40+v.b+0.04*p;
+const pe=(120+v.a-v.b)/0.12, qe=qd(pe);
+const num=(x,d)=>Number(x).toLocaleString("hu-HU",{maximumFractionDigits:d===undefined?0:d,minimumFractionDigits:d||0});
+el("line",{x1:X(0),x2:X(170),y1:Y(0),y2:Y(0),stroke:fg});el("line",{x1:X(0),x2:X(0),y1:Y(0),y2:Y(2100),stroke:fg});
+for(let q=0;q<=160;q+=40){el("text",{x:X(q),y:Y(0)+16,"text-anchor":"middle","font-size":11},String(q));}
+for(let p=0;p<=2000;p+=500){el("text",{x:X(0)-6,y:Y(p)+4,"text-anchor":"end","font-size":11},String(p));}
+el("text",{x:X(85),y:Y(0)+34,"text-anchor":"middle","font-size":12},"Q (adag/nap)");
+el("text",{x:14,y:Y(1050),"font-size":12,transform:"rotate(-90 14 "+Y(1050)+")","text-anchor":"middle"},"P (Ft/adag)");
+function line(f,stroke,w,dash){let d="";for(let p=0;p<=2100;p+=10){const q=f(p);if(q<0||q>170)continue;d+=(d?"L":"M")+X(q).toFixed(1)+" "+Y(p).toFixed(1);}
+  el("path",{d:d,fill:"none",stroke:stroke,"stroke-width":w,"stroke-dasharray":dash||""});}
+line(p=>160-0.08*p,"#888",1.4,"3 4");line(p=>40+0.04*p,"#888",1.4,"3 4");
+line(qd,"#1f4e79",3);line(qs,"#c55a11",3,"9 4");
+const lq=Math.max(0,Math.min(qd(300),165));
+el("text",{x:X(qd(300))+6,y:Y(300)+4,"font-size":13,fill:"#1f4e79","font-weight":"bold"},v.a?"D′ (kereslet)":"D (kereslet)");
+el("text",{x:X(qs(1900))-70,y:Y(1900),"font-size":13,fill:"#c55a11","font-weight":"bold"},v.b?"S′ (kínálat)":"S (kínálat)");
+// ár vonala
+const Qd=Math.max(0,qd(v.P)),Qs=Math.max(0,qs(v.P));
+el("line",{x1:X(0),x2:X(170),y1:Y(v.P),y2:Y(v.P),stroke:fg,"stroke-width":1.4,"stroke-dasharray":"7 3"});
+el("text",{x:X(168),y:Y(v.P)-5,"text-anchor":"end","font-size":12},"ár: "+num(v.P)+" Ft");
+if(Math.abs(Qd-Qs)>0.05){const y=Y(v.P)+(v.P<1900?-14:14);
+  el("line",{x1:X(Math.min(Qd,Qs)),x2:X(Math.max(Qd,Qs)),y1:Y(v.P)+(v.P>150?14:-14),y2:Y(v.P)+(v.P>150?14:-14),stroke:"#b71c1c","stroke-width":3,"marker-end":""});
+  el("text",{x:X((Qd+Qs)/2),y:Y(v.P)+(v.P>150?32:-20),"text-anchor":"middle","font-size":13,fill:"#b71c1c","font-weight":"bold"},(Qs>Qd?"felesleg ":"hiány ")+num(Math.abs(Qs-Qd),1)+" adag");}
+[[Qd,"#1f4e79"],[Qs,"#c55a11"]].forEach(a=>el("circle",{cx:X(a[0]),cy:Y(v.P),r:4,fill:a[1]}));
+// egyensúly
+el("line",{x1:X(qe),x2:X(qe),y1:Y(pe),y2:Y(0),stroke:fg,"stroke-dasharray":"2 3"});
+el("circle",{cx:X(qe),cy:Y(pe),r:7,fill:"none",stroke:fg,"stroke-width":3});
+el("text",{x:X(qe)+12,y:Y(pe)-10,"font-size":13,"font-weight":"bold"},"P* = "+num(pe,2)+" Ft; Q* = "+num(qe,1));
+const sold=Math.min(Qd,Qs);
+let st="Egyensúly: <b>P* = (120 + a − b) / 0,12 = "+num(pe,2)+" Ft</b>, <b>Q* = "+num(qe,1)+" adag</b>. ";
+st+="A megadott áron ("+num(v.P)+" Ft): Q<sub>D</sub> = "+num(Qd,1)+", Q<sub>S</sub> = "+num(Qs,1)+" adag → ";
+st+=(Math.abs(Qd-Qs)<0.05?'<span class="ok">egyensúly</span>':Qs>Qd?'<span class="bad">felesleg: '+num(Qs-Qd,1)+' adag</span>':'<span class="bad">hiány: '+num(Qd-Qs,1)+' adag</span>')+". ";
+st+="Bevétel = ár · eladott mennyiség = "+num(v.P)+" · "+num(sold,1)+" ≈ <b>"+num(v.P*sold)+" Ft</b>.";
+status(st);
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

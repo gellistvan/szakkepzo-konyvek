@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sütőforduló-tervező</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="pre">Példa</label><select id="pre" aria-label="Példa"><option value="1" selected>1. példa (60 db)</option><option value="2">3. feladat (80 db)</option><option value="0">szabad beállítás</option></select></div>
+<div class="row"><label for="n">Darabszám</label><input id="n" type="range" min="10" max="200" step="1" value="60" aria-label="Darabszám"><output id="n_o" for="n"></output></div>
+<div class="row"><label for="db">Darab / tepsi</label><input id="db" type="range" min="4" max="30" step="1" value="12" aria-label="Darab / tepsi"><output id="db_o" for="db"></output></div>
+<div class="row"><label for="tep">Tepsi / forduló</label><input id="tep" type="range" min="1" max="4" step="1" value="2" aria-label="Tepsi / forduló"><output id="tep_o" for="tep"></output></div>
+<div class="row"><label for="sut">Sütési idő</label><input id="sut" type="range" min="8" max="40" step="1" value="18" aria-label="Sütési idő"><output id="sut_o" for="sut"></output></div>
+<div class="row"><label for="be">Berakás–kivétel</label><input id="be" type="range" min="1" max="5" step="1" value="2" aria-label="Berakás–kivétel"><output id="be_o" for="be"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 230" role="img" aria-label="Csúszkás idővonal, amely a fordulók számát és a teljes sütési időt mutatja a darabszám és a tepsi-kapacitás függvényében; a hiányos utolsó forduló halványabb."></svg>
+<p class="small">n_forduló = ⌈darabszám / (darab/tepsi · tepsi/forduló)⌉; t = n_forduló · (sütési idő + berakás-kivétel). 1. példa: ⌈60/24⌉ = 3 forduló, 60 perc, 12 db szabad hely; 3. feladat: ⌈80/40⌉ = 2 forduló, 34 perc. Egyszerűsített modell: a fordulók egymás után következnek, a sütési idő állandó (ellenőrizendő: a termék és a sütő szerint).</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"n":"db", "db":"db", "tep":"db", "sut":"perc", "be":"perc"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const PRE={1:[60,12,2,18,2],2:[80,20,2,15,2]};
+if(FIG.last!==v.pre){FIG.last=v.pre;if(PRE[v.pre]){const P=PRE[v.pre];
+  ["n","db","tep","sut","be"].forEach((id,i)=>{document.getElementById(id).value=P[i];}); Object.assign(v,values());}}
+const cap=v.db*v.tep, F=Math.ceil(v.n/cap), unit=v.sut+v.be, T=F*unit, free=F*cap-v.n, lastN=v.n-(F-1)*cap;
+const X0=20,W=520, sx=t=>X0+t/T*W, Y1=40, H1=46;
+el("text",{x:X0,y:22,"font-size":14,"font-weight":"bold"},"Idővonal: "+F+" forduló × ("+v.sut+" + "+v.be+") perc = "+T+" perc");
+for(let i=0;i<F;i++){const full=(i<F-1)||lastN==cap, x=sx(i*unit), w=sx((i+1)*unit)-x;
+  el("rect",{x:x,y:Y1,width:w,height:H1,fill:full?css("--hl"):"none","fill-opacity":full?0.7:1,stroke:css("--line"),"stroke-width":1.6,"stroke-dasharray":full?"":"5 3"});
+  if(!full) el("rect",{x:x,y:Y1+H1*(1-lastN/cap),width:w,height:H1*lastN/cap,fill:css("--hl"),"fill-opacity":0.3});
+  if(w>46){el("text",{x:x+w/2,y:Y1+17,"font-size":12,"text-anchor":"middle","font-weight":"bold"},(i+1)+". forduló");
+    el("text",{x:x+w/2,y:Y1+34,"font-size":11,"text-anchor":"middle"},(full?cap:lastN)+" db");}}
+// időtengely
+const step=T<=60?10:T<=240?30:60;
+for(let t=0;t<=T;t+=step){el("line",{x1:sx(t),y1:Y1+H1,x2:sx(t),y2:Y1+H1+5,stroke:css("--line")});
+  el("text",{x:sx(t),y:Y1+H1+19,"font-size":11,"text-anchor":"middle",fill:css("--muted")},t);}
+el("text",{x:X0+W,y:Y1+H1+36,"font-size":11,"text-anchor":"end",fill:css("--muted")},"idő (perc)");
+// kapacitás-kihasználás
+const Y2=Y1+H1+58;
+el("text",{x:X0,y:Y2,"font-size":13,"font-weight":"bold"},"Kapacitás: "+v.tep+" × "+v.db+" = "+cap+" db/forduló; "+F*cap+" db férőhely, "+v.n+" db tészta");
+el("rect",{x:X0,y:Y2+10,width:W,height:16,fill:"none",stroke:css("--line"),"stroke-width":1.4});
+el("rect",{x:X0,y:Y2+10,width:W*v.n/(F*cap),height:16,fill:css("--hl"),"fill-opacity":0.7});
+el("text",{x:X0+W*v.n/(F*cap)/2,y:Y2+22,"font-size":11,"text-anchor":"middle","font-weight":"bold"},v.n+" db");
+if(free>0)el("text",{x:X0+W*v.n/(F*cap)+(W-W*v.n/(F*cap))/2,y:Y2+22,"font-size":11,"text-anchor":"middle"},free+" db üres");
+status("<b>n<sub>forduló</sub> = ⌈"+v.n+" / "+cap+"⌉ = "+F+"</b> forduló (a hiányos utolsó is teljesnek számít) · <b>t = "+F+" · ("+v.sut+" + "+v.be+") = "+T+" perc</b> · kihasználatlan férőhely: <b>"+free+" db</b>"+(free>=cap/2&&F>1?' <span class="bad">(az utolsó forduló félig üres: a szabad helyet más termékkel ki lehet tölteni)</span>':""));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

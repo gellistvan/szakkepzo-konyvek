@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tápérték átszámítása adagra</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="basis">Az érték vonatkozik</label><select id="basis" aria-label="Az érték vonatkozik"><option value="g" selected>100 g termékre (szilárd)</option><option value="ml">100 ml termékre (folyadék)</option></select></div>
+<div class="row"><label for="kj">Energia 100 g/ml-ben</label><input id="kj" type="range" min="0" max="2500" step="5" value="145" aria-label="Energia 100 g/ml-ben"><output id="kj_o" for="kj"></output></div>
+<div class="row"><label for="fat">Zsír</label><input id="fat" type="range" min="0" max="100" step="0.1" value="0.5" aria-label="Zsír"><output id="fat_o" for="fat"></output></div>
+<div class="row"><label for="carb">Szénhidrát</label><input id="carb" type="range" min="0" max="100" step="0.1" value="6" aria-label="Szénhidrát"><output id="carb_o" for="carb"></output></div>
+<div class="row"><label for="sug">– ebből cukrok</label><input id="sug" type="range" min="0" max="100" step="0.1" value="4" aria-label="– ebből cukrok"><output id="sug_o" for="sug"></output></div>
+<div class="row"><label for="prot">Fehérje</label><input id="prot" type="range" min="0" max="100" step="0.1" value="1.5" aria-label="Fehérje"><output id="prot_o" for="prot"></output></div>
+<div class="row"><label for="salt">Só</label><input id="salt" type="range" min="0" max="10" step="0.05" value="0.8" aria-label="Só"><output id="salt_o" for="salt"></output></div>
+<div class="row"><label for="m">Adag tömege / térfogata</label><input id="m" type="range" min="10" max="500" step="5" value="250" aria-label="Adag tömege / térfogata"><output id="m_o" for="m"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 300" role="img" aria-label="Címkeadatok 100 g-ra, adagtömeg-csúszka és az adagra számolt értékek táblázata sávdiagrammal."></svg>
+<p class="small">Alapállapot: paradicsomleves-konzerv, 250 g-os adag: 362,5 kJ és 2,0 g só (a fejezet számítása). Referencia-bevitel: 8400 kJ, zsír 70 g, szénhidrát 260 g, cukor 90 g, fehérje 50 g, só 6 g (ellenőrizendő: 1169/2011/EU XIII. melléklet). A sáv teljes szélessége a referencia-bevitel 100%-a; a piros sáv 100% fölötti értéket jelent. Tanulási példa.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"kj":"kJ", "fat":"g", "carb":"g", "sug":"g", "prot":"g", "salt":"g", "m":"g/ml"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const W=640,H=300,fg=css("--fg")||"#111",u=v.basis,f=v.m/100;S.setAttribute("viewBox","0 0 "+W+" "+H);
+const rows=[["Energia","kJ",v.kj,8400,0],["Zsír","g",v.fat,70,1],["Szénhidrát","g",v.carb,260,1],["– ebből cukrok","g",v.sug,90,1],["Fehérje","g",v.prot,50,1],["Só","g",v.salt,6,2]];
+const hd=["tápérték","100 "+u+" (címke)","adag: "+fmt(v.m,0)+" "+u,"a napi referencia-bevitel (RI) %-a"];
+const X=[10,190,320,430];
+hd.forEach((t,i)=>el("text",{x:X[i],y:20,"font-size":12,"font-weight":"bold",fill:fg},t));
+rows.forEach((r,i)=>{const y=36+i*40,val=r[2]*f,pct=val/r[3]*100;
+  if(i%2==0)el("rect",{x:0,y:y,width:W,height:38,fill:fg,opacity:.07});
+  el("text",{x:X[0],y:y+25,"font-size":14,fill:fg},r[0]);
+  el("text",{x:X[1],y:y+25,"font-size":14,fill:fg},fmt(r[2],r[4]==0?0:1)+" "+r[1]);
+  el("text",{x:X[2],y:y+25,"font-size":14,"font-weight":"bold",fill:fg},fmt(val,r[4]==0?1:2)+" "+r[1]);
+  el("rect",{x:X[3],y:y+12,width:150,height:16,fill:"none",stroke:fg,"stroke-width":1});
+  el("rect",{x:X[3],y:y+12,width:Math.min(150,Math.max(1,1.5*pct)),height:16,fill:pct>100?"#c00":"#666",stroke:fg,"stroke-width":1});
+  el("text",{x:X[3]+158,y:y+25,"font-size":12,fill:fg},fmt(pct,1)+"%");});
+const kcal=v.kj/4.184,ak=kcal*f;
+status("<b>Szorzó = adag / 100 = "+fmt(f,2)+"</b>. Energia: "+fmt(v.kj,0)+" kJ ≈ "+fmt(kcal,0)+" kcal / 100 "+u+" → adagban <b>"+fmt(v.kj*f,1)+" kJ ≈ "+fmt(ak,0)+" kcal</b>; só: <b>"+fmt(v.salt*f,2)+" g</b> ("+fmt(v.salt*f/6*100,0)+"% RI). A három oszlop: 100 "+u+" (a címkén), adag ("+fmt(v.m,0)+" "+u+"), RI %.");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

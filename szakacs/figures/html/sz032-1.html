@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Megmaradó C-vitamin eljárásonként</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="food">Nyersanyag (C-vitamin / 100 g)</label><select id="food" aria-label="Nyersanyag (C-vitamin / 100 g)"><option value="spenót">spenót (50 mg)</option><option value="zöldpaprika">zöldpaprika (80 mg)</option><option value="brokkoli">brokkoli (90 mg)</option><option value="sárgarépa" selected>sárgarépa (5 mg)</option></select></div>
+<div class="row"><label for="m">Tömeg</label><input id="m" type="range" min="100" max="1000" step="50" value="500" aria-label="Tömeg"><output id="m_o" for="m"></output></div>
+<div class="row"><label for="meth">Kiemelt eljárás</label><select id="meth" aria-label="Kiemelt eljárás"><option value="nyers">nyers</option><option value="gőzölés" selected>gőzölés</option><option value="párolás">párolás</option><option value="bő vízben főzés">bő vízben főzés</option></select></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 260" role="img" aria-label="Vízszintes oszlopdiagram a megmaradó C-vitamin mennyiségéről bő vízben főzés, párolás, gőzölés és nyers fogyasztás esetén."></svg>
+<p class="small">Tanulási értékek (nem mért adat; ellenőrizendő: tápanyagtáblázat): a veszteség bő vízben 45–60 %, párolásnál ≈ 37,5 % (35–40 %), gőzölésnél 20–30 %; a fejezet példáival egyezően (1 kg spenót, bő víz: 200 mg; 500 g sárgarépa: gőzölve 17,5, bő vízben 12,5 mg; 400 g brokkoli: 288 / 198 mg). A sütés veszteségét a fejezet nem adja meg, ezért nem szerepel.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"m":"g"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const FOODS={"spenót":[50,{"bő vízben főzés":60,"párolás":37.5,"gőzölés":25,"nyers":0}],"zöldpaprika":[80,{"bő vízben főzés":55,"párolás":37.5,"gőzölés":25,"nyers":0}],"brokkoli":[90,{"bő vízben főzés":45,"párolás":37.5,"gőzölés":20,"nyers":0}],"sárgarépa":[5,{"bő vízben főzés":50,"párolás":37.5,"gőzölés":30,"nyers":0}]};
+const M=["nyers","gőzölés","párolás","bő vízben főzés"];
+const W=640,H=260,fg=css("--fg")||"#111";S.setAttribute("viewBox","0 0 "+W+" "+H);
+const f=FOODS[v.food],m0=f[0]*v.m/100,sel=v.meth,X0=170,X1=620,max=Math.max(m0,0.01);
+const rem=m=>m0*(100-f[1][m])/100;
+M.forEach((m,i)=>{const y=14+i*56,r=rem(m),lost=m0-r,isel=m==sel;
+  el("text",{x:X0-8,y:y+26,"text-anchor":"end","font-size":13,"font-weight":isel?"bold":"normal",fill:fg},m+" ("+fmt(f[1][m],f[1][m]%1?1:0)+" %)");
+  const wr=(X1-X0)*r/max,wl=(X1-X0)*lost/max;
+  el("rect",{x:X0,y:y,width:Math.max(0.5,wr),height:36,fill:"#999",stroke:fg,"stroke-width":isel?4:1.2});
+  if(lost>0)el("rect",{x:X0+wr,y:y,width:wl,height:36,fill:"none",stroke:fg,"stroke-width":1.2,"stroke-dasharray":"5 3"});
+  if(lost>0)for(let k=X0+wr+6;k<X0+wr+wl-2;k+=9)el("line",{x1:k,y1:y+34,x2:Math.min(k+14,X0+wr+wl-1),y2:y+2,stroke:fg,"stroke-width":0.8,opacity:.6});
+  el("text",{x:X0+wr+wl-4,y:y+24,"text-anchor":"end","font-size":12,fill:fg,"font-weight":"bold",stroke:"#fff","stroke-width":3,"paint-order":"stroke"},fmt(r,1)+" mg");});
+const r=rem(sel);
+status("<b>"+v.food+", "+fmt(v.m,0)+" g</b>: nyersen "+fmt(m0,1)+" mg C-vitamin. <b>"+sel+"</b> ("+fmt(f[1][sel],1)+" % veszteség): megmarad <b>"+fmt(r,1)+" mg</b>, elvész <b>"+fmt(m0-r,1)+" mg</b>. Kitöltött rész = megmarad, szaggatott keretű, vonalkázott rész = elvész.");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

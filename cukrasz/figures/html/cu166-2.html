@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cup–gramm–°C–°F átváltó</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="mat">Anyag</label><select id="mat" aria-label="Anyag"><option value="0" selected>liszt</option><option value="1">kristálycukor</option><option value="2">porcukor</option><option value="3">vaj</option><option value="4">víz</option><option value="5">kakaó</option></select></div>
+<div class="row"><label for="cup">Mennyiség</label><input id="cup" type="range" min="0.25" max="6" step="0.25" value="2.5" aria-label="Mennyiség"><output id="cup_o" for="cup"></output></div>
+<div class="row"><label for="rho">Sűrűség</label><input id="rho" type="range" min="0.4" max="1.05" step="0.01" value="0.55" aria-label="Sűrűség"><output id="rho_o" for="rho"></output></div>
+<div class="row"><label for="f">Hőmérséklet °F-ban</label><input id="f" type="range" min="100" max="500" step="5" value="350" aria-label="Hőmérséklet °F-ban"><output id="f_o" for="f"></output></div>
+<div class="row"><label for="c">Hőmérséklet °C-ban</label><input id="c" type="range" min="40" max="260" step="5" value="180" aria-label="Hőmérséklet °C-ban"><output id="c_o" for="c"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 430" role="img" aria-label="Csúszkákkal állítható átváltó cup-értékből ml-t, grammot és hőmérsékletet számol."></svg>
+<p class="small">1 cup = 240 ml; a sűrűségek tanulási közelítő értékek (ellenőrizendő: hiteles forrás), a lisztnél 0,50–0,65 g/ml (levegősségtől függően). Az oz és a °F átváltása pontos képlettel számolható.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"cup":"cup", "rho":"g/ml", "f":"°F", "c":"°C"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const MAT=[["liszt", 0.55, 0.5, 0.65], ["kristálycukor", 0.83, 0.83, 0.83], ["porcukor", 0.5, 0.5, 0.5], ["vaj", 0.95, 0.95, 0.95], ["víz", 1.0, 1.0, 1.0], ["kakaó", 0.45, 0.45, 0.45]];
+if(FIG.last!==v.mat){FIG.last=v.mat;const m=MAT[v.mat];document.getElementById("rho").value=m[1];Object.assign(v,values());}
+const m=MAT[v.mat], ml=v.cup*240, g=ml*v.rho, lo=ml*m[2], hi=ml*m[3];
+const X0=170,Y0=20,W=380;
+el("text",{x:10,y:Y0+14,"font-size":14,"font-weight":"bold"},"cup → ml → g");
+el("text",{x:10,y:Y0+44,"font-size":13},fmt(v.cup,2)+" cup × 240 ml = "+fmt(ml,0)+" ml");
+el("text",{x:10,y:Y0+70,"font-size":13},fmt(ml,0)+" ml × "+fmt(v.rho,2)+" g/ml = ");
+el("text",{x:10,y:Y0+98,"font-size":20,"font-weight":"bold"},fmt(g,0)+" g ("+m[0]+")");
+// 1 cup tömege anyagonként, azonos térfogatnál
+const mx=6*240*1.05;
+el("text",{x:10,y:Y0+132,"font-size":12,fill:css("--muted")},"Ugyanennyi térfogat tömege anyagonként:");
+MAT.forEach((a,i)=>{const y=Y0+144+i*24, w=ml*a[1]/mx*W;
+  el("text",{x:10,y:y+14,"font-size":12,"font-weight":i===v.mat?"bold":"normal"},a[0]);
+  el("rect",{x:X0,y:y,width:Math.max(w,1),height:16,fill:i===v.mat?css("--hl"):"none","fill-opacity":0.45,stroke:css("--line"),"stroke-width":i===v.mat?2:1,"stroke-dasharray":i===v.mat?"":"4 2"});
+  el("text",{x:X0+w+6,y:y+13,"font-size":12},fmt(ml*a[1],0)+" g");
+  if(a[3]>a[2]){const x1=X0+ml*a[2]/mx*W,x2=X0+ml*a[3]/mx*W;el("rect",{x:x1,y:y+18,width:x2-x1,height:4,fill:css("--hl2")});}});
+// hőmérséklet
+const TY=Y0+144+6*24+30;
+const c=5/9*(v.f-32), f2=9/5*v.c+32;
+el("line",{x1:10,y1:TY-14,x2:X0+W,y2:TY-14,stroke:css("--grid")});
+el("text",{x:10,y:TY+6,"font-size":14,"font-weight":"bold"},fmt(v.f,0)+" °F = "+fmt(c,1)+" °C");
+el("text",{x:300,y:TY+6,"font-size":14,"font-weight":"bold"},fmt(v.c,0)+" °C = "+fmt(f2,1)+" °F");
+el("text",{x:10,y:TY+28,"font-size":11,fill:css("--muted")},"°C = 5/9 · (°F − 32); °F = 9/5 · °C + 32");
+const inband=(m[0]==="liszt");
+status("<b>"+fmt(v.cup,2)+" cup "+m[0]+" ≈ "+fmt(g,0)+" g</b> (ρ = "+fmt(v.rho,2)+" g/ml)."+(hi>lo?" A sűrűségtartomány ("+fmt(m[2],2)+"–"+fmt(m[3],2)+" g/ml) miatt "+fmt(lo,0)+"–"+fmt(hi,0)+" g között bizonytalan"+((v.rho<m[2]||v.rho>m[3])?" <span class='bad'>(a beállított sűrűség a tartományon kívül van)</span>":"")+".":" Egy-egy sűrűségérték közelítő (ellenőrizendő).")+" Alapállás: 2,5 cup liszt (0,55 g/ml) → 330 g; 350 °F → 176,7 °C.");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

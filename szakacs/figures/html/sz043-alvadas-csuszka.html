@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mikor alvad a tojás?</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="t">Hőmérséklet</label><input id="t" type="range" min="40" max="100" step="1" value="62" aria-label="Hőmérséklet"><output id="t_o" for="t"></output></div>
+<div class="row"><label for="adal">Adalék (csak irány)</label><select id="adal" aria-label="Adalék (csak irány)"><option value="nincs" selected>nincs</option><option value="só">só</option><option value="cukor">cukor</option><option value="sav">sav (pl. ecet)</option></select></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 332" role="img" aria-label="Hőmérséklet-csúszka, a tojásfehérje és a sárgája állapotával és a 75 °C-os határral."></svg>
+<p class="small">Tájékoztató értékek (ellenőrizendő: tankönyvi érték; a 75 °C-os határ: hatályos HACCP-terv / NÉBIH-útmutató). A só, a cukor és a sav hatásánál csak az irány látszik, számérték nincs.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"t":"°C"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const B=[["Tojásfehérje", 60, 65], ["Sárgája", 65, 70], ["Teljes tojás", 70, 80]], SAFE=75;
+const t=v.t, fg=css("--fg")||"#111", adal=v.adal;
+const X=(c)=>150+(c-40)*(460/60);
+FIG.svg.insertAdjacentHTML("beforeend",'<defs><pattern id="p0" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="white"/><circle cx="3" cy="3" r="1" fill="#555"/></pattern>'+
+ '<pattern id="p1" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#e4e4e4"/><line x1="0" y1="0" x2="0" y2="7" stroke="#555" stroke-width="1.6"/></pattern></defs>');
+const fill=["url(#p0)","url(#p1)","#a8a8a8"], name=["folyós","sűrűsödik (lágy)","szilárd"];
+const stt=(lo,hi)=>t<lo?0:(t<hi?1:2);
+const sw=stt(60,65), sy=stt(65,70);
+el("ellipse",{cx:450,cy:82,rx:92,ry:62,fill:fill[sw],stroke:fg,"stroke-width":2});
+el("ellipse",{cx:450,cy:82,rx:38,ry:30,fill:fill[sy],stroke:fg,"stroke-width":2});
+el("text",{x:150,y:60,"font-size":12,fill:fg},"tojásfehérje");
+el("text",{x:150,y:76,"font-size":12,fill:fg},name[sw]);
+el("text",{x:150,y:100,"font-size":12,fill:fg},"sárgája");
+el("text",{x:150,y:116,"font-size":12,fill:fg},name[sy]);
+B.forEach((b,i)=>{const y=168+i*34;
+  el("text",{x:140,y:y+15,"text-anchor":"end","font-size":12,fill:fg},b[0]);
+  el("rect",{x:X(b[1]),y:y,width:X(b[2])-X(b[1]),height:24,fill:i==0?"url(#p1)":(i==1?"#c4c4c4":"#8a8a8a"),stroke:fg,"stroke-width":1.3});
+  el("text",{x:X(b[2])+6,y:y+16,"font-size":11,fill:fg},b[1]+"–"+b[2]+" °C");});
+if(adal!=="nincs"){const dir={"só":-1,"cukor":1,"sav":-1}[adal], lab={"só":"a só enyhén csökkenti","cukor":"a cukor emeli","sav":"a sav korábbi alvadást okoz"}[adal];
+  const y=156, x0=X(65);
+  el("line",{x1:x0,x2:x0+dir*46,y1:y,y2:y,stroke:fg,"stroke-width":2.5,"marker-end":""});
+  el("polygon",{points:(x0+dir*46)+","+y+" "+(x0+dir*36)+","+(y-6)+" "+(x0+dir*36)+","+(y+6),fill:fg});
+  el("text",{x:x0+dir*52,y:y+4,"text-anchor":dir<0?"end":"start","font-size":11,fill:fg},lab+" (csak irány)");}
+el("line",{x1:X(SAFE),x2:X(SAFE),y1:162,y2:278,stroke:fg,"stroke-width":2,"stroke-dasharray":"7 4"});
+el("text",{x:X(SAFE),y:292,"text-anchor":"middle","font-size":11,"font-weight":"bold",fill:fg},"75 °C: kritikus határ");
+el("line",{x1:X(t),x2:X(t),y1:150,y2:278,stroke:"#d32f2f","stroke-width":3});
+for(let c=40;c<=100;c+=10)el("text",{x:X(c),y:308,"text-anchor":"middle","font-size":11,fill:fg},c);
+el("text",{x:X(70),y:324,"text-anchor":"middle","font-size":11,fill:fg},"hőmérséklet (°C)");
+const whole=t<70?"még nem szilárd":(t<80?"szilárdul":"teljesen szilárd");
+status(`<b>${t} °C</b> – tojásfehérje: <b>${name[sw]}</b>; sárgája: <b>${name[sy]}</b>; a tojás egésze: <b>${whole}</b>.<br>`+
+  (t>=SAFE?"<span class='ok'>Elérted a 75 °C-os kritikus határt.</span>":"<span class='bad'>A 75 °C-os kritikus határ alatt vagy"+(t>=70?": az étel állaga már szilárd lehet, a biztonság ettől még nem teljes.":".")+"</span>"));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

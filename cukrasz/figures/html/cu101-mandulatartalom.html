@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandulatartalom-keverő</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="pre">Példa</label><select id="pre" aria-label="Példa"><option value="1" selected>Példa 1 (30 %)</option><option value="2">Önellenőrzés 3 (36,4 %)</option><option value="3">Feladat 4, kiindulás (40 %)</option><option value="4">Feladat 4: +500 g cukor (30 %)</option><option value="0">szabad beállítás</option></select></div>
+<div class="row"><label for="nyers">Nyersmarcipán (50 % mandula)</label><input id="nyers" type="range" min="0" max="1500" step="10" value="600" aria-label="Nyersmarcipán (50 % mandula)"><output id="nyers_o" for="nyers"></output></div>
+<div class="row"><label for="cukor">Hozzáadott porcukor</label><input id="cukor" type="range" min="0" max="800" step="5" value="300" aria-label="Hozzáadott porcukor"><output id="cukor_o" for="cukor"></output></div>
+<div class="row"><label for="gluk">Glükóz + invertcukor</label><input id="gluk" type="range" min="0" max="300" step="5" value="95" aria-label="Glükóz + invertcukor"><output id="gluk_o" for="gluk"></output></div>
+<div class="row"><label for="arom">5 g aroma</label><input id="arom" type="checkbox" checked aria-label="5 g aroma"></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 250" role="img" aria-label="Csúszkás ábra: a nyersmarcipán, a porcukor és a glükóz mennyiségétől függően mutatja a massza mandulatartalmát százalékban, a 20–35%-os étkezési marcipán sávval."></svg>
+<p class="small">A nyersmarcipán mandulatartalma 50 % (Példa 1); p = mandula / összes tömeg · 100. Példa 1: 600 + 300 + 70 + 25 + 5 = 1 000 g → 30 %. Önellenőrzés 3: 400 + 100 + 50 = 550 g (aroma nélkül) → 36,4 %. Feladat 4: 1 200 g nyersmarcipán (600 g mandula) + 300 g cukor = 1 500 g → 40 %; +500 g cukor → 2 000 g → 30 %. A 20–35 %-os sáv tanulási érték (ellenőrizendő: Magyar Élelmiszerkönyv).</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"nyers":"g", "cukor":"g", "gluk":"g"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const PRE={1:[600,300,95,1],2:[400,100,50,0],3:[1200,300,0,0],4:[1200,800,0,0]};
+if(FIG.last!==v.pre){FIG.last=v.pre;if(PRE[v.pre]){const P=PRE[v.pre];
+  ["nyers","cukor","gluk"].forEach((id,i)=>{document.getElementById(id).value=P[i];});
+  document.getElementById("arom").checked=!!P[3]; Object.assign(v,values());}}
+const arom=v.arom?5:0, tot=v.nyers+v.cukor+v.gluk+arom, man=0.5*v.nyers, p=tot>0?man/tot*100:0;
+const X0=20,W=520,Y0=96,H=44, sx=q=>X0+q/100*W;
+// 20-35 %-os sáv (étkezési marcipán)
+el("rect",{x:sx(20),y:Y0-30,width:sx(35)-sx(20),height:H+36,fill:css("--ok"),"fill-opacity":0.18,stroke:css("--ok"),"stroke-width":2.5,"stroke-dasharray":"6 3"});
+el("text",{x:(sx(20)+sx(35))/2,y:Y0-36,"font-size":11,"text-anchor":"middle","font-weight":"bold"},"étkezési marcipán: 20–35 %");
+el("text",{x:X0,y:20,"font-size":26,"font-weight":"bold"},"mandulatartalom: "+fmt(p,1)+" %");
+el("text",{x:X0,y:46,"font-size":12,fill:css("--muted")},"mandula "+fmt(man,0)+" g a(z) "+fmt(tot,0)+" g masszában (nyersmarcipán 50 % mandula)");
+const parts=[[man,"mandula","#777777",""],[tot>0?v.nyers-man+v.cukor:0,"cukor","#ffffff","//"],[v.gluk+arom,"glükóz+invert+aroma","#cccccc",".."]];
+let x=0;
+parts.forEach((q,i)=>{const w=tot>0?q[0]/tot*100:0; if(w<=0)return;
+  el("rect",{x:sx(x),y:Y0,width:sx(x+w)-sx(x),height:H,fill:q[2],stroke:css("--line"),"stroke-width":1.5});
+  if(w>7)el("text",{x:sx(x+w/2),y:Y0+H/2+4,"font-size":11,"text-anchor":"middle","font-weight":"bold",fill:i==0?"#fff":"#000"},fmt(w,0)+" %");
+  x+=w;});
+el("line",{x1:sx(50),y1:Y0-8,x2:sx(50),y2:Y0+H+8,stroke:css("--line"),"stroke-width":2,"stroke-dasharray":"5 3"});
+el("text",{x:sx(50)+4,y:Y0+H+22,"font-size":11},"50 %: nyersmarcipán");
+[0,20,35,50,100].forEach(t=>el("text",{x:sx(t),y:Y0+H+40,"font-size":11,"text-anchor":"middle",fill:css("--muted")},t+" %"));
+// jelmagyarázat
+[["mandula","#777777",""],["cukor (nyersmarcipán cukra + porcukor)","#ffffff","//"],["glükóz + invertcukor + aroma","#cccccc",".."]].forEach((q,i)=>{
+  el("rect",{x:X0+i*0+ [0,90,330][i],y:Y0+H+60,width:14,height:14,fill:q[1],stroke:css("--line")});
+  el("text",{x:X0+[0,90,330][i]+20,y:Y0+H+72,"font-size":11},q[0]);});
+const inb=p>=20&&p<=35;
+status("Mandulatartalom: <b>"+fmt(p,1)+" %</b> = "+fmt(man,0)+" g / "+fmt(tot,0)+" g · "+(inb?'<span class="ok">a 20–35 %-os étkezési marcipán sávban van</span>':(p>35?'<span class="bad">a sáv fölött: még nyersmarcipán-szerű, kevés a cukor</span>':'<span class="bad">a sáv alatt: túl sok a hozzáadott cukor</span>')));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

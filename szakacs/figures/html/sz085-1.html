@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A derítés időrendje</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="t">Idő</label><input id="t" type="range" min="0" max="60" step="1" value="0" aria-label="Idő"><output id="t_o" for="t"></output></div>
+<div class="row"><label for="mode">Forralás</label><select id="mode" aria-label="Forralás"><option value="0" selected>gyöngyöző (helyes)</option><option value="1">erős forrás (hibás)</option></select></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 650 320" role="img" aria-label="Animáció a derítő sapka kialakulásáról és a hőmérséklet–idő görbéről."></svg>
+<p class="small">Szemléltető értékek, nem mérés (ellenőrizendő: HACCP-terv, technológiai lap): indulás kb. 40 °C, a sapka kb. 65–70 °C-nál áll össze, gyöngyözés kb. 90–95 °C, 30–45 percig. Húzd az idő csúszkát (vagy kapcsold át a forralás módját).</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"t":"perc"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const G=[[0, 40], [15, 67], [20, 90], [55, 93], [60, 93]],B=[[0, 40], [15, 67], [20, 90], [25, 100], [60, 100]],bad=v.mode===1,pts=bad?B:G;
+const T=t=>{for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(t>=a[0]&&t<=b[0])return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}return pts[pts.length-1][1];};
+const t=v.t, Tc=T(t), fg=css("--fg")||"#111";
+const D=[[0.236, 0.103], [0.396, 0.155], [0.067, 0.402], [0.918, 0.8], [0.765, 0.222], [0.537, 0.277], [0.173, 0.106], [0.214, 0.927], [0.829, 0.807], [0.8, 0.193], [0.31, 0.627], [0.732, 0.855], [0.88, 0.087], [0.606, 0.672], [0.506, 0.178], [0.474, 0.089], [0.935, 0.865], [0.548, 0.3], [0.909, 0.572], [0.882, 0.848], [0.508, 0.414], [0.599, 0.431], [0.161, 0.305], [0.813, 0.043], [0.046, 0.626], [0.28, 0.535], [0.471, 0.343], [0.997, 0.196], [0.413, 0.203], [0.633, 0.276]];
+// fazék
+const px=40,py=60,pw=250,ph=210;
+el("rect",{x:px,y:py,width:pw,height:ph,fill:"none",stroke:fg,"stroke-width":3,rx:6});
+const gather=Math.max(0,Math.min(1,(t-0)/15)), clear=bad?0:Math.max(0,Math.min(1,(t-15)/25));
+const broken=bad&&t>=22, filt=t>=55&&!bad;
+const turb=bad?(t>=22?0.55:0.35*(1-gather*0.5)+0.1):0.4*(1-clear)+(gather<1?0.1:0);
+el("rect",{x:px+3,y:py+3,width:pw-6,height:ph-6,fill:"rgba(150,120,70,"+turb.toFixed(2)+")"});
+if(!bad||t<22){
+  D.forEach((d,i)=>{const x=px+15+d[0]*(pw-30);const top=py+22+(i%5)*3;const dis=py+30+d[1]*(ph-60);
+    const g=bad?Math.min(gather,1):gather;el("circle",{cx:x,cy:dis+(top-dis)*g,r:3,fill:fg});});
+  if(gather>=0.55)el("ellipse",{cx:px+pw/2,cy:py+24,rx:pw/2-18,ry:11,fill:"#aaa",stroke:fg,"stroke-width":2});
+}else{
+  D.forEach((d,i)=>{const x=px+15+d[0]*(pw-30);const y=py+30+((d[1]*(ph-60)+i*37+t*9)%(ph-60));el("circle",{cx:x,cy:y,r:3,fill:fg});});
+  for(let k=0;k<4;k++)el("ellipse",{cx:px+55+k*45,cy:py+30+(k%2)*8,rx:16,ry:6,fill:"#aaa",stroke:fg,transform:"rotate("+(k*23-30)+" "+(px+55+k*45)+" "+(py+30)+")"});
+}
+if(filt){el("ellipse",{cx:px+pw/2,cy:py+24,rx:12,ry:5,fill:"#fff",stroke:fg});el("path",{d:"M"+(px+pw/2)+","+(py+40)+" L"+(px+pw/2)+","+(py+130),stroke:fg,"stroke-width":2,"marker-end":"none"});}
+el("rect",{x:px+3,y:py+ph-24,width:pw-6,height:21,fill:"rgba(90,90,90,.45)"});
+// forrás: buborékok
+const nb=bad&&t>=15?9:(t>=15?3:0);
+for(let k=0;k<nb;k++){const bx=px+30+((k*53+t*6)%(pw-60)),by=py+ph-30-((k*37+t*(bad?16:5))%(ph-60));el("circle",{cx:bx,cy:by,r:bad?7:3,fill:"none",stroke:fg});}
+// grafikon
+const gx=330,gy=60,gw=300,gh=210,X=m=>gx+m*gw/60,Y=c=>gy+gh-(c-35)*gh/(105-35);
+el("line",{x1:gx,x2:gx+gw,y1:gy+gh,y2:gy+gh,stroke:fg});el("line",{x1:gx,x2:gx,y1:gy,y2:gy+gh,stroke:fg});
+el("rect",{x:gx,y:Y(95),width:gw,height:Y(90)-Y(95),fill:"rgba(120,120,120,.25)"});
+el("line",{x1:gx,x2:gx+gw,y1:Y(75),y2:Y(75),stroke:fg,"stroke-dasharray":"4 3"});
+el("text",{x:gx+4,y:Y(75)-4,"font-size":11,fill:fg},"75 °C");
+[40,60,80,100].forEach(c=>el("text",{x:gx-4,y:Y(c)+4,"text-anchor":"end","font-size":11,fill:fg},c));
+[0,15,30,45,60].forEach(m=>el("text",{x:X(m),y:gy+gh+15,"text-anchor":"middle","font-size":11,fill:fg},m));
+el("text",{x:gx+gw/2,y:gy+gh+31,"text-anchor":"middle","font-size":11,fill:fg},"idő (perc)");
+let d="";for(let m=0;m<=60;m++)d+=(m?"L":"M")+X(m)+","+Y(T(m));
+el("path",{d:d,fill:"none",stroke:fg,"stroke-width":2,"stroke-dasharray":bad?"7 4":""});
+let dd="";for(let m=0;m<=t;m++)dd+=(m?"L":"M")+X(m)+","+Y(T(m));
+el("path",{d:dd,fill:"none",stroke:bad?"#b71c1c":"#2e7d32","stroke-width":4});
+el("circle",{cx:X(t),cy:Y(Tc),r:6,fill:bad?"#b71c1c":"#2e7d32",stroke:fg});
+el("text",{x:20,y:25,"font-size":14,"font-weight":"bold",fill:fg},fmt(t,0)+". perc – "+fmt(Tc,0)+" °C");
+let msg;
+if(t<15)msg="<b>Melegítés keverés közben.</b> A derítőmassza fehérjéi (hús, tojásfehérje) a hőmérséklet emelkedésével kezdenek összeállni, és magukhoz kötik a zavarosságot okozó részecskéket.";
+else if(t<22)msg="<b>A sapka kb. 65–70 °C körül áll össze.</b> Mérsékeld a lángot, és többé ne kavarj.";
+else if(bad)msg="<b class='bad'>Erős forrás: a sapka szétesik, a lé zavaros marad.</b> A heves buborékolás a fehérjét visszakeveri a lébe; ezt a hibát a gyöngyöző forralás elkerüli.";
+else if(!filt)msg="<b class='ok'>Gyöngyöző forralás (kb. 90–95 °C).</b> A sapka szűrőként működik, a lé tisztul; 30–45 percig főzzük, a leves legalább 75 °C-os.";
+else msg="<b>Szűrés:</b> lyukat vágunk a sapkán, és alulról óvatosan merjük ki a tiszta levet; a sapkát nem nyomkodjuk.";
+status(msg);
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

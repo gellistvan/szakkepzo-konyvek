@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oldhatósági térkép: telítetlen – telített – túltelített</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="T">Hőmérséklet</label><input id="T" type="range" min="0" max="100" step="1" value="100" aria-label="Hőmérséklet"><output id="T_o" for="T"></output></div>
+<div class="row"><label for="r">Cukor / víz arány</label><input id="r" type="range" min="50" max="500" step="5" value="300" aria-label="Cukor / víz arány"><output id="r_o" for="r"></output></div>
+<div class="row"><label for="cool">Hűtés (animáció 100 °C-ról)</label><input id="cool" type="checkbox" aria-label="Hűtés (animáció 100 °C-ról)"></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 600 310" role="img" aria-label="Vonaldiagram a szacharóz oldhatóságáról 0–100 °C között; a görbe alatt a telítetlen, fölötte a túltelített tartomány; egy jelölt pont mutatja a 3:1 szirup hűlését."></svg>
+<p class="small">Szemléltető értékek (0 °C: 179; 20 °C: 200; 40 °C: 238; 60 °C: 287; 80 °C: 362; 100 °C: 487 g/100 g víz; a pontok között lineáris közelítés); ellenőrizendő: aktuális oldhatósági táblázat. Alapállapot: 3:1 fondánszirup (300 g cukor / 100 g víz) – hűtéskor ≈ 63 °C alatt válik túltelítetté.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"T":"°C", "r":"g/100 g víz"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+function mk(R,xmin,xmax,ymin,ymax){return {sx:v=>R.x+(v-xmin)/(xmax-xmin)*R.w, sy:v=>R.y+R.h-(v-ymin)/(ymax-ymin)*R.h};}
+function axes(R,m,xt,yt,xl,yl){
+  el("line",{x1:R.x,y1:R.y+R.h,x2:R.x+R.w,y2:R.y+R.h,stroke:css("--line"),"stroke-width":1.5});
+  el("line",{x1:R.x,y1:R.y,x2:R.x,y2:R.y+R.h,stroke:css("--line"),"stroke-width":1.5});
+  xt.forEach(t=>{el("line",{x1:m.sx(t[0]),y1:R.y,x2:m.sx(t[0]),y2:R.y+R.h,stroke:css("--grid"),"stroke-width":0.6});
+    el("text",{x:m.sx(t[0]),y:R.y+R.h+14,"font-size":11,"text-anchor":"middle"},t[1]);});
+  yt.forEach(t=>{el("line",{x1:R.x,y1:m.sy(t[0]),x2:R.x+R.w,y2:m.sy(t[0]),stroke:css("--grid"),"stroke-width":0.6});
+    el("text",{x:R.x-6,y:m.sy(t[0])+4,"font-size":11,"text-anchor":"end"},t[1]);});
+  el("text",{x:R.x+R.w/2,y:R.y+R.h+32,"font-size":12,"text-anchor":"middle"},xl);
+  el("text",{x:12,y:R.y+R.h/2,"font-size":12,"text-anchor":"middle",transform:"rotate(-90 12 "+(R.y+R.h/2)+")"},yl);}
+function line(m,pts,o){el("polyline",Object.assign({points:pts.map(p=>m.sx(p[0])+","+m.sy(p[1])).join(" "),fill:"none",stroke:css("--line"),"stroke-width":2.2},o||{}));}
+
+const D=[[0,179],[20,200],[40,238],[60,287],[80,362],[100,487]];
+function sol(t){for(let i=1;i<D.length;i++){if(t<=D[i][0]){const a=D[i-1],b=D[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}}return D[5][1];}
+function tsat(r){if(r<D[0][1]||r>D[5][1])return null;for(let i=1;i<D.length;i++){if(r<=D[i][1]){const a=D[i-1],b=D[i];return a[0]+(b[0]-a[0])*(r-a[1])/(b[1]-a[1]);}}return null;}
+const T=v.T, r=v.r, S=sol(T), ts=tsat(r);
+const R={x:70,y:15,w:500,h:250}, m=mk(R,0,100,0,500);
+const cur=[];for(let t=0;t<=100;t+=2)cur.push([t,sol(t)]);
+const up=cur.map(p=>m.sx(p[0])+","+m.sy(p[1])).join(" ");
+el("defs",{}).innerHTML='<pattern id="pg" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#cfe8cf"/><circle cx="3.5" cy="3.5" r="1.2" fill="#4d7a4d"/></pattern><pattern id="po" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f6d9b8"/><line x1="0" y1="0" x2="0" y2="8" stroke="#b36b1c" stroke-width="1.6"/></pattern>';
+el("polygon",{points:m.sx(0)+","+m.sy(0)+" "+up+" "+m.sx(100)+","+m.sy(0),fill:"url(#pg)"});
+el("polygon",{points:m.sx(0)+","+m.sy(500)+" "+up+" "+m.sx(100)+","+m.sy(500),fill:"url(#po)"});
+axes(R,m,[0,20,40,60,80,100].map(t=>[t,String(t)]),[0,100,200,300,400,500].map(t=>[t,String(t)]),"hőmérséklet (°C)","oldott cukor (g / 100 g víz)");
+line(m,cur,{"stroke-width":2.6});
+function lab(x,y,t){const e=el("text",{x:x,y:y,"font-size":12,"font-weight":"bold",style:"paint-order:stroke;stroke:#fff;stroke-width:4px;fill:#000"},t);return e;}
+lab(R.x+8,R.y+R.h-10,"TELÍTETLEN");lab(R.x+8,R.y+22,"TÚLTELÍTETT");
+if(ts!==null){el("line",{x1:m.sx(ts),y1:m.sy(r),x2:m.sx(ts),y2:m.sy(0),stroke:css("--line"),"stroke-dasharray":"3 3"});
+ el("circle",{cx:m.sx(ts),cy:m.sy(r),r:5,fill:"#fff",stroke:css("--line"),"stroke-width":1.5});}
+const over=r>S+0.5, under=r<S-0.5, ok=!over&&!under;
+const col=over?css("--bad"):(under?css("--ok"):css("--hl2"));
+el("circle",{cx:m.sx(T),cy:m.sy(Math.min(r,500)),r:8,fill:col,stroke:css("--line"),"stroke-width":2});
+const state=over?"túltelített":(under?"telítetlen":"telített");
+let h="Állapot: <b class=\""+(over?"bad":(under?"ok":""))+"\">"+state+"</b> – ezen a hőmérsékleten "+fmt(S,0)+" g cukor oldódik 100 g vízben, az oldatban "+fmt(r,0)+" g van. ";
+h+=ts===null?(r>487?"Ennyi cukor 100 °C-on sem oldódik fel teljesen.":"Ennél az aránynál az oldat 0 °C-on is telítetlen."):"A telítési hőmérséklet ennél az aránynál: <b>≈ "+fmt(ts,0)+" °C</b>; ez alatt túltelített.";
+status(h);
+if(v.cool&&!window.__cool){document.getElementById("T").value=100;window.__cool=setInterval(()=>{const s=document.getElementById("T");const lim=(ts===null?0:Math.max(0,ts-8));
+  if(+s.value<=lim){clearInterval(window.__cool);window.__cool=null;const c=document.getElementById("cool");c.checked=false;draw();return;}
+  s.value=+s.value-1;draw();},60);}
+if(!v.cool&&window.__cool){clearInterval(window.__cool);window.__cool=null;}
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

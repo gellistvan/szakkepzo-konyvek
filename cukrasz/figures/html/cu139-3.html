@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bevonóanyag-kalkulátor</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="pre">Előbeállítás</label><select id="pre" aria-label="Előbeállítás"><option value="0">szabad beállítás</option><option value="1" selected>alap: Ø 24 cm, 0,95 g/cm³</option><option value="2">4. feladat: Ø 18 cm, 1,3, 35 %</option></select></div>
+<div class="row"><label for="mode">Bevonat</label><select id="mode" aria-label="Bevonat"><option value="1" selected>tető + oldal</option><option value="0">csak tető</option></select></div>
+<div class="row"><label for="d">Átmérő</label><input id="d" type="range" min="12" max="36" step="1" value="24" aria-label="Átmérő"><output id="d_o" for="d"></output></div>
+<div class="row"><label for="h">Magasság</label><input id="h" type="range" min="3" max="12" step="0.5" value="6" aria-label="Magasság"><output id="h_o" for="h"></output></div>
+<div class="row"><label for="t">Rétegvastagság</label><input id="t" type="range" min="1" max="5" step="0.5" value="3" aria-label="Rétegvastagság"><output id="t_o" for="t"></output></div>
+<div class="row"><label for="rho">Sűrűség</label><input id="rho" type="range" min="0.8" max="1.4" step="0.05" value="0.95" aria-label="Sűrűség"><output id="rho_o" for="rho"></output></div>
+<div class="row"><label for="loss">Veszteség</label><input id="loss" type="range" min="0" max="40" step="1" value="0" aria-label="Veszteség"><output id="loss_o" for="loss"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 660 270" role="img" aria-label="Csúszkák a torta átmérőjéhez, magasságához, a réteg vastagságához és sűrűségéhez, mellettük a kiszámított bevonó tömeg és egy torta oldalnézeti rajza."></svg>
+<p class="small">Henger alakú torta: tető π·d²/4, oldal π·d·h; térfogat = felület · rétegvastagság; tömeg = térfogat · sűrűség; bruttó = nettó / (1 − v). Tanulási közelítés (egyenletes réteg); az éles mennyiséget a technológiai lap adja meg.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"d":"cm", "h":"cm", "t":"mm", "rho":"g/cm³", "loss":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const PRE={1:[24,6,3,0.95,0],2:[18,6,3,1.3,35]};
+if(FIG.last!==v.pre){FIG.last=v.pre;if(v.pre>0){const P=PRE[v.pre];["d","h","t","rho","loss"].forEach((k,i)=>{document.getElementById(k).value=P[i];});Object.assign(v,values());}}
+const d=v.d,h=v.h,t=v.t/10,rho=v.rho,top=3.14*d*d/4,side=v.mode===1?3.14*d*h:0,A=top+side,V=A*t,m=V*rho,br=m/(1-v.loss/100);
+// oldalnézeti rajz, 8 px/cm, a réteg vastagsága arányos (3 mm = 2,4 px)
+const k=8,x0=30,yb=165,W=d*k,Hh=h*k,tt=Math.max(1.2,t*k);
+el("rect",{x:x0,y:yb-Hh,width:W,height:Hh,fill:css("--grid"),stroke:css("--line"),"stroke-width":1.2});
+el("rect",{x:x0,y:yb-Hh-tt,width:W,height:tt,fill:css("--hl2"),stroke:css("--line"),"stroke-width":0.8});
+if(side>0){el("rect",{x:x0-tt,y:yb-Hh-tt,width:tt,height:Hh+tt,fill:css("--hl2"),stroke:css("--line"),"stroke-width":0.8});
+  el("rect",{x:x0+W,y:yb-Hh-tt,width:tt,height:Hh+tt,fill:css("--hl2"),stroke:css("--line"),"stroke-width":0.8});}
+el("text",{x:x0+W/2,y:yb-Hh/2+4,"text-anchor":"middle","font-size":12},"Ø "+fmt(d,0)+" cm × "+fmt(h,0)+" cm");
+el("text",{x:x0,y:yb+20,"font-size":11,fill:css("--muted")},"réteg: "+fmt(v.t,1)+" mm (arányos rajz, 8 px/cm)");
+// kimenet
+const X=400,rows=[["Bevont felület",fmt(A,0)+" cm²"],["Térfogat",fmt(V,0)+" ml"],["Nettó tömeg",fmt(m,0)+" g"],["Bruttó ("+fmt(v.loss,0)+" % veszteség)",fmt(br,0)+" g"]];
+rows.forEach((r,i)=>{el("text",{x:X,y:50+i*40,"font-size":14,fill:css("--muted")},r[0]);el("text",{x:X+230,y:50+i*40,"font-size":18,"font-weight":"bold","text-anchor":"end"},r[1]);});
+el("line",{x1:X,y1:176,x2:X+230,y2:176,stroke:css("--grid")});
+el("text",{x:X,y:200,"font-size":12,fill:css("--muted")},"m = A · réteg · sűrűség; bruttó = nettó / (1 − v)");
+status("Felület "+fmt(A,1)+" cm² × "+fmt(v.t/10,2)+" cm = "+fmt(V,1)+" ml; × "+fmt(rho,2)+" g/cm³ = <b>"+fmt(m,0)+" g</b> nettó"+(v.loss>0?", bruttó <b>"+fmt(br,0)+" g</b>":"")+". Előbeállítások: 24 cm / 6 cm / 3 mm / 0,95 → 258 g; 18 cm / 6 cm / 3 mm / 1,3 g/cm³ / 35 % → 231 g nettó, 355 g bruttó (4. feladat).");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

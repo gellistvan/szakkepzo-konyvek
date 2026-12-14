@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sóoldat- és ecethígító kalkulátor</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="mode">Mit számolunk?</label><select id="mode" aria-label="Mit számolunk?"><option value="salt" selected>sólé: só a víz tömegére (kovászos uborka)</option><option value="dry">szárazon sózott zöldség: só a zöldség tömegére</option><option value="vin">ecetes felöntőlé: ecet térfogat%-ban</option></select></div>
+<div class="row"><label for="vol">Oldat / zöldség mennyisége</label><input id="vol" type="range" min="1" max="10" step="0.5" value="3" aria-label="Oldat / zöldség mennyisége"><output id="vol_o" for="vol"></output></div>
+<div class="row"><label for="conc">Kívánt koncentráció</label><input id="conc" type="range" min="0.5" max="10" step="0.5" value="3" aria-label="Kívánt koncentráció"><output id="conc_o" for="conc"></output></div>
+<div class="row"><label for="vinc">Kiindulási ecet (csak ecetes oldatnál)</label><select id="vinc" aria-label="Kiindulási ecet (csak ecetes oldatnál)"><option value="5">5 %-os</option><option value="10" selected>10 %-os</option><option value="20">20 %-os</option></select></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 250" role="img" aria-label="Csúszkákkal állítható sóoldat- és ecethígító kalkulátor, kimenete grammban és milliliterben, sávdiagrammal."></svg>
+<p class="small">Tömeg% (só: a víz vagy a zöldség tömegére, 1 ml víz ≈ 1 g) és térfogat% (ecet) különbsége. Tanulási érték; a pontos koncentrációt az üzemi receptúra és a termék savassága határozza meg (ellenőrizendő). Az ecet savtartalmát mindig ellenőrizd a csomagoláson.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"vol":"l vagy kg", "conc":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const W=640,H=250,fg=css("--fg")||"#111";S.setAttribute("viewBox","0 0 "+W+" "+H);
+const mode=v.mode,V=v.vol,c=v.conc;let a,bn,bv,au,total,tot_u,title,formula,res;
+if(mode=="salt"){a=V*1000*c/100;au="g";title="Sólé: "+fmt(V,1)+" l víz, "+fmt(c,1)+" % (tömeg%)";formula="m_só = "+fmt(V*1000,0)+" g · "+fmt(c/100,3)+" = "+fmt(a,0)+" g";
+  bn="víz";bv=V*1000;tot_u="g";total=bv;res="<b>"+fmt(a,0)+" g só</b> "+fmt(V,1)+" l (≈ "+fmt(V*1000,0)+" g) vízhez";}
+else if(mode=="dry"){a=V*1000*c/100;au="g";title="Szárazon sózott zöldség: "+fmt(V,1)+" kg, "+fmt(c,1)+" % (a zöldség tömegére)";formula="m_só = "+fmt(V*1000,0)+" g · "+fmt(c/100,3)+" = "+fmt(a,0)+" g";
+  bn="zöldség";bv=V*1000;tot_u="g";total=bv;res="<b>"+fmt(a,0)+" g só</b> "+fmt(V,1)+" kg zöldséghez";}
+else{const ce=v.vinc;a=V*1000*c/ce;au="ml";title="Ecetes felöntőlé: "+fmt(V,1)+" l, "+fmt(c,1)+" %, kiindulás: "+ce+" %-os ecet";formula="x = "+fmt(V*1000,0)+" ml · "+fmt(c/100,3)+" / "+fmt(ce/100,2)+" = "+fmt(a,0)+" ml";
+  bn="víz";bv=V*1000-a;tot_u="ml";total=V*1000;res=a>V*1000?"<b>nem készíthető: a kívánt koncentráció nagyobb, mint a kiindulási ecet</b>":"<b>"+fmt(a,0)+" ml ecet + "+fmt(bv,0)+" ml víz</b>";}
+el("text",{x:10,y:24,"font-size":15,"font-weight":"bold",fill:fg},title);
+el("text",{x:10,y:54,"font-size":14,fill:fg},formula);
+const wt=620,wa=Math.min(1,Math.max(0,a/total))*wt;
+el("rect",{x:10,y:80,width:wt,height:44,fill:"#f3f3f3",stroke:fg,"stroke-width":1.5});
+el("rect",{x:10,y:80,width:Math.max(2,wa),height:44,fill:"#666",stroke:fg,"stroke-width":1.5});
+el("text",{x:14,y:150,"font-size":13,fill:fg},(mode=="vin"?"ecet":"só")+": "+fmt(a,0)+" "+au+" ("+fmt(100*a/total,1)+" % a teljes "+(mode=="vin"?"térfogatból":bn+"-tömegből")+")");
+el("text",{x:10+wt,y:150,"text-anchor":"end","font-size":13,fill:fg},bn+": "+fmt(bv,0)+" "+(mode=="vin"?"ml":"g"));
+el("text",{x:10,y:190,"font-size":12,fill:fg},mode=="vin"?"A sáv: sötét = ecet (10-es térfogat%-nál a savtartalom: V · c); világos = víz.":"A sáv: sötét = só; a teljes sáv a víz / zöldség tömege (a só aránya kicsi).");
+status("Eredmény: "+res+". Ellenőrző példák: 5 l, 3 % → 150 g; 3 l, 3 % → 90 g; 5 kg káposzta, 2 % → 100 g; 1 l, 3 %, 10 %-os ecet → 300 ml + 700 ml.");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

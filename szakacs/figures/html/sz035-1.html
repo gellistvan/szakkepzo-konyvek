@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receptátszámító</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="base">Alap adagszám (a technológiai lapon)</label><input id="base" type="range" min="1" max="100" step="1" value="10" aria-label="Alap adagszám (a technológiai lapon)"><output id="base_o" for="base"></output></div>
+<div class="row"><label for="want">Kívánt adagszám</label><input id="want" type="range" min="1" max="100" step="1" value="24" aria-label="Kívánt adagszám"><output id="want_o" for="want"></output></div>
+<div class="row"><label for="rnd">Kerekítés</label><select id="rnd" aria-label="Kerekítés"><option value="0" selected>nincs (pontos érték)</option><option value="1">1 g / ml</option><option value="5">5 g / ml</option><option value="10">10 g / ml</option></select></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 420" role="img" aria-label="Táblázat a vegán lencsefasírt alapanyagairól 10 adagra és a választott adagszámra átszámolva."></svg>
+<p class="small">A technológiai lap 10 adagos anyaghányada (tanulási példa; az üzemi receptúra a mérvadó). Az adagsúly (390 g = 2 × 80 g fasírt + 150 g céklás köles + 80 ml mártás) adagszámtól független; 10 adagnál az összes kész tömeg 3900 g, 24 adagnál 9360 g. A só és a fűszerek ízlés szerint, ezért nem szorzódnak. A kerekítéssel módosult sorokat csillag (✱) és félkövér szedés jelöli.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"base":"adag", "want":"adag"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const ROWS=[["Száraz lencse",400,"g"],["Sárgarépa",200,"g"],["Zeller",100,"g"],["Vöröshagyma",150,"g"],["Fokhagyma",20,"g"],["Teljes kiőrlésű zsemlemorzsa",120,"g"],["Őrölt lenmag",30,"g"],["víz a lenmaghoz",90,"ml"],["Napraforgóolaj",60,"ml"],["Cékla",300,"g"],["Köles",350,"g"],["Zöldségalaplé",700,"ml"],["Paradicsompüré",400,"g"],["Víz",400,"ml"]];
+const W=640,H=420,fg=css("--fg")||"#111";S.setAttribute("viewBox","0 0 "+W+" "+H);
+const k=v.want/v.base,rnd=v.rnd;
+[["nyersanyag",10,"start"],["10 adagra*",330,"end"],["× "+fmt(k,2),400,"middle"],[v.want+" adagra",625,"end"]].forEach(a=>el("text",{x:a[1],y:18,"font-size":12,"font-weight":"bold",fill:fg,"text-anchor":a[2]},a[0]));
+let changed=0,totExact=0,totRnd=0;
+ROWS.forEach((r,i)=>{const y=26+i*23,exact=r[1]*k,shown=rnd>0?Math.round(exact/rnd)*rnd:exact,ch=rnd>0&&Math.abs(shown-exact)>1e-9;if(ch)changed++;totExact+=exact;totRnd+=shown;
+  if(i%2==0)el("rect",{x:0,y:y,width:W,height:23,fill:fg,opacity:.07});
+  el("text",{x:10,y:y+16,"font-size":13,fill:fg},r[0]);el("text",{x:330,y:y+16,"text-anchor":"end","font-size":13,fill:fg},r[1]+" "+r[2]);
+  el("text",{x:625,y:y+16,"text-anchor":"end","font-size":13,"font-weight":ch?"bold":"normal",fill:fg},(ch?"✱ ":"")+fmt(shown,shown%1?1:0)+" "+r[2]+(ch?" (pontos: "+fmt(exact,1)+")":""));});
+const adag=390;
+status("Szorzó: <b>"+v.want+" / "+v.base+" = "+fmt(k,2)+"</b>. Lencse: 400 g × "+fmt(k,2)+" = <b>"+fmt(400*k,0)+" g</b>. Összes nyersanyag: "+fmt(totRnd,0)+" g/ml (pontosan: "+fmt(totExact,0)+"). Kész adagsúly: <b>"+adag+" g/adag</b> → összes kész tömeg "+fmt(adag*v.want,0)+" g ("+fmt(adag*v.want/1000,2)+" kg)."+(rnd>0?"<br>A kerekítés "+changed+" sort módosított (✱ jelzi). Kis mennyiségnél (fokhagyma, lenmag) a kerekítés aránya nagy.":""));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

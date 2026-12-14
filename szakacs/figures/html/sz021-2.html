@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allergénmátrix-építő</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="i_pulyka">pulykahús</label><input id="i_pulyka" type="checkbox" checked aria-label="pulykahús"></div>
+<div class="row"><label for="i_zeller">zeller (gumó, szár)</label><input id="i_zeller" type="checkbox" checked aria-label="zeller (gumó, szár)"></div>
+<div class="row"><label for="i_olaj">étolaj</label><input id="i_olaj" type="checkbox" checked aria-label="étolaj"></div>
+<div class="row"><label for="i_vaj">vaj</label><input id="i_vaj" type="checkbox" checked aria-label="vaj"></div>
+<div class="row"><label for="i_tejszin">főzőtejszín</label><input id="i_tejszin" type="checkbox" checked aria-label="főzőtejszín"></div>
+<div class="row"><label for="i_liszt">búzaliszt (habarás)</label><input id="i_liszt" type="checkbox" checked aria-label="búzaliszt (habarás)"></div>
+<div class="row"><label for="base">Ízesítő alap</label><select id="base" aria-label="Ízesítő alap"><option value="kocka" selected>zöldségleves-kocka (mintacímke)</option><option value="friss">friss zöldségalap</option><option value="nincs">nincs ízesítő alap</option></select></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 230" role="img" aria-label="Hozzávalók kapcsolólistája és 14 oszlopos allergénmátrix-sor; a kiválasztott összetevőktől függően a cellák 1 vagy 0 értéket mutatnak."></svg>
+<p class="small">A tejszínes pulykaraguleves technológiai lapja szerint (a kocka mintacímkéje: zeller, glutén, szója, mustár; a végső mátrix a gyártói adatlap szerint módosulhat). A glutén a búzalisztből a friss alapnál is megmarad. 1 = jelen (sötét), 0 = nincs (világos); a változott cella piros keretet kap.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const ALL=["glutén","rákfélék","tojás","hal","földimogyoró","szója","tej","diófélék","zeller","mustár","szezám","szulfit","csillagfürt","puhatestű"];
+const ING={i_pulyka:[],i_zeller:["zeller"],i_olaj:[],i_vaj:["tej"],i_tejszin:["tej"],i_liszt:["glutén"]};
+const BASE={kocka:["zeller","glutén","szója","mustár"],friss:["zeller"],nincs:[]};
+const W=640,H=230,X0=14,CW=38,fg=css("--fg")||"#111";S.setAttribute("viewBox","0 0 "+W+" "+H);
+const set=new Set();for(const k in ING)if(v[k])ING[k].forEach(a=>set.add(a));BASE[v.base].forEach(a=>set.add(a));
+window.ST21=window.ST21||{prev:null};const prev=window.ST21.prev;const row=ALL.map(a=>set.has(a)?1:0);
+const changed=[];
+ALL.forEach((a,c)=>{const x=X0+c*CW,on=row[c];const ch=prev&&prev[c]!==on;if(ch)changed.push(a);
+  el("text",{x:x+CW/2+3,y:128,"font-size":11,fill:fg,transform:"rotate(-90 "+(x+CW/2+3)+" 128)","text-anchor":"start"},(c+1)+". "+a);
+  el("rect",{x:x,y:136,width:CW-4,height:56,fill:on?"#4a4a4a":"#f6f6f6",stroke:ch?"#c00":"#111","stroke-width":ch?4:1.2});
+  el("text",{x:x+CW/2-2,y:173,"text-anchor":"middle","font-size":22,"font-weight":"bold",fill:on?"#fff":"#111"},String(on));});
+window.ST21.prev=row;
+const names=ALL.filter((a,c)=>row[c]);
+status("<b>Jelen lévő allergének ("+names.length+"):</b> "+(names.length?names.join(", "):"nincs a 14 közül")+"."+(changed.length?"<br>Változott (piros keret): "+changed.join(", ")+".":"")+
+ "<br><i>Próbáld: leveskocka → friss zöldségalap: a szója és a mustár kikerül, a zeller, a tej és a lisztből a glutén marad.</i>");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alkoholos keverék számoló</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="pre">Előbeállítás</label><select id="pre" aria-label="Előbeállítás"><option value="0">egyéni</option><option value="1" selected>200 ml 40 % rum + 300 ml szirup</option><option value="2">300 ml 40 % rum + 200 ml víz</option><option value="3">cél 10 %, 1000 ml (250 ml rum)</option></select></div>
+<div class="row"><label for="V1">Alkoholos ital térfogata (V₁)</label><input id="V1" type="range" min="0" max="1000" step="10" value="200" aria-label="Alkoholos ital térfogata (V₁)"><output id="V1_o" for="V1"></output></div>
+<div class="row"><label for="c1">Alkoholtartalma (c₁)</label><input id="c1" type="range" min="5" max="60" step="1" value="40" aria-label="Alkoholtartalma (c₁)"><output id="c1_o" for="c1"></output></div>
+<div class="row"><label for="V2">Alkoholmentes folyadék (V₂)</label><input id="V2" type="range" min="0" max="1000" step="10" value="300" aria-label="Alkoholmentes folyadék (V₂)"><output id="V2_o" for="V2"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 600 260" role="img" aria-label="Három csúszka és egy kimeneti kijelző a keverék alkoholtartalmával."></svg>
+<p class="small">Közelítő képlet: a térfogatok összeadhatók, a második folyadék alkoholmentes. Valójában kismértékű térfogatcsökkenés (kontrakció) lép fel; az 1–3 %-os nagyságrend tájékoztató (ellenőrizendő: alkoholometriai táblázat). Pontos értékhez mérés vagy táblázat kell.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"V1":"ml", "c1":"V/V %", "V2":"ml"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+function pats(L){const d=el("defs",{});let h="";
+ L.forEach(p=>{const id=p[0],c=p[1],k=p[2];let g="",rot=0;
+  if(k==1){g='<line x1="0" y1="0" x2="0" y2="8" stroke="#000" stroke-width="2"/>';rot=45;}
+  else if(k==2){g='<line x1="0" y1="0" x2="0" y2="8" stroke="#000" stroke-width="2"/>';rot=-45;}
+  else if(k==3){g='<circle cx="4" cy="4" r="1.5" fill="#000"/>';}
+  else if(k==4){g='<line x1="0" y1="0" x2="0" y2="8" stroke="#000" stroke-width="2"/>';rot=90;}
+  else if(k==5){g='<line x1="0" y1="0" x2="0" y2="8" stroke="#000" stroke-width="1.6"/><line x1="0" y1="0" x2="8" y2="0" stroke="#000" stroke-width="1.6"/>';rot=45;}
+  else if(k==6){g='<line x1="0" y1="0" x2="0" y2="8" stroke="#000" stroke-width="2"/>';}
+  else if(k==7){g='<line x1="4" y1="0" x2="4" y2="8" stroke="#000" stroke-width="1.6"/><line x1="0" y1="4" x2="8" y2="4" stroke="#000" stroke-width="1.6"/>';}
+  h+='<pattern id="'+id+'" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate('+rot+')"><rect width="8" height="8" fill="'+c+'"/>'+g+'</pattern>';});
+ d.innerHTML=h;}
+
+if(!window.__fx){window.__fx=1;const st=document.createElement("style");st.textContent="select{width:100%;min-width:0;max-width:100%} .row>*{min-width:0} .row label{overflow-wrap:anywhere}";document.head.appendChild(st);}
+function applyPreset(P,v){
+  if(window.__pre!==v.pre){window.__pre=v.pre;
+    if(P[v.pre]){for(const k in P[v.pre]){document.getElementById(k).value=P[v.pre][k];}
+      draw();return true;}}
+  return false;
+}
+
+const P={1:{V1:200,c1:40,V2:300},2:{V1:300,c1:40,V2:200},3:{V1:250,c1:40,V2:750}};
+if(applyPreset(P,v))return;
+pats([["pa","#c994c7",5],["pw","#ffffff",1]]);
+const Vt=v.V1+v.V2;
+if(Vt<=0){status('<span class="bad">Adj meg legalább egy térfogatot.</span>');return;}
+const Al=v.V1*v.c1/100, c=Al/Vt*100;
+const cLo=Al/(Vt*0.99)*100, cHi=Al/(Vt*0.97)*100;   // 1–3 % kontrakció
+const base=240, sc=190/Math.max(1000,Vt);
+// halmozott oszlop: alkohol + egyéb folyadék (additív térfogat)
+const colx=(x,al,rest,lab)=>{el("rect",{x:x,y:base-al*sc,width:80,height:Math.max(al*sc,0.5),fill:"url(#pa)",stroke:css("--line")});
+ el("rect",{x:x,y:base-(al+rest)*sc,width:80,height:Math.max(rest*sc,0.5),fill:"url(#pw)",stroke:css("--line")});
+ el("text",{x:x+40,y:base+16,"text-anchor":"middle","font-size":12},lab);
+ el("text",{x:x+40,y:base-(al+rest)*sc-6,"text-anchor":"middle","font-size":12},fmt(al+rest,0)+" ml");
+ if(al*sc>16)el("text",{x:x+40,y:base-al*sc/2+4,"text-anchor":"middle","font-size":11,style:"paint-order:stroke;stroke:#fff;stroke-width:3px;fill:#000"},fmt(al,0)+" ml alkohol");};
+colx(40,Al,Vt-Al,"a keverék (additív)");
+// szín-sáv: alkoholmentes / alkoholos
+const bx=210, bw=360;
+el("text",{x:bx,y:36,"font-size":12,"font-weight":"bold"},"A keverék alkoholtartalma (V/V %):");
+const mx=60, sx=t=>bx+t/mx*bw;
+el("rect",{x:sx(0),y:46,width:Math.max(sx(60)-sx(0),0),height:20,fill:"url(#pw)",stroke:css("--line")});
+el("rect",{x:sx(0),y:46,width:Math.max(sx(Math.min(c,mx))-sx(0),0.5),height:20,fill:"url(#pa)",stroke:css("--line")});
+for(let t=0;t<=60;t+=10){el("line",{x1:sx(t),y1:66,x2:sx(t),y2:71,stroke:css("--line")});el("text",{x:sx(t),y:84,"text-anchor":"middle","font-size":11},String(t));}
+el("text",{x:sx(Math.min(c,mx)),y:40,"text-anchor":"middle","font-size":11,"font-weight":"bold",style:"display:none"},"");
+const kid=c<=0.0001;
+el("rect",{x:bx,y:100,width:bw,height:46,fill:"none",stroke:kid?css("--ok"):css("--bad"),"stroke-width":2.5});
+const t1=kid?"alkoholmentes keverék (0 %)":"alkoholt tartalmaz: felnőtt termék";
+el("text",{x:bx+10,y:119,"font-size":13,"font-weight":"bold",fill:kid?css("--ok"):css("--bad")},t1);
+el("text",{x:bx+10,y:137,"font-size":11},kid?"gyermekterméknél ez a kívánatos":"gyermekterméknél a szakmai gyakorlat kerüli (ellenőrizendő)");
+// kontrakció-jelző
+el("text",{x:bx,y:178,"font-size":12,"font-weight":"bold"},"Kontrakció (tájékoztató, 1–3 % térfogatcsökkenés):");
+el("text",{x:bx,y:198,"font-size":12},"össztérfogat ≈ "+fmt(Vt*0.97,0)+"–"+fmt(Vt*0.99,0)+" ml");
+el("text",{x:bx,y:216,"font-size":12},"valós c ≈ "+fmt(cLo,1)+"–"+fmt(cHi,1)+" %  (közelítő: "+fmt(c,1)+" %)");
+status("c = V₁·c₁/(V₁ + V₂) = "+fmt(v.V1,0)+" · "+fmt(v.c1,0)+" / ("+fmt(v.V1,0)+" + "+fmt(v.V2,0)+") = <b>"+fmt(c,1)+" V/V %</b>; az alkohol mennyisége: <b>"+fmt(Al,0)+" ml</b>; összesen "+fmt(Vt,0)+" ml (a térfogatokat additívnak vesszük).");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

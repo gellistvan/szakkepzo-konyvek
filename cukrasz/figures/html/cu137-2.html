@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ganache-arány: csokoládé:tejszín</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="a">Csokoládé:tejszín arány</label><input id="a" type="range" min="1" max="3" step="0.25" value="2" aria-label="Csokoládé:tejszín arány"><output id="a_o" for="a"></output></div>
+<div class="row"><label for="loss">Veszteség (2. feladat)</label><input id="loss" type="range" min="0" max="10" step="1" value="0" aria-label="Veszteség (2. feladat)"><output id="loss_o" for="loss"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 620 240" role="img" aria-label="Csúszka a csokoládé:tejszín aránynak (1:1 és 3:1 között), két oszlop a szükséges grammokkal és az állag szöveges leírása."></svg>
+<p class="small">Kész massza 500 g; csokoládé = 500·a/(a+1), tejszín = 500/(a+1) (veszteségnél a bruttó = nettó/(1 − v)). Az állagleírások a fejezet táblázatából valók (nem mért adatok); a pontos arány a csokoládé és a tejszín zsírtartalmától függ (ellenőrizendő).</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"a":":1", "loss":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const a=v.a, loss=v.loss/100, brut=500/(1-loss), c=brut*a/(a+1), t=brut/(a+1);
+// mintázatok (fekete-fehérben is megkülönböztethető)
+const defs=document.createElementNS(NS,"defs"), pt=document.createElementNS(NS,"pattern");
+pt.setAttribute("id","hat");pt.setAttribute("width","8");pt.setAttribute("height","8");pt.setAttribute("patternUnits","userSpaceOnUse");pt.setAttribute("patternTransform","rotate(45)");
+const pl=document.createElementNS(NS,"line");pl.setAttribute("x1","0");pl.setAttribute("y1","0");pl.setAttribute("x2","0");pl.setAttribute("y2","8");pl.setAttribute("stroke",css("--line"));pl.setAttribute("stroke-width","2");
+pt.appendChild(pl);defs.appendChild(pt);FIG.svg.appendChild(defs);
+const X0=60,Y0=20,H=200,mx=Math.max(700,brut*1.0);
+const sy=g=>Y0+H-g/mx*H;
+el("line",{x1:X0,y1:Y0+H,x2:X0+250,y2:Y0+H,stroke:css("--line")});
+el("line",{x1:X0,y1:Y0,x2:X0,y2:Y0+H,stroke:css("--line")});
+for(let g=0;g<=700;g+=100){el("line",{x1:X0,y1:sy(g),x2:X0+250,y2:sy(g),stroke:css("--grid"),"stroke-width":0.6});
+  el("text",{x:X0-6,y:sy(g)+4,"text-anchor":"end","font-size":11},fmt(g,0));}
+el("text",{x:14,y:Y0+H/2,"font-size":12,"text-anchor":"middle",transform:"rotate(-90 14 "+(Y0+H/2)+")"},"tömeg (g)");
+el("rect",{x:X0+30,y:sy(c),width:80,height:sy(0)-sy(c),fill:css("--hl"),"fill-opacity":0.55,stroke:css("--line"),"stroke-width":1.5});
+el("rect",{x:X0+140,y:sy(t),width:80,height:sy(0)-sy(t),fill:"url(#hat)",stroke:css("--line"),"stroke-width":1.5});
+el("text",{x:X0+70,y:sy(c)-6,"text-anchor":"middle","font-size":14,"font-weight":"bold"},fmt(c,0)+" g");
+el("text",{x:X0+180,y:sy(t)-6,"text-anchor":"middle","font-size":14,"font-weight":"bold"},fmt(t,0)+" g");
+el("text",{x:X0+70,y:Y0+H+16,"text-anchor":"middle","font-size":12},"csokoládé");
+el("text",{x:X0+180,y:Y0+H+16,"text-anchor":"middle","font-size":12},"tejszín");
+// arányskála 1:1 – 3:1, kiemelt sáv a 2:1-nél
+const SX=330,SW=250,sx=r=>SX+(r-1)/2*SW, SY=70;
+el("rect",{x:sx(1.75),y:SY-26,width:sx(2.25)-sx(1.75),height:52,fill:css("--hl2"),"fill-opacity":0.25,stroke:css("--hl2"),"stroke-width":1.5,"stroke-dasharray":"4 3"});
+el("line",{x1:SX,y1:SY,x2:SX+SW,y2:SY,stroke:css("--line"),"stroke-width":2});
+[[1,"1:1"],[2,"2:1"],[3,"3:1"]].forEach(p=>{el("line",{x1:sx(p[0]),y1:SY-6,x2:sx(p[0]),y2:SY+6,stroke:css("--line"),"stroke-width":2});
+  el("text",{x:sx(p[0]),y:SY+22,"text-anchor":"middle","font-size":12},p[1]);});
+el("circle",{cx:sx(a),cy:SY,r:8,fill:css("--hl"),stroke:css("--line"),"stroke-width":2});
+el("text",{x:SX+SW/2,y:SY-34,"text-anchor":"middle","font-size":12,fill:css("--muted")},"csokoládé:tejszín arány (kiemelt sáv: 2:1)");
+const txt=a<1.5?"lágy, kenhető, adagolóval tölthető":(a<2.5?"szeletelhető, tömör (vágott ganache)":"kemény, vágható / formázható (tekert trüffel)");
+el("text",{x:SX,y:150,"font-size":15,"font-weight":"bold"},"Arány "+fmt(a,2)+":1");
+el("text",{x:SX,y:176,"font-size":14},"Állag: "+txt);
+el("text",{x:SX,y:204,"font-size":12,fill:css("--muted")},"500 g kész massza"+(loss>0?", "+fmt(v.loss,0)+" % veszteséggel: bruttó "+fmt(brut,1)+" g":""));
+status("Csokoládé "+fmt(c,1)+" g + tejszín "+fmt(t,1)+" g = "+fmt(c+t,1)+" g ("+(loss>0?"bruttó, ":"")+"500 g kész masszához). Példák: 2:1 → 333 és 167 g; 1:1 → 250 és 250 g; 3:1 → 375 és 125 g. Az 5 %-os veszteség a fejezet 2. feladata (350,9 g és 175,4 g).");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

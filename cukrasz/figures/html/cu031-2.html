@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Szirupkeverő (keverési egyenlet)</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="pre">Előbeállítás</label><select id="pre" aria-label="Előbeállítás"><option value="0">egyéni</option><option value="1" selected>800 g 70 → 25 °Brix</option><option value="2">600 g 20 → 50 °Brix</option><option value="3">800 g 45 °Brix keverék 70 °Brix törzsből és vízből</option></select></div>
+<div class="row"><label for="mod">Művelet</label><select id="mod" aria-label="Művelet"><option value="0" selected>hígítás vízzel</option><option value="1">töményítés cukorral</option><option value="2">két oldat keverése</option></select></div>
+<div class="row"><label for="m">m₁ (keverésnél: a keverék tömege)</label><input id="m" type="range" min="100" max="2000" step="10" value="800" aria-label="m₁ (keverésnél: a keverék tömege)"><output id="m_o" for="m"></output></div>
+<div class="row"><label for="p1">p₁ (1. oldat)</label><input id="p1" type="range" min="0" max="80" step="1" value="70" aria-label="p₁ (1. oldat)"><output id="p1_o" for="p1"></output></div>
+<div class="row"><label for="p2">p₂ (2. oldat, csak keverésnél)</label><input id="p2" type="range" min="0" max="80" step="1" value="0" aria-label="p₂ (2. oldat, csak keverésnél)"><output id="p2_o" for="p2"></output></div>
+<div class="row"><label for="p3">p₃ (cél)</label><input id="p3" type="range" min="0" max="80" step="1" value="25" aria-label="p₃ (cél)"><output id="p3_o" for="p3"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 580 280" role="img" aria-label="Két oszlop a keverés előtt és után: a cukor tömege (sötét) azonos, a víz (világos) a hígítás után nagyobb; alatta a képlet és az eredmény grammban."></svg>
+<p class="small">A °Brix itt gyakorlatilag tömegszázalék. Tiszta víz 0 °Brix, a kristálycukor 100 %. A kalkulátor a cu031 kidolgozott példáit adja vissza (1440 g víz; 360 g cukor; 514,3 g törzsoldat + 285,7 g víz); az eredmény gramm pontosságú, a mérést (refraktométer) nem helyettesíti.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"m":"g", "p1":"°Brix", "p2":"°Brix", "p3":"°Brix"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+function pats(L){const d=el("defs",{});let h="";
+ L.forEach(p=>{const id=p[0],c=p[1],k=p[2];let g="",rot=0;
+  if(k==1){g='<line x1="0" y1="0" x2="0" y2="8" stroke="#000" stroke-width="2"/>';rot=45;}
+  else if(k==2){g='<line x1="0" y1="0" x2="0" y2="8" stroke="#000" stroke-width="2"/>';rot=-45;}
+  else if(k==3){g='<circle cx="4" cy="4" r="1.5" fill="#000"/>';}
+  else if(k==4){g='<line x1="0" y1="0" x2="0" y2="8" stroke="#000" stroke-width="2"/>';rot=90;}
+  else if(k==5){g='<line x1="0" y1="0" x2="0" y2="8" stroke="#000" stroke-width="1.6"/><line x1="0" y1="0" x2="8" y2="0" stroke="#000" stroke-width="1.6"/>';rot=45;}
+  else if(k==6){g='<line x1="0" y1="0" x2="0" y2="8" stroke="#000" stroke-width="2"/>';}
+  else if(k==7){g='<line x1="4" y1="0" x2="4" y2="8" stroke="#000" stroke-width="1.6"/><line x1="0" y1="4" x2="8" y2="4" stroke="#000" stroke-width="1.6"/>';}
+  h+='<pattern id="'+id+'" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate('+rot+')"><rect width="8" height="8" fill="'+c+'"/>'+g+'</pattern>';});
+ d.innerHTML=h;}
+
+if(!window.__fx){window.__fx=1;const st=document.createElement("style");st.textContent="select{width:100%;min-width:0;max-width:100%} .row>*{min-width:0} .row label{overflow-wrap:anywhere}";document.head.appendChild(st);}
+function applyPreset(P,v){
+  if(window.__pre!==v.pre){window.__pre=v.pre;
+    if(P[v.pre]){for(const k in P[v.pre]){document.getElementById(k).value=P[v.pre][k];}
+      draw();return true;}}
+  return false;
+}
+
+const P={1:{mod:0,m:800,p1:70,p2:0,p3:25},2:{mod:1,m:600,p1:20,p2:0,p3:50},3:{mod:2,m:800,p1:70,p2:0,p3:45}};
+if(applyPreset(P,v))return;
+pats([["psz","#8c8c8c",0],["pvz","#ffffff",1]]);
+const mod=v.mod, m=v.m, p1=v.p1, p2=v.p2, p3=v.p3;
+let bars=[], msg="", err="", form="";
+const g=x=>Math.abs(x-Math.round(x))<0.05?fmt(x,0):fmt(x,1);
+if(mod==0){
+ if(p3<=0||p3>=p1){err="Hígításnál a cél (p₃) legyen 0-nál nagyobb és kisebb, mint a kiinduló p₁.";}
+ else{const w=m*(p1-p3)/p3, sz=m*p1/100;
+  bars=[["előtte",sz,m-sz],["utána",sz,m-sz+w]];
+  form="m<sub>víz</sub> = m₁·(p₁ − p₃)/p₃ = "+fmt(m,0)+" · ("+p1+" − "+p3+") / "+p3+" = <b>"+g(w)+" g víz</b>";
+  msg="Hozzáadandó víz: <b>"+g(w)+" g</b>; a kész szirup "+g(m+w)+" g, "+p3+" °Brix.";}
+}else if(mod==1){
+ if(p3<=p1||p3>=100){err="Töményítésnél a cél (p₃) legyen nagyobb, mint a kiinduló p₁, és kisebb 100-nál.";}
+ else{const c=m*(p3-p1)/(100-p3), sz=m*p1/100;
+  bars=[["előtte",sz,m-sz],["utána",sz+c,m-sz]];
+  form="m<sub>cukor</sub> = m₁·(p₃ − p₁)/(100 − p₃) = "+fmt(m,0)+" · ("+p3+" − "+p1+") / (100 − "+p3+") = <b>"+g(c)+" g cukor</b>";
+  msg="Hozzáadandó kristálycukor: <b>"+g(c)+" g</b>; a kész szirup "+g(m+c)+" g, "+p3+" °Brix.";}
+}else{
+ if(!(p1>p3&&p3>p2)){err="Keverésnél legyen p₁ > p₃ > p₂ (a cél a két oldat koncentrációja közé essen).";}
+ else{const a=m*(p3-p2)/(p1-p2), b=m-a;
+  bars=[["1. oldat ("+p1+" °Brix)",a*p1/100,a*(1-p1/100)],["2. oldat ("+p2+" °Brix)",b*p2/100,b*(1-p2/100)],["keverék ("+p3+" °Brix)",m*p3/100,m*(1-p3/100)]];
+  form="m₁ = M·(p₃ − p₂)/(p₁ − p₂) = "+fmt(m,0)+" · ("+p3+" − "+p2+") / ("+p1+" − "+p2+") = <b>"+g(a)+" g</b>, m₂ = M − m₁ = <b>"+g(b)+" g</b>";
+  msg="Az 1. oldatból <b>"+g(a)+" g</b>, a 2. oldatból <b>"+g(b)+" g</b> kell a "+fmt(m,0)+" g keverékhez.";}
+}
+if(err){status('<span class="bad">'+err+'</span>');return;}
+const mx=Math.max(...bars.map(b=>b[1]+b[2])), base=250, sc=170/mx, bw=bars.length==3?100:120, gap=bars.length==3?60:110;
+const x0=40;
+bars.forEach((b,i)=>{const x=x0+i*(bw+gap);
+ el("rect",{x:x,y:base-b[1]*sc,width:bw,height:Math.max(b[1]*sc,0.5),fill:"url(#psz)",stroke:css("--line")});
+ el("rect",{x:x,y:base-(b[1]+b[2])*sc,width:bw,height:Math.max(b[2]*sc,0.5),fill:"url(#pvz)",stroke:css("--line")});
+ const t=el("text",{x:x+bw/2,y:base-(b[1]+b[2])*sc-6,"text-anchor":"middle","font-size":12},g(b[1]+b[2])+" g");
+ el("text",{x:x+bw/2,y:base+16,"text-anchor":"middle","font-size":12},b[0]);
+ if(b[1]*sc>16)el("text",{x:x+bw/2,y:base-b[1]*sc/2+4,"text-anchor":"middle","font-size":11,fill:"#fff","font-weight":"bold"},g(b[1])+" g cukor");
+ if(b[2]*sc>16)el("text",{x:x+bw/2,y:base-(b[1]+b[2]/2)*sc+4,"text-anchor":"middle","font-size":11,style:"paint-order:stroke;stroke:#fff;stroke-width:3px;fill:#000"},g(b[2])+" g víz");});
+const lx=bars.length==3?400:370;
+[["psz","cukor"],["pvz","víz"]].forEach((q,i)=>{el("rect",{x:lx,y:30+i*24,width:20,height:14,fill:"url(#"+q[0]+")",stroke:css("--line")});el("text",{x:lx+26,y:42+i*24,"font-size":12},q[1]);});
+status(msg+"<br>"+form+"<br><span class=small>Ellenőrzés: m₁·p₁ + m₂·p₂ = (m₁ + m₂)·p₃ – a cukor tömege nem változik, csak a víz.</span>");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

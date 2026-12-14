@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Briós-receptúra átszámító</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="n">Darabszám</label><input id="n" type="range" min="6" max="120" step="1" value="24" aria-label="Darabszám"><output id="n_o" for="n"></output></div>
+<div class="row"><label for="nyers">Nyers darabtömeg</label><input id="nyers" type="range" min="40" max="120" step="0.5" value="79.5" aria-label="Nyers darabtömeg"><output id="nyers_o" for="nyers"></output></div>
+<div class="row"><label for="vesz">Sütési veszteség</label><input id="vesz" type="range" min="5" max="25" step="0.5" value="12.5" aria-label="Sütési veszteség"><output id="vesz_o" for="vesz"></output></div>
+<div class="row"><label for="celkesz">Kívánt kész darabtömeg</label><input id="celkesz" type="range" min="30" max="110" step="1" value="60" aria-label="Kívánt kész darabtömeg"><output id="celkesz_o" for="celkesz"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 480 330" role="img" aria-label="Csúszkával állítható darabszám, nyers darabtömeg és sütési veszteség; a táblázat az átszámított briós-nyersanyagmennyiségeket, a kész darabtömeget és a szükséges nyers tésztát mutatja."></svg>
+<p class="small">Alapadag: 1 908 g tészta, 24 db, 79,5 g/db (a fejezet 1. számítási feladata; k = n_új / 24). 30 db-ra állítva: k = 1,25, 2 385 g, 79,5 g/db. A 2. feladat: 100 db, 60 g kész darab, 12,5 % veszteség → 68,6 g nyers darab, 6,86 kg tészta. Tanulási érték, a munkahelyi receptúra-nyilvántartást nem helyettesíti.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"n":"db", "nyers":"g", "vesz":"%", "celkesz":"g"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const REC=[["BL55 liszt", 1000], ["tej", 450], ["tojás", 180], ["friss élesztő", 40], ["cukor", 100], ["vaj", 120], ["só", 15], ["citromhéj", 3]], N0=24, TOT0=1908;
+const nyers=v.nyers, k=v.n*nyers/TOT0, loss=v.vesz/100, kesz=nyers*(1-loss);
+const total=v.n*nyers, need=v.celkesz/(1-loss), needTot=v.n*need;
+const R=[["Nyersanyag",10,"start"],["alap (g)",250,"end"],["új (g)",340,"end"],["% a lisztre",430,"end"]];
+R.forEach(r=>el("text",{x:r[1],y:18,"font-size":12,"font-weight":"bold","text-anchor":r[2]},r[0]));
+el("line",{x1:10,y1:24,x2:470,y2:24,stroke:css("--line"),"stroke-width":1});
+REC.forEach((r,i)=>{const y=42+i*19, nv=r[1]*k;
+ el("text",{x:10,y:y,"font-size":12},r[0]);
+ el("text",{x:250,y:y,"font-size":12,"text-anchor":"end",fill:css("--muted")},fmt(r[1],0));
+ el("text",{x:340,y:y,"font-size":12,"text-anchor":"end","font-weight":"bold"},fmt(nv,nv<100?1:0));
+ el("text",{x:430,y:y,"font-size":12,"text-anchor":"end"},fmt(r[1]/REC[0][1]*100,1)+" %");});
+const yT=42+REC.length*19+4;
+el("line",{x1:10,y1:yT-12,x2:470,y2:yT-12,stroke:css("--line"),"stroke-width":1});
+el("text",{x:10,y:yT+6,"font-size":12,"font-weight":"bold"},"Összes tészta");
+el("text",{x:250,y:yT+6,"font-size":12,"text-anchor":"end",fill:css("--muted")},fmt(TOT0,0));
+el("text",{x:340,y:yT+6,"font-size":12,"text-anchor":"end","font-weight":"bold"},fmt(total,0));
+const y2=yT+34, bw=440;
+el("text",{x:10,y:y2,"font-size":12},"Nyers darab "+fmt(nyers,1)+" g");
+el("rect",{x:10,y:y2+6,width:bw*nyers/130,height:14,fill:"none",stroke:css("--line"),"stroke-width":1.5});
+el("text",{x:10,y:y2+38,"font-size":12},"Kész darab "+fmt(kesz,1)+" g (veszteség "+fmt(v.vesz,1)+" %)");
+el("rect",{x:10,y:y2+44,width:bw*nyers/130,height:14,fill:"none",stroke:css("--line"),"stroke-dasharray":"4 3"});
+el("rect",{x:10,y:y2+44,width:bw*kesz/130,height:14,fill:css("--hl"),opacity:0.6,stroke:css("--line"),"stroke-width":1.5});
+status("<b>k = "+v.n+" / 24"+(Math.abs(nyers-79.5)>0.05?" · "+fmt(nyers,1)+" / 79,5":"")+" = "+fmt(k,3)+"</b>. Összes tészta: <b>"+fmt(total,0)+" g</b>, "+v.n+" db, "+fmt(nyers,1)+" g/db. Kész darab: <b>"+fmt(kesz,1)+" g</b>. Hogy a kész darab "+fmt(v.celkesz,0)+" g legyen: nyers darab "+fmt(v.celkesz,0)+" / "+fmt(1-loss,3)+" = <b>"+fmt(need,1)+" g</b>, "+v.n+" db-hoz <b>"+fmt(needTot/1000,2)+" kg</b> tészta.");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>
