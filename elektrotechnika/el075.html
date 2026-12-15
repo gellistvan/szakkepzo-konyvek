@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>24.1 Felfutási idő, sávszélesség és távvezetékek – Elektronika
+és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz7">VII. RÉSZ – Tervezési szabályok és szabványok</a> › <a href="index.html#elch23">24 Jelintegritás és tápintegritás</a></p>
+<div class="links"><a class="prev" rel="prev" href="el074.html">← 23.5 ESD- és túlfeszültség-védelem az áramkörben</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el076.html">24.2 Reflexió, lezárás és illesztés →</a></div>
+</nav>
+<h2 data-number="24.1" id="el075"><span
+class="header-section-number">24.1</span> Felfutási idő, sávszélesség és
+távvezetékek</h2>
+<p>Ebben az alfejezetben megtanulod, hogy</p>
+<ul>
+<li>egy digitális jel <strong>felfutási idejéből</strong> (nem az órajel
+frekvenciájából) kiszámítsd, milyen gyors összetevőket tartalmaz, és
+milyen hosszú vezetéket kell már különleges figyelemmel kezelni;</li>
+<li>mit jelent a <strong>hullámimpedancia</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>),
+és miért a vezeték geometriája és szigetelése szabja meg;</li>
+<li>hogyan számold ki a jel <strong>terjedési késleltetését</strong>, és
+hogyan döntsd el, kell-e egy összeköttetéshez jelintegritási
+elemzés.</li>
+</ul>
+<p>A <strong>jelintegritás</strong> (signal integrity) azt vizsgálja,
+hogy a jel a vevőnél olyan alakban érkezik-e meg, amilyet a vevő
+helyesen tud értelmezni: elég gyorsan, túl nagy túllövés és hamis élek
+nélkül.</p>
+<h3 data-number="24.1.1" id="motiváció"><span
+class="header-section-number">24.1.1</span> Motiváció</h3>
+<p>A szenzormodul mikrovezérlője egy külső érzékelőpanelt olvas SPI
+buszon. A panel 0,5 m szalagkábelen csatlakozik, az órajel (SCK)
+mindössze 1 MHz. „Ez lassú” – gondolná az ember: a periódus 1000 ns, a
+kábel pár nanoszekundum alatt „átviszi” a jelet.</p>
+<p>A szimuláció mást mutat: a 3,3 V-os kimenet jele a kábel végén
+<strong>5,5 V-ig ugrik</strong>, majd 1,8 V-ra esik vissza, és csak több
+lengés után nyugszik meg. A vevő bemenete ekkor túlfeszültséget kap, és
+a lengő jel akár két órajelélnek is látszhat egy helyett. A jelenség oka
+nem az 1 MHz, hanem az, hogy a kimenet <strong>2 ns alatt</strong> vált.
+Ezt tárjuk fel ebben az alfejezetben; a megoldást, a lezárást a <a
+href="el076.html">Reflexió, lezárás és illesztés</a> adja.</p>
+<p>Az adatok <strong>mintaadatok</strong>
+(<code>elkit.extra_elch23</code>): a kimenet felfutási ideje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>2</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_r = 2\,\mathrm{ns}</annotation></semantics></math>,
+kimeneti ellenállása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><mn>20</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{ki} = 20\,\mathrm{\Omega}</annotation></semantics></math>
+(a futó példa
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><annotation encoding="application/x-tex">U_{OH}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">U_{OL}</annotation></semantics></math>
+adataiból csak annyi garantált, hogy legfeljebb 50 Ω), a kábel
+hullámimpedanciája
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">Z_0 = 100\,\mathrm{\Omega}</annotation></semantics></math>,
+effektív permittivitása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\varepsilon_{eff} = 2{,}5</annotation></semantics></math>.</p>
+<h3 data-number="24.1.2" id="szemlélet"><span
+class="header-section-number">24.1.2</span> Szemlélet</h3>
+<h4 data-number="24.1.2.1" id="a-jel-útja-nem-pillanatszerű"><span
+class="header-section-number">24.1.2.1</span> A jel útja nem
+pillanatszerű</h4>
+<p>Eddig a vezetéket ideálisnak tekintettük: ha az egyik végén 3,3 V,
+akkor a másik végén is, ugyanabban a pillanatban. Ez
+<strong>modell</strong>. A valóságban a változás véges sebességgel halad
+végig a vezetéken, nagyjából a fénysebesség felével-kétharmadával. Az
+elektronok közben lassan sodródnak (lásd <a href="el003.html">Töltés,
+áram és a zárt áramkör</a>); ami gyorsan halad, az a térállapot
+változása, a <strong>hullám</strong>.</p>
+<p>Képzelj el egy hosszú, vízzel teli csatornát: ha az egyik végén
+megemeled a vízszintet, a lökés hullámként fut végig, és a túlsó végen
+csak később vesznek észre belőle bármit. Az analógia határa: a vízhullám
+a felszínen lassul és szétterül, a jó vezetéken az elektromos hullám
+alakja szinte változatlan marad, és két vezető (jel és visszatérő) kell
+hozzá.</p>
+<figure>
+<img src="assets/el075-diagram-1.png"
+alt="Kimenet, kábel és nagy impedanciás bemenet - A kábel két vezető: a jelvezető és a visszatérő (GND) vezeték" />
+<figcaption aria-hidden="true">Kimenet, kábel és nagy impedanciás
+bemenet - A kábel két vezető: a jelvezető és a visszatérő (GND)
+vezeték</figcaption>
+</figure>
+<p>Amíg a hullám útban van, a meghajtó <strong>nem tudja</strong>, mi
+van a kábel végén: nyitott, rövidre zárt vagy ellenállás. Csak a kábel
+saját tulajdonságát „látja”. Ez a legfontosabb új gondolat.</p>
+<h4 data-number="24.1.2.2" id="a-vezeték-mint-sok-apró-lc-szakasz"><span
+class="header-section-number">24.1.2.2</span> A vezeték mint sok apró
+LC-szakasz</h4>
+<p>Minden vezetékdarabnak van induktivitása (a körülötte lévő mágneses
+tér miatt, lásd <a href="el026.html">Mágneses tér és induktivitás</a>)
+és kapacitása a visszatérő vezetőhöz képest (a köztük lévő elektromos
+tér miatt). Egy rövid darabot egy soros tekerccsel és egy párhuzamos
+kondenzátorral rajzolhatunk le, a hosszú vezetéket pedig ilyen szakaszok
+láncaként:</p>
+<figure>
+<img src="assets/el075-diagram-2.png"
+alt="A vezeték létramodellje - Minden szakasz kis soros L és párhuzamos C; valójában végtelen sok apró szakasz" />
+<figcaption aria-hidden="true">A vezeték létramodellje - Minden szakasz
+kis soros L és párhuzamos C; valójában végtelen sok apró
+szakasz</figcaption>
+</figure>
+<p>Amikor a forrás feszültsége megugrik, az első tekercsen keresztül
+töltődni kezd az első kondenzátor; ha az feltöltődött, a második
+következik, és így tovább. Így halad a <strong>hullámfront</strong>.</p>
+<p><strong>Gondolkodj előre:</strong> a futó példában a jel 2 ns alatt
+vált, a hullám pedig kb. 2,6 ns alatt ér végig a kábelen. Mit gondolsz,
+egy pillanatban lehet-e a kábel két végén lényegesen eltérő feszültség?
+És egy 2 cm-es vezetéken?</p>
+<figure id="fig-el075-hullam-terjedes">
+<div class="fig-interactive"><iframe src="figures/html/el075-hullam-terjedes.html" title="Felül az 50 cm-es vezetéken egy ferde hullámfront halad jobbra, a végéről visszaverődve a feszültség 5,5 V-ra nő; alul a 2 cm-es vezetéken minden pillanatban gyakorlatilag azonos a feszültség a teljes hosszon" loading="lazy" style="width:100%;border:0;height:560px"></iframe><noscript><img src="figures/img/el075-hullam-terjedes.png" style="width:95.0%"
+alt="Felül az 50 cm-es vezetéken egy ferde hullámfront halad jobbra, a végéről visszaverődve a feszültség 5,5 V-ra nő; alul a 2 cm-es vezetéken minden pillanatban gyakorlatilag azonos a feszültség a teljes hosszon" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el075-hullam-terjedes.png" style="width:95.0%"
+alt="Felül az 50 cm-es vezetéken egy ferde hullámfront halad jobbra, a végéről visszaverődve a feszültség 5,5 V-ra nő; alul a 2 cm-es vezetéken minden pillanatban gyakorlatilag azonos a feszültség a teljes hosszon" /></details></div>
+<figcaption>Feszültség a vezeték mentén négy időpillanatban, 50 cm-es
+(felül) és 2 cm-es (alul) vezetéken</figcaption>
+</figure>
+<p>A felső sorban a 2 ns hosszú él „elfér” a vezetéken: egy adott
+pillanatban az eleje már a közepén jár, a forrásnál még csak épp
+emelkedik a feszültség. Amikor a front eléri a nyitott véget,
+visszaverődik, és a feszültség a forrásfeszültség fölé ugrik. Az alsó
+sorban a vezeték olyan rövid, hogy a hullám az él ideje alatt sokszor
+oda-vissza megjárja; a két vég feszültsége gyakorlatilag együtt mozog.
+Az animáción a töltéspontok a front mögött elmozdulnak a felső vezetőn
+előre, az alsón vissza, a front helyén pedig a szaggatott nyilak a két
+vezető közötti <strong>eltolási áramot</strong> jelzik: itt éppen
+töltődik a vezeték kapacitása.</p>
+<h3 data-number="24.1.3" id="formalizmus"><span
+class="header-section-number">24.1.3</span> Formalizmus</h3>
+<h4 data-number="24.1.3.1" id="a-felfutási-idő-és-a-sávszélesség"><span
+class="header-section-number">24.1.3.1</span> A felfutási idő és a
+sávszélesség</h4>
+<p><strong>Definíció.</strong> A <strong>felfutási idő</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>,
+rise time) az az idő, amely alatt a jel a teljes lépés 10%-áról a
+90%-áig emelkedik.</p>
+<p>Az <a href="el036.html">Elsőrendű szűrők, sávszélesség és felfutási
+idő</a> alfejezetből ismert, hogy egy elsőrendű rendszernél a felfutási
+idő és a határfrekvencia között
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><msub><mi>f</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">t_r \approx 0{,}35/f_c</annotation></semantics></math>
+áll fenn. Fordítva olvasva: egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>
+élű jel jellemző sávszélessége</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mtext mathvariant="normal">él</mtext></msub><mo>≈</mo><mstyle displaystyle="true"><mfrac><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn></mrow><msub><mi>t</mi><mi>r</mi></msub></mfrac></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">f_{\text{él}} \approx \dfrac{0{,}35}{t_r}.</annotation></semantics></math></p>
+<p>Ez azt mondja meg, nagyjából milyen frekvenciáig tartalmaz a jel
+lényeges összetevőket. Nem éles határ: a <a href="el070.html">Az EMC
+alapjai: forrás, csatolás, vevő</a> trapézspektrumában az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>π</mi><msub><mi>t</mi><mi>r</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(\pi t_r)</annotation></semantics></math>
+töréspont felett a burkoló már meredeken, 40 dB/dekáddal esik.
+Mértékegység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mi mathvariant="normal">s</mi><mo>=</mo><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">1/\mathrm{s} = \mathrm{Hz}</annotation></semantics></math>.</p>
+<p>Az órajel-frekvencia ebben a képletben <strong>nem szerepel</strong>.
+Egy 1 MHz-es órajel 2 ns-os éllel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mtext mathvariant="normal">él</mtext></msub><mo>≈</mo><mn>175</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f_{\text{él}} \approx 175\,\mathrm{MHz}</annotation></semantics></math>-es
+tartalmat hordoz, ugyanannyit, mint egy 20 MHz-es órajel ugyanilyen
+éllel. A mai logikai kimenetek gyorsak akkor is, ha ritkán váltanak. Ezt
+a mintát a könyv így nevezi: <strong>a felfutási idő dönt, nem az
+órajel</strong>.</p>
+<h4 data-number="24.1.3.2"
+id="egységnyi-hosszra-eső-induktivitás-és-kapacitás"><span
+class="header-section-number">24.1.3.2</span> Egységnyi hosszra eső
+induktivitás és kapacitás</h4>
+<p><strong>Definíció.</strong> Egy egyenletes vezeték
+<strong>induktivitás-vonalsűrűsége</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>L</mi><mo>′</mo></msup><annotation encoding="application/x-tex">L&#39;</annotation></semantics></math>
+(H/m) és <strong>kapacitás-vonalsűrűsége</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mo>′</mo></msup><annotation encoding="application/x-tex">C&#39;</annotation></semantics></math>
+(F/m) az egy méterre eső induktivitás, illetve kapacitás. Az olyan
+vezetéket, amelyen ezek elosztva, folytonosan vannak jelen, és a jel
+hullámként terjed rajta, <strong>távvezetéknek</strong> (transmission
+line) nevezzük.</p>
+<p>A következőkben a veszteséget (a vezeték ellenállását és a szigetelő
+veszteségét) elhanyagoljuk. Rövid, néhány méteres összeköttetésekre ez
+jó közelítés.</p>
+<h4 data-number="24.1.3.3"
+id="terjedési-sebesség-és-hullámimpedancia"><span
+class="header-section-number">24.1.3.3</span> Terjedési sebesség és
+hullámimpedancia</h4>
+<p>Tegyük fel, hogy a hullámfront
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>
+feszültséggel,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+árammal halad
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+sebességgel. Nézzünk egy rövid
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>
+időt: a front ennyi idő alatt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi><mo>=</mo><mi>v</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta x = v\,\Delta t</annotation></semantics></math>
+úttal jut előbbre.</p>
+<ol type="1">
+<li>Az új
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">\Delta x</annotation></semantics></math>
+szakasz kapacitását
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>-ra
+kell tölteni:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>Q</mi><mo>=</mo><msup><mi>C</mi><mo>′</mo></msup><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>x</mi><mspace width="0.167em"></mspace><mi>U</mi></mrow><annotation encoding="application/x-tex">\Delta Q = C&#39;\,\Delta x\,U</annotation></semantics></math>.
+Ezt a töltést a front mögött folyó áram szállítja, tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mi mathvariant="normal">Δ</mi><mi>Q</mi><mi>/</mi><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>=</mo><msup><mi>C</mi><mo>′</mo></msup><mi>v</mi><mi>U</mi></mrow><annotation encoding="application/x-tex">I = \Delta Q/\Delta t = C&#39; v U</annotation></semantics></math>.</li>
+<li>Ugyanezen a szakaszon az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+áram mágneses teret épít fel: a fluxus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi mathvariant="normal">Φ</mi><mo>=</mo><msup><mi>L</mi><mo>′</mo></msup><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>x</mi><mspace width="0.167em"></mspace><mi>I</mi></mrow><annotation encoding="application/x-tex">\Delta\Phi = L&#39;\,\Delta x\,I</annotation></semantics></math>.
+A fluxus változása feszültséget kíván:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mi mathvariant="normal">Δ</mi><mi mathvariant="normal">Φ</mi><mi>/</mi><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>=</mo><msup><mi>L</mi><mo>′</mo></msup><mi>v</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">U = \Delta\Phi/\Delta t = L&#39; v I</annotation></semantics></math>.</li>
+</ol>
+<p>Az első egyenletből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mi>/</mi><mi>I</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>C</mi><mo>′</mo></msup><mi>v</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">U/I = 1/(C&#39; v)</annotation></semantics></math>,
+a másodikból
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mi>/</mi><mi>I</mi><mo>=</mo><msup><mi>L</mi><mo>′</mo></msup><mi>v</mi></mrow><annotation encoding="application/x-tex">U/I = L&#39; v</annotation></semantics></math>.
+A kettőnek egyenlőnek kell lennie:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msup><mi>L</mi><mo>′</mo></msup><mi>v</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mstyle displaystyle="true"><mfrac><mn>1</mn><mrow><msup><mi>C</mi><mo>′</mo></msup><mi>v</mi></mrow></mfrac></mstyle><mo>,</mo><mspace width="1.0em"></mspace><mtext mathvariant="normal">tehát</mtext><mspace width="1.0em"></mspace><mi>v</mi><mo>=</mo><mstyle displaystyle="true"><mfrac><mn>1</mn><msqrt><mrow><msup><mi>L</mi><mo>′</mo></msup><msup><mi>C</mi><mo>′</mo></msup></mrow></msqrt></mfrac></mstyle><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mstyle displaystyle="true"><mfrac><mi>U</mi><mi>I</mi></mfrac></mstyle></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msup><mi>L</mi><mo>′</mo></msup><mi>v</mi><mo>=</mo><msqrt><mstyle displaystyle="true"><mfrac><msup><mi>L</mi><mo>′</mo></msup><msup><mi>C</mi><mo>′</mo></msup></mfrac></mstyle></msqrt><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+L&#39; v &amp;= \dfrac{1}{C&#39; v}, \quad \text{tehát} \quad v = \dfrac{1}{\sqrt{L&#39; C&#39;}},\\
+\dfrac{U}{I} &amp;= L&#39; v = \sqrt{\dfrac{L&#39;}{C&#39;}}.
+\end{aligned}</annotation></semantics></math></p>
+<p><strong>Definíció.</strong> A <strong>hullámimpedancia</strong>
+(characteristic impedance) a haladó hullám feszültségének és áramának
+aránya:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mi>U</mi><mi>I</mi></mfrac></mstyle><mo>=</mo><msqrt><mstyle displaystyle="true"><mfrac><msup><mi>L</mi><mo>′</mo></msup><msup><mi>C</mi><mo>′</mo></msup></mfrac></mstyle></msqrt><mi>.</mi></mrow><annotation encoding="application/x-tex">Z_0 = \dfrac{U}{I} = \sqrt{\dfrac{L&#39;}{C&#39;}}.</annotation></semantics></math></p>
+<p>Dimenzióellenőrzés:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">V</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">s</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">A</mi></mrow><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">A</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">s</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><msup><mi mathvariant="normal">V</mi><mn mathvariant="normal">2</mn></msup><mi mathvariant="normal">/</mi><msup><mi mathvariant="normal">A</mi><mn mathvariant="normal">2</mn></msup></mrow></mrow><annotation encoding="application/x-tex">\mathrm{H/F} = (\mathrm{V\,s/A})/(\mathrm{A\,s/V}) = \mathrm{V^2/A^2}</annotation></semantics></math>,
+a gyöke
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">Ω</mi><annotation encoding="application/x-tex">\mathrm{\Omega}</annotation></semantics></math>.
+A sebességnél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">H</mi><mo>⋅</mo><mi mathvariant="normal">F</mi><mi>/</mi><msup><mi mathvariant="normal">m</mi><mn mathvariant="normal">2</mn></msup><mo>=</mo><mrow><msup><mi mathvariant="normal">s</mi><mn mathvariant="normal">2</mn></msup><mi mathvariant="normal">/</mi><msup><mi mathvariant="normal">m</mi><mn mathvariant="normal">2</mn></msup></mrow></mrow><annotation encoding="application/x-tex">\mathrm{H}\cdot\mathrm{F}/\mathrm{m^2} = \mathrm{s^2/m^2}</annotation></semantics></math>,
+a gyök reciproka
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">\mathrm{m/s}</annotation></semantics></math>.</p>
+<p>Szavakkal: amíg a hullám úton van, a meghajtó egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+értékű ellenállásnak „látja” a vezetéket, akármi van a végén. Ez nem a
+vezeték ellenállása:</p>
+<ul>
+<li>multiméterrel nem mérhető (a mérés egyenáramú, a hullám régen
+lecsengett);</li>
+<li>ideális vezetéken nem fogyaszt teljesítményt: a forrás energiája a
+vezeték elektromos és mágneses terébe kerül, nem hővé;</li>
+<li><strong>nem függ a hossztól</strong>: 5 cm és 50 m ugyanabból a
+kábelből egyaránt 100 Ω.</li>
+</ul>
+<h4 data-number="24.1.3.4" id="terjedési-sebesség-és-késleltetés"><span
+class="header-section-number">24.1.3.4</span> Terjedési sebesség és
+késleltetés</h4>
+<p>A sebességet a szigetelő anyag szabja meg. Ha a tér részben
+levegőben, részben műanyagban halad, a kettő „átlagát” az
+<strong>effektív relatív permittivitás</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ε</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">\varepsilon_{eff}</annotation></semantics></math>)
+írja le:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mstyle displaystyle="true"><mfrac><mi>c</mi><msqrt><msub><mi>ε</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub></msqrt></mfrac></mstyle><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>t</mi><mi>d</mi></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mi>l</mi><mi>v</mi></mfrac></mstyle><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mi>l</mi><msqrt><msub><mi>ε</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub></msqrt></mrow><mi>c</mi></mfrac></mstyle><mo>,</mo></mrow><annotation encoding="application/x-tex">v = \dfrac{c}{\sqrt{\varepsilon_{eff}}},\qquad t_d = \dfrac{l}{v} = \dfrac{l\sqrt{\varepsilon_{eff}}}{c},</annotation></semantics></math></p>
+<p>ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>≈</mo><mn>3</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">c \approx 3\cdot 10^8\,\mathrm{m/s}</annotation></semantics></math>
+a vákuumbeli fénysebesség,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>l</mi><annotation encoding="application/x-tex">l</annotation></semantics></math>
+a hossz,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>d</mi></msub><annotation encoding="application/x-tex">t_d</annotation></semantics></math>
+az egyirányú <strong>terjedési késleltetés</strong>. A képlet
+nemmágneses anyagokra érvényes. Hüvelykujjszabályként a jel nagyjából
+5–7 ns alatt tesz meg egy métert; a pontos érték a szigeteléstől függ
+(<code>ellenőrizendő: a kábel vagy a NYÁK-anyag adatlapja</code>).</p>
+<p>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+ismeretében
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>L</mi><mo>′</mo></msup><annotation encoding="application/x-tex">L&#39;</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mo>′</mo></msup><annotation encoding="application/x-tex">C&#39;</annotation></semantics></math>
+visszaszámolható:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>L</mi><mo>′</mo></msup><mo>=</mo><mstyle displaystyle="true"><mfrac><msub><mi>Z</mi><mn>0</mn></msub><mi>v</mi></mfrac></mstyle><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>C</mi><mo>′</mo></msup><mo>=</mo><mstyle displaystyle="true"><mfrac><mn>1</mn><mrow><msub><mi>Z</mi><mn>0</mn></msub><mi>v</mi></mrow></mfrac></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">L&#39; = \dfrac{Z_0}{v},\qquad C&#39; = \dfrac{1}{Z_0 v}.</annotation></semantics></math></p>
+<p>Az egész vezeték kapacitása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>C</mi><mo>′</mo></msup><mi>l</mi><mo>=</mo><msub><mi>t</mi><mi>d</mi></msub><mi>/</mi><msub><mi>Z</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">C&#39; l = t_d/Z_0</annotation></semantics></math>,
+induktivitása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>L</mi><mo>′</mo></msup><mi>l</mi><mo>=</mo><msub><mi>Z</mi><mn>0</mn></msub><msub><mi>t</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">L&#39; l = Z_0 t_d</annotation></semantics></math>.
+Ezt a két képletet a hidegítésnél és a lezárásnál is használjuk.</p>
+<h4 data-number="24.1.3.5"
+id="a-geometria-dönti-el-a-hullámimpedanciát"><span
+class="header-section-number">24.1.3.5</span> A geometria dönti el a
+hullámimpedanciát</h4>
+<p>Ha a vezetőket közelebb hozod egymáshoz, a kapacitásuk nő, az
+induktivitásuk csökken, tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+csökken. Koaxiális vezetéknél
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+a belső vezető átmérője,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+az árnyékolás belső átmérője):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>≈</mo><mstyle displaystyle="true"><mfrac><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><msqrt><msub><mi>ε</mi><mi>r</mi></msub></msqrt></mfrac></mstyle><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mstyle displaystyle="true"><mfrac><mi>D</mi><mi>d</mi></mfrac></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">Z_0 \approx \dfrac{60\,\mathrm{\Omega}}{\sqrt{\varepsilon_r}}\ln\dfrac{D}{d}.</annotation></semantics></math></p>
+<p>Csak a <strong>méretarány</strong> és a szigetelő permittivitása
+számít, nem a méret maga. Tipikus névleges értékek: koaxiális kábel 50 Ω
+vagy 75 Ω, sodrott érpár 100 Ω körül
+(<code>ellenőrizendő: a kábel adatlapja, illetve az adott interfész szabványa</code>).
+A NYÁK-vezetősávok hullámimpedanciáját a rétegrend és a sávszélesség
+határozza meg; ennek számítása a NYÁK-tervezés feladata, a kapcsolási
+rajzon csak az előírt értéket rögzítjük.</p>
+<p>Gyors soros interfészeknél gyakori a <strong>differenciális
+pár</strong>: a két vezetőn ellentétes jel halad, a vevő a különbségüket
+figyeli, így a mindkettőt egyformán érő zavar (közös módus, <a
+href="el070.html">Az EMC alapjai: forrás, csatolás, vevő</a>) kiesik. Ilyen
+például az LVDS (low-voltage differential signaling), ahol a pár
+differenciális impedanciája jellemzően 100 Ω, és a vevőnél a két ér közé
+kerül a lezáró ellenállás (<code>ellenőrizendő: TIA/EIA-644</code>). A
+részletekbe nem megyünk bele.</p>
+<h4 data-number="24.1.3.6"
+id="a-kritikus-hossz-koncentrált-vagy-elosztott-modell"><span
+class="header-section-number">24.1.3.6</span> A kritikus hossz:
+koncentrált vagy elosztott modell?</h4>
+<p>Ha a vezeték „rövid”, a hullám az él ideje alatt sokszor oda-vissza
+megjárja, a visszaverődések elmosódnak, és a vezeték
+<strong>koncentrált</strong> elemekkel (egy kapacitással és egy
+induktivitással) írható le. Ha „hosszú”, az <strong>elosztott</strong>
+modell, vagyis a távvezeték kell. A határ a felfutási idő alatt megtett
+úthoz viszonyított <strong>kritikus hossz</strong>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>≈</mo><mstyle displaystyle="true"><mfrac><mrow><msub><mi>t</mi><mi>r</mi></msub><mspace width="0.167em"></mspace><mi>v</mi></mrow><mn>6</mn></mfrac></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">l_{krit} \approx \dfrac{t_r\,v}{6}.</annotation></semantics></math></p>
+<p>Az 1/6 <strong>hüvelykujjszabály</strong>, nem fizikai törvény: egyes
+források 1/10-et (szigorúbb), mások 1/4-et használnak. A feltétel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">l = l_{krit}</annotation></semantics></math>-nél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mo>≈</mo><msub><mi>t</mi><mi>r</mi></msub><mi>/</mi><mn>6</mn></mrow><annotation encoding="application/x-tex">t_d \approx t_r/6</annotation></semantics></math>,
+vagyis az oda-vissza út a felfutási idő harmada. Mértékegység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">s</mi><mo>⋅</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mi mathvariant="normal">m</mi></mrow><annotation encoding="application/x-tex">\mathrm{s}\cdot\mathrm{m/s} = \mathrm{m}</annotation></semantics></math>.</p>
+<figure id="fig-el075-kritikus-hossz">
+<img src="figures/img/el075-kritikus-hossz.png" style="width:85.0%"
+alt="Logaritmikus diagram: a kritikus hossz egyenesen arányos a felfutási idővel, 2 ns-nál kb. 6 cm; a sáv az 1/10 és 1/4 arány közötti tartomány; a 10 és 50 cm-es összeköttetés vízszintes vonallal jelölve" />
+<figcaption>A kritikus hossz a felfutási idő függvényében</figcaption>
+</figure>
+<p>A függőleges pontozott vonalak jellegzetes felfutási időket jelölnek
+(mintaadatok; a valódi érték az adatlapból, és a kimenet beállításától
+függ). A 10 cm-es összeköttetés 8 ns-os éllel még „rövid”, 2 ns-os éllel
+már hosszú.</p>
+<p>A szabály nem éles:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">l_{krit}</annotation></semantics></math>
+alatt sem nulla a túllövés. A következő ábra ugyanazt a meghajtót
+mutatja három vezetékhosszon.</p>
+<figure id="fig-el075-rovid-hosszu">
+<img src="figures/img/el075-rovid-hosszu.png" style="width:95.0%"
+alt="2 cm-en a jel szinte ideális, 0,14 V túllövéssel; 6,3 cm-en 0,57 V-os, gyorsan lecsengő lengés; 50 cm-en 2,2 V túllövés és lépcsős lengés, amely a bemeneti küszöb alá is leesik" />
+<figcaption>A vevő jele 2 cm-es, 6,3 cm-es és 50 cm-es
+vezetéken</figcaption>
+</figure>
+<p>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">l_{krit}</annotation></semantics></math>-en
+még 0,57 V (17%) a túllövés, mert a meghajtó 20 Ω-os ellenállása erősen
+eltér a 100 Ω-os vezetékétől. A 10%-os határt ebben az esetben már kb. 5
+cm-nél elérjük. Ha a túllövés számít, az 1/6-os becslés csak azt mondja
+meg, hogy <strong>szimulálni vagy lezárni kell</strong>.</p>
+<p><strong>Továbbvitt eredmény.</strong> A felfutási idő alapján a
+kritikus hossz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>≈</mo><msub><mi>t</mi><mi>r</mi></msub><mi>v</mi><mi>/</mi><mn>6</mn></mrow><annotation encoding="application/x-tex">l_{krit} \approx t_r v/6</annotation></semantics></math>
+(hüvelykujjszabály), a hosszabb összeköttetést
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+hullámimpedanciájú,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>d</mi></msub><annotation encoding="application/x-tex">t_d</annotation></semantics></math>
+késleltetésű távvezetékként kezeljük. Ezt a <a
+href="el076.html">Reflexió, lezárás és illesztés</a>, a <a
+href="el079.html">Kapcsolási rajz konvenciói és a NYÁK-tervezőnek
+átadott kényszerek</a> és a <a href="el081.html">Tervezési átvizsgálás
+és átadás a NYÁK-tervezésnek</a> használja.</p>
+<h4 data-number="24.1.3.7"
+id="a-felfutási-idő-mint-tervezési-paraméter"><span
+class="header-section-number">24.1.3.7</span> A felfutási idő mint
+tervezési paraméter</h4>
+<p>A felfutási időt nem csak elszenvedni lehet,
+<strong>tervezni</strong> is:</p>
+<ul>
+<li>sok mikrovezérlőn beállítható a kimenet meghajtási erőssége vagy
+meredeksége (drive strength, slew rate); a lassabb beállítás hosszabb
+kritikus hosszt ad, és kevesebb zavart sugároz;</li>
+<li>a kimenethez soros ellenállás tehető, amely a vezeték és a bemenet
+kapacitásával lassítja az élt (és egyben a lezárás felé visz, lásd <a
+href="el076.html">Reflexió, lezárás és illesztés</a>);</li>
+<li>ár: a lassabb él csökkenti az időzítési tartalékot, és a bemenet
+tovább tartózkodik a bizonytalan tartományban (lásd <a
+href="el053.html">Logikai szintek, családok és kimenettípusok</a>). Ha
+az él nagyon lassú, Schmitt-triggeres bemenet kell.</li>
+</ul>
+<p><strong>Továbbvitt eredmény.</strong> A felfutási idő tervezési
+paraméter: a lehető leglassabb, még megfelelő élt válaszd, mert
+csökkenti a túllövést, az áthallást és a kibocsátást. A <a
+href="el078.html">Követelményektől a blokkdiagramig</a> a jelek
+követelményei között szerepelteti.</p>
+<h4 data-number="24.1.3.8" id="a-visszatérő-áram-a-hullámban"><span
+class="header-section-number">24.1.3.8</span> A visszatérő áram a
+hullámban</h4>
+<p>A hullámfrontnál a jelvezetőn előre folyó áram a vezeték kapacitásán
+„átzárul” a visszatérő vezetőbe, és ott visszafelé folyik. A hurok tehát
+a fronttal együtt halad: <strong>minden áramnak van visszatérő
+útja</strong>, már az első nanoszekundumban is, jóval azelőtt, hogy a
+jel elérné a vevőt. Nagy frekvencián a visszatérő áram közvetlenül a
+jelvezető alatt, illetve mellett folyik (lásd <a
+href="el072.html">Földelési stratégiák és visszatérő áramutak</a>). Ha a
+visszatérő vezető megszakad vagy messzire kerül (rés a földfelületben,
+egyetlen közös földér sok jel mellett), a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+ott megváltozik, a hurok megnő, és reflexió, áthallás és sugárzás
+keletkezik. A szalagkábelen ezért érdemes a jelerek mellé földereket
+kiosztani.</p>
+<h3 data-number="24.1.4" id="kézi-számpélda-az-sck-vezeték"><span
+class="header-section-number">24.1.4</span> Kézi számpélda: az
+SCK-vezeték</h3>
+<p>Adatok:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>2</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_r = 2\,\mathrm{ns}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">m</mi></mrow><annotation encoding="application/x-tex">l = 0{,}5\,\mathrm{m}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">Z_0 = 100\,\mathrm{\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\varepsilon_{eff} = 2{,}5</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><mn>20</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{ki} = 20\,\mathrm{\Omega}</annotation></semantics></math>,
+lépés 3,3 V.</p>
+<ol type="1">
+<li><strong>Spektrum:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mtext mathvariant="normal">él</mtext></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mn>2</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>175</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f_{\text{él}} \approx 0{,}35/2\,\mathrm{ns} = 175\,\mathrm{MHz}</annotation></semantics></math>.
+Az 1 MHz-es órajel
+<ol start="175" type="1">
+<li>felharmonikusáig is van lényeges tartalom.</li>
+</ol></li>
+<li><strong>Sebesség:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>00</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mi>/</mi><msqrt><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow></msqrt><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>90</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">v = 3{,}00\cdot 10^8/\sqrt{2{,}5} = 1{,}90\cdot 10^8\,\mathrm{m/s}</annotation></semantics></math>,
+azaz 5,27 ns/m.</li>
+<li><strong>Késleltetés:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>27</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>64</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_d = 0{,}5 \cdot 5{,}27\,\mathrm{ns} = 2{,}64\,\mathrm{ns}</annotation></semantics></math>.</li>
+<li><strong>Kritikus hossz:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>≈</mo><mn>2</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>90</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mi>/</mi><mn>6</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>063</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">m</mi></mrow><annotation encoding="application/x-tex">l_{krit} \approx 2\cdot 10^{-9}\cdot 1{,}90\cdot 10^{8}/6 = 0{,}063\,\mathrm{m}</annotation></semantics></math>,
+azaz 6,3 cm. A kábel ennek 7,9-szerese: <strong>hosszú</strong>, elemzés
+kell.</li>
+<li><strong>Vonalsűrűségek:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>L</mi><mo>′</mo></msup><mo>=</mo><mn>100</mn><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>90</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mo>=</mo><mn>527</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">m</mi></mrow></mrow><annotation encoding="application/x-tex">L&#39; = 100/1{,}90\cdot 10^8 = 527\,\mathrm{nH/m}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>C</mi><mo>′</mo></msup><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>100</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>90</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>52</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">m</mi></mrow></mrow><annotation encoding="application/x-tex">C&#39; = 1/(100\cdot 1{,}90\cdot 10^8) = 52{,}7\,\mathrm{pF/m}</annotation></semantics></math>.
+A teljes kábel:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>C</mi><mo>′</mo></msup><mi>l</mi><mo>=</mo><mn>26</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C&#39;l = 26{,}4\,\mathrm{pF}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>L</mi><mo>′</mo></msup><mi>l</mi><mo>=</mo><mn>264</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi></mrow></mrow><annotation encoding="application/x-tex">L&#39;l = 264\,\mathrm{nH}</annotation></semantics></math>.</li>
+<li><strong>Induló hullám:</strong> a meghajtó a frontig csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>-t
+lát, tehát feszültségosztó:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>⋅</mo><mn>100</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>20</mn><mo>+</mo><mn>100</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi></mrow><annotation encoding="application/x-tex">U_1 = 3{,}3\cdot 100/(20 + 100) = 2{,}75\,\mathrm{V}</annotation></semantics></math>,
+az áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mn>1</mn></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mi>/</mi><mn>100</mn><mo>=</mo><mn>27</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow></mrow><annotation encoding="application/x-tex">I_1 = 2{,}75/100 = 27{,}5\,\mathrm{mA}</annotation></semantics></math>.</li>
+</ol>
+<p>Józanész-ellenőrzés:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mi>/</mi><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>≫</mo><mn>1</mn><mi>/</mi><mn>6</mn></mrow><annotation encoding="application/x-tex">t_d/t_r = 1{,}3 \gg 1/6</annotation></semantics></math>,
+a hosszúság tehát nem határeset. A 27,5 mA meghaladja a GPIO ajánlott 8
+mA-es tartós áramát (mintaadat). Ez a lüktetés csak az oda-vissza útig,
+kb. 5 ns-ig tart, de jelzi: a meghajtó a vezetéket nem „üresjáratban”
+hajtja.</p>
+<h3 data-number="24.1.5" id="kód"><span
+class="header-section-number">24.1.5</span> Kód</h3>
+<p>A paramétereket az <code>elkit.tline</code> számolja:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> tline, units</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch23 <span class="im">as</span> k</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> tline.params_from_z0(k.Z0, k.EPS_EFF)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>td <span class="op">=</span> tline.propagation_delay(k.LEN, k.EPS_EFF)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>lk <span class="op">=</span> tline.critical_length(k.T_R, k.EPS_EFF)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;sávszélesség:&quot;</span>, units.fmt(tline.bandwidth_from_rise_time(k.T_R), <span class="st">&quot;Hz&quot;</span>))</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;sebesség:&quot;</span>, <span class="ss">f&quot;</span><span class="sc">{</span>p<span class="sc">.</span>v<span class="sc">:.3g}</span><span class="ss"> m/s,&quot;</span>, <span class="ss">f&quot;</span><span class="sc">{</span>p<span class="sc">.</span>t_pd <span class="op">*</span> <span class="fl">1e9</span><span class="sc">:.2f}</span><span class="ss"> ns/m&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;késleltetés:&quot;</span>, units.fmt(td, <span class="st">&quot;s&quot;</span>), <span class="st">&quot; kritikus hossz:&quot;</span>, units.fmt(lk, <span class="st">&quot;m&quot;</span>))</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;L&#39; =&quot;</span>, units.fmt(p.l_per_m, <span class="st">&quot;H/m&quot;</span>), <span class="st">&quot; C&#39; =&quot;</span>, units.fmt(p.c_per_m, <span class="st">&quot;F/m&quot;</span>))</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;hosszú?&quot;</span>, tline.is_long(k.LEN, k.T_R, k.EPS_EFF), <span class="ss">f&quot; l/l_krit = </span><span class="sc">{</span>k<span class="sc">.</span>LEN <span class="op">/</span> lk<span class="sc">:.1f}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>sávszélesség: 175 MHz
+sebesség: 1.9e+08 m/s, 5.27 ns/m
+késleltetés: 2.64 ns  kritikus hossz: 63.2 mm
+L&#39; = 527 nH/m  C&#39; = 52.7 pF/m
+hosszú? True  l/l_krit = 7.9</code></pre>
+<p>A második blokk ugyanazt a meghajtót különböző hosszakon szimulálja
+(haladó hullámok), és a geometria hatását is megmutatja a
+<code>coax_z0</code> és <code>wire_pair_z0</code> függvénnyel:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> length <span class="kw">in</span> (<span class="fl">0.02</span>, <span class="fl">0.05</span>, <span class="fl">0.063</span>, <span class="fl">0.15</span>, <span class="fl">0.5</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    res <span class="op">=</span> tline.simulate(k.Z0, tline.propagation_delay(length, k.EPS_EFF),</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>                         tline.ramp_step(k.U_IO, k.T_R), k.R_KI, t_end<span class="op">=</span><span class="fl">40e-9</span>, n_cells<span class="op">=</span><span class="dv">200</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    over <span class="op">=</span> res.v_load.<span class="bu">max</span>() <span class="op">-</span> k.U_IO</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>length <span class="op">*</span> <span class="dv">100</span><span class="sc">:5.1f}</span><span class="ss"> cm: túllövés </span><span class="sc">{</span>over<span class="sc">:.2f}</span><span class="ss"> V (</span><span class="sc">{</span>over <span class="op">/</span> k<span class="sc">.</span>U_IO<span class="sc">:.0%}</span><span class="ss">)&quot;</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;koax D = 2,95 mm, d = 0,9 mm, er = 2,25: </span><span class="sc">{</span>tline<span class="sc">.</span>coax_z0(<span class="fl">2.95e-3</span>, <span class="fl">0.9e-3</span>, <span class="fl">2.25</span>)<span class="sc">:.1f}</span><span class="ss"> Ω&quot;</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;huzalpár D = 2 mm, d = 1 mm, er = 2,5: </span><span class="sc">{</span>tline<span class="sc">.</span>wire_pair_z0(<span class="fl">2e-3</span>, <span class="fl">1e-3</span>, <span class="fl">2.5</span>)<span class="sc">:.1f}</span><span class="ss"> Ω&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>  2.0 cm: túllövés 0.14 V (4%)
+  5.0 cm: túllövés 0.31 V (10%)
+  6.3 cm: túllövés 0.57 V (17%)
+ 15.0 cm: túllövés 1.43 V (43%)
+ 50.0 cm: túllövés 2.20 V (67%)
+koax D = 2,95 mm, d = 0,9 mm, er = 2,25: 47.5 Ω
+huzalpár D = 2 mm, d = 1 mm, er = 2,5: 99.9 Ω</code></pre>
+<h3 data-number="24.1.6" id="próbáld-ki"><span
+class="header-section-number">24.1.6</span> Próbáld ki</h3>
+<p>Az interaktív lapon a vezetéket felül látod (töltéspontok,
+áramnyilak, eltolási áram), alatta a feszültséget a hely szerint, jobbra
+a két vég időfüggvényét.</p>
+<ol type="1">
+<li><strong>Alaphelyzet</strong> (50 cm, 2 ns, 20 Ω): lépkedj végig az
+időn. Figyeld meg, mikor ér a front a vevőhöz (kb. 2,6 ns), és hogy ott
+a feszültség a 2,75 V-os induló hullám kétszeresére ugrik. A magyarázat
+kulcsa a következő alfejezetben van; most elég látni, hogy a
+visszaverődés a front mögött halad vissza.</li>
+<li><strong>Rövidítsd</strong> a vezetéket 2 cm-re. Jósold meg előbb:
+mekkora lesz a túllövés? A két vég görbéje szinte fedi egymást – ez a
+koncentrált modell érvényességi tartománya.</li>
+<li><strong>Lassítsd az élt</strong> 20 ns-ra 50 cm-es kábelen. Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mi>/</mi><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">l/l_{krit}</annotation></semantics></math>
+1 alá csökken, a nagy lengés néhány tized voltos hullámossággá szelídül,
+pedig a kábel ugyanaz. A „hosszú” a jelhez képest értendő.</li>
+<li>Kapcsold be a
+<strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+lezárást</strong>: a front nem verődik vissza, a feszültség a vevőn 2,75
+V-nál megáll. Jegyezd meg, hogy a végérték kisebb lett – ennek ára
+van.</li>
+</ol>
+<h3 data-number="24.1.7" id="tipikus-hibák"><span
+class="header-section-number">24.1.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Tünet:</strong> „Csak 100 kHz-es a busz, nem lehet
+jelintegritási gondja”, mégis hamis órajelélek. <strong>Ok:</strong> a
+kimenet éle néhány nanoszekundum, a vezeték ehhez képest hosszú.
+<strong>Javítás:</strong> a kritikus hosszt a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>-ből
+számold; lassabb meredekség vagy soros ellenállás.</li>
+<li><strong>Tünet:</strong> a „100 Ω-os” kábel ellenállását
+multiméterrel mérik, és 0,1 Ω-ot (vagy szakadást) kapnak.
+<strong>Ok:</strong> a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+a hullám
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mi>/</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">U/I</annotation></semantics></math>
+aránya, nem egyenáramú ellenállás. <strong>Javítás:</strong> a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>-t
+a geometriából, az adatlapból vagy időtartománybeli mérésből
+(reflektométer) vedd.</li>
+<li><strong>Tünet:</strong> hosszú csatlakozókábelen mérési „zaj” és
+lengés, pedig a jelér rendben van. <strong>Ok:</strong> a jelek mellett
+nincs közeli visszatérő ér, a hurok nagy. <strong>Javítás:</strong> a
+csatlakozó tűkiosztásában a jelerek mellé földeket tegyél (a kapcsolási
+rajzon rögzítve).</li>
+<li><strong>Tünet:</strong> „A vezeték rövidebb a kritikus hossznál,
+tehát nincs túllövés”, a bemenet mégis 0,5 V-tal a táp fölé megy.
+<strong>Ok:</strong> az 1/6 szabály becslés, és erősen eltérő
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">R_{ki}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+mellett a túllövés a határon még jelentős. <strong>Javítás:</strong>
+határesetnél szimulálj, és hagyj tartalékot.</li>
+<li><strong>Tünet:</strong> a SPICE-jellegű szimuláció ideális
+vezetékkel sima jelet ad, a valóság leng. <strong>Ok:</strong> a
+modellből kimaradt a távvezeték. <strong>Javítás:</strong> hosszú
+összeköttetést távvezetékként (vagy elég sok LC-szakasszal)
+modellezz.</li>
+</ul>
+<h3 data-number="24.1.8" id="önellenőrzés"><span
+class="header-section-number">24.1.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mi határozza meg egy digitális jel jellemző sávszélességét: az
+órajel-frekvencia vagy a felfutási idő?</li>
+<li>Miért nem függ a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+a vezeték hosszától?</li>
+<li>Mit „lát” a meghajtó az első nanoszekundumban egy hosszú, nyitott
+végű kábelen?</li>
+<li>Mi történik
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>-lal,
+ha két vezetőt közelebb hozunk egymáshoz?</li>
+<li>Hol folyik a visszatérő áram a hullámfrontnál, még mielőtt a jel a
+vevőhöz ért?</li>
+</ol>
+<h3 data-number="24.1.9" id="feladatok"><span
+class="header-section-number">24.1.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_r = 5\,\mathrm{ns}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">\varepsilon_{eff} = 4</annotation></semantics></math>.
+Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mtext mathvariant="normal">él</mtext></msub><annotation encoding="application/x-tex">f_{\text{él}}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">l_{krit}</annotation></semantics></math>?</li>
+<li><strong>(A)</strong> Egy vezetékre
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>L</mi><mo>′</mo></msup><mo>=</mo><mn>250</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">m</mi></mrow></mrow><annotation encoding="application/x-tex">L&#39; = 250\,\mathrm{nH/m}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>C</mi><mo>′</mo></msup><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">m</mi></mrow></mrow><annotation encoding="application/x-tex">C&#39; = 100\,\mathrm{pF/m}</annotation></semantics></math>.
+Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>?
+Mennyi 1,5 m késleltetése és teljes kapacitása?</li>
+<li><strong>(B)</strong> Döntsd el
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\varepsilon_{eff} = 3</annotation></semantics></math>):
+(a) az MN1 gate-vezetéke 5 cm, a gate-jel 20 kHz-es PWM, élét
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_G = 100\,\mathrm{\Omega}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>600</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C_{iss} = 600\,\mathrm{pF}</annotation></semantics></math>
+szabja meg
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">t_r \approx 2{,}2RC</annotation></semantics></math>);
+(b) egy 1 kHz-es impulzus 1 ns-os éllel 30 cm-es vezetéken.</li>
+<li><strong>(B)</strong> Egy 8 cm-es,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">Z_0 = 60\,\mathrm{\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\varepsilon_{eff} = 3</annotation></semantics></math>
+vezetéken
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_r = 1\,\mathrm{ns}</annotation></semantics></math>,
+a bemenet 5 pF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><mn>20</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{ki} = 20\,\mathrm{\Omega}</annotation></semantics></math>.
+Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>
+kellene, hogy rövidnek számítson? Becsülj egy soros ellenállást
+koncentrált RC-közelítéssel, majd ellenőrizd szimulációval.</li>
+<li><strong>(C, kód)</strong> Keresd meg
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>
+= 1, 2 és 5 ns-ra azt a legnagyobb hosszt (az SCK-adatokkal), ahol a
+túllövés még 10% alatt marad. Mit veszel észre a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mi>/</mi><msub><mi>t</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">t_d/t_r</annotation></semantics></math>
+arányon?</li>
+<li><strong>(C)</strong> Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mi>/</mi><mi>d</mi></mrow><annotation encoding="application/x-tex">D/d</annotation></semantics></math>
+arány kell egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">Z_0 = 120\,\mathrm{\Omega}</annotation></semantics></math>
+huzalpárhoz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mi>r</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\varepsilon_r = 2{,}5</annotation></semantics></math>
+mellett, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mi>/</mi><msqrt><msub><mi>ε</mi><mi>r</mi></msub></msqrt><mo stretchy="false" form="postfix">)</mo><mo>⋅</mo><mrow><mi>arcosh</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>D</mi><mi>/</mi><mi>d</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Z_0 = (120\,\mathrm{\Omega}/\sqrt{\varepsilon_r})\cdot\operatorname{arcosh}(D/d)</annotation></semantics></math>?</li>
+</ol>
+<h3 data-number="24.1.10" id="rövid-összefoglaló"><span
+class="header-section-number">24.1.10</span> Rövid összefoglaló</h3>
+<p>A digitális jel gyorsaságát a felfutási idő adja:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mtext mathvariant="normal">él</mtext></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><msub><mi>t</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">f_{\text{él}} \approx 0{,}35/t_r</annotation></semantics></math>,
+az órajel-frekvenciától függetlenül. A hosszú vezeték elosztott
+paraméterű távvezeték: rajta a jel hullámként halad
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mn>1</mn><mi>/</mi><msqrt><mrow><msup><mi>L</mi><mo>′</mo></msup><msup><mi>C</mi><mo>′</mo></msup></mrow></msqrt><mo>=</mo><mi>c</mi><mi>/</mi><msqrt><msub><mi>ε</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub></msqrt></mrow><annotation encoding="application/x-tex">v = 1/\sqrt{L&#39;C&#39;} = c/\sqrt{\varepsilon_{eff}}</annotation></semantics></math>
+sebességgel,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mo>=</mo><mi>l</mi><mi>/</mi><mi>v</mi></mrow><annotation encoding="application/x-tex">t_d = l/v</annotation></semantics></math>
+késleltetéssel. A haladó hullám feszültség-áram aránya a
+hullámimpedancia,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><msqrt><mrow><msup><mi>L</mi><mo>′</mo></msup><mi>/</mi><msup><mi>C</mi><mo>′</mo></msup></mrow></msqrt></mrow><annotation encoding="application/x-tex">Z_0 = \sqrt{L&#39;/C&#39;}</annotation></semantics></math>;
+a geometria és a szigetelő szabja meg, a hosszól független, és nem
+egyenáramú ellenállás. Az összeköttetés akkor hosszú, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>l</mi><annotation encoding="application/x-tex">l</annotation></semantics></math>
+nagyobb, mint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>≈</mo><msub><mi>t</mi><mi>r</mi></msub><mi>v</mi><mi>/</mi><mn>6</mn></mrow><annotation encoding="application/x-tex">l_{krit} \approx t_r v/6</annotation></semantics></math>
+(hüvelykujjszabály, 1/10–1/4 arány is használatos); ekkor reflexiót és
+lengést kell vizsgálni. A visszatérő áram a hullámfronttal együtt, a
+jelvezető mellett folyik. A felfutási idő tervezési paraméter: a lassabb
+él kíméli az áramkört.</p>
+<h3 data-number="24.1.11" id="megoldások"><span
+class="header-section-number">24.1.11</span> Megoldások</h3>
+<h4 data-number="24.1.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">24.1.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>A felfutási idő:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mtext mathvariant="normal">él</mtext></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><msub><mi>t</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">f_{\text{él}} \approx 0{,}35/t_r</annotation></semantics></math>.
+Az órajel csak azt mondja meg, milyen sűrűn jönnek az élek.</li>
+<li>Mert a haladó hullám minden pillanatban csak a front környezetét
+„érzi”;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><msqrt><mrow><msup><mi>L</mi><mo>′</mo></msup><mi>/</mi><msup><mi>C</mi><mo>′</mo></msup></mrow></msqrt></mrow><annotation encoding="application/x-tex">Z_0 = \sqrt{L&#39;/C&#39;}</annotation></semantics></math>
+a hosszegységre eső adatok aránya.</li>
+<li>Egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+értékű ellenállást: a nyitott végről még nem érkezett vissza semmi.</li>
+<li>A kapacitás nő, az induktivitás csökken, a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mn>0</mn></msub><annotation encoding="application/x-tex">Z_0</annotation></semantics></math>
+csökken.</li>
+<li>A front helyén a vezeték kapacitásán át a visszatérő vezetőbe zárul,
+és ott visszafelé folyik a forráshoz.</li>
+</ol>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mtext mathvariant="normal">él</mtext></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>70</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f_{\text{él}} = 0{,}35/5\,\mathrm{ns} = 70\,\mathrm{MHz}</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>00</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mi>/</mi><mn>2</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>50</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">v = 3{,}00\cdot 10^8/2 = 1{,}50\cdot 10^8\,\mathrm{m/s}</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>5</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>50</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mi>/</mi><mn>6</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>125</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">m</mi><mo>=</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">m</mi></mrow></mrow><annotation encoding="application/x-tex">l_{krit} = 5\cdot 10^{-9}\cdot 1{,}50\cdot 10^8/6 = 0{,}125\,\mathrm{m} = 12{,}5\,\mathrm{cm}</annotation></semantics></math>.</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><msqrt><mrow><mn>250</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mi>/</mi><mn>100</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup></mrow></msqrt><mo>=</mo><msqrt><mn>2500</mn></msqrt><mo>=</mo><mn>50</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">Z_0 = \sqrt{250\cdot 10^{-9}/100\cdot 10^{-12}} = \sqrt{2500} = 50\,\mathrm{\Omega}</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mn>1</mn><mi>/</mi><msqrt><mrow><mn>250</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>⋅</mo><mn>100</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup></mrow></msqrt><mo>=</mo><mn>1</mn><mi>/</mi><msqrt><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>17</mn></mrow></msup></mrow></msqrt><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">v = 1/\sqrt{250\cdot 10^{-9}\cdot 100\cdot 10^{-12}} = 1/\sqrt{2{,}5\cdot 10^{-17}} = 2{,}0\cdot 10^8\,\mathrm{m/s}</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>/</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_d = 1{,}5/2{,}0\cdot 10^8 = 7{,}5\,\mathrm{ns}</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><mn>100</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>150</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C = 1{,}5\cdot 100\,\mathrm{pF} = 150\,\mathrm{pF}</annotation></semantics></math>
+(ellenőrzés:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mi>/</mi><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><mn>150</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">t_d/Z_0 = 150\,\mathrm{pF}</annotation></semantics></math>).</p>
+<p><strong>3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>00</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mi>/</mi><msqrt><mn>3</mn></msqrt><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>73</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">v = 3{,}00\cdot 10^8/\sqrt{3} = 1{,}73\cdot 10^8\,\mathrm{m/s}</annotation></semantics></math>.
+(a)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>⋅</mo><mn>100</mn><mo>⋅</mo><mn>600</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>132</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_r \approx 2{,}2\cdot 100\cdot 600\,\mathrm{pF} = 132\,\mathrm{ns}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>132</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>73</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mi>/</mi><mn>6</mn><mo>≈</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">m</mi></mrow><annotation encoding="application/x-tex">l_{krit} = 132\cdot 10^{-9}\cdot 1{,}73\cdot 10^8/6 \approx 3{,}8\,\mathrm{m}</annotation></semantics></math>:
+az 5 cm-es vezeték <strong>rövid</strong> (a soros
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+a gate-körben ettől még okozhat lengést, lásd <a
+href="el047.html">Kapcsolási folyamat: gate-töltés, Miller-plató és
+meghajtás</a>). (b)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>73</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mi>/</mi><mn>6</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">m</mi></mrow></mrow><annotation encoding="application/x-tex">l_{krit} = 1\cdot 10^{-9}\cdot 1{,}73\cdot 10^8/6 = 2{,}9\,\mathrm{cm}</annotation></semantics></math>:
+a 30 cm-es vezeték <strong>hosszú</strong>, pedig csak 1 kHz a jel.</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>08</mn><mo>⋅</mo><msqrt><mn>3</mn></msqrt><mi>/</mi><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>00</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>462</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_d = 0{,}08\cdot\sqrt{3}/3{,}00\cdot 10^8 = 0{,}462\,\mathrm{ns}</annotation></semantics></math>.
+Rövid, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≥</mo><mn>6</mn><msub><mi>t</mi><mi>d</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>77</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_r \ge 6t_d = 2{,}77\,\mathrm{ns}</annotation></semantics></math>.
+A vezeték kapacitása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mi>/</mi><msub><mi>Z</mi><mn>0</mn></msub><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">t_d/Z_0 = 7{,}7\,\mathrm{pF}</annotation></semantics></math>,
+a bemenettel együtt kb. 12,7 pF. Az élek négyzetes összegzésével az
+RC-rész
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>R</mi><mi>C</mi></mrow></msub><mo>=</mo><msqrt><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><msup><mn>77</mn><mn>2</mn></msup><mo>−</mo><msup><mn>1</mn><mn>2</mn></msup></mrow></msqrt><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>58</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_{RC} = \sqrt{2{,}77^2 - 1^2} = 2{,}58\,\mathrm{ns}</annotation></semantics></math>,
+ebből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><msub><mi>t</mi><mrow><mi>R</mi><mi>C</mi></mrow></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mi>C</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>58</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>⋅</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>92</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R = t_{RC}/(2{,}2 C) = 2{,}58/(2{,}2\cdot 12{,}7\cdot 10^{-3}) \approx 92\,\mathrm{\Omega}</annotation></semantics></math>
+összesen, azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>92</mn><mo>−</mo><mn>20</mn><mo>=</mo><mn>72</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">92 - 20 = 72\,\mathrm{\Omega}</annotation></semantics></math>
+külső, E24-ből <strong>75 Ω</strong>. A <code>simulate</code> szerint 75
+Ω-mal a túllövés eltűnik, a vevő felfutási ideje viszont csak kb. 2,2
+ns, mert a vezeték nem egyetlen koncentrált kapacitás. A lényeg elérve;
+ha pontosan a 2,77 ns kell, 100 Ω-mal kb. 3 ns adódik.</p>
+<p><strong>5.</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> tr <span class="kw">in</span> (<span class="fl">1e-9</span>, <span class="fl">2e-9</span>, <span class="fl">5e-9</span>):</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">40</span> <span class="op">*</span> tr, <span class="dv">4001</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    last <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> length <span class="kw">in</span> np.arange(<span class="fl">0.002</span>, <span class="fl">0.4</span>, <span class="fl">0.001</span>):</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        td <span class="op">=</span> tline.propagation_delay(length, k.EPS_EFF)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        bd <span class="op">=</span> tline.bounce_diagram(k.U_IO, k.R_KI, k.Z0, <span class="bu">float</span>(<span class="st">&quot;inf&quot;</span>), td, n_max<span class="op">=</span><span class="dv">600</span>, tol<span class="op">=</span><span class="fl">1e-9</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> bd.v_load(t, tr).<span class="bu">max</span>() <span class="op">&gt;</span> <span class="fl">1.1</span> <span class="op">*</span> k.U_IO:</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            <span class="cf">break</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        last <span class="op">=</span> (length, td)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;t_r = </span><span class="sc">{</span>tr <span class="op">*</span> <span class="fl">1e9</span><span class="sc">:.0f}</span><span class="ss"> ns: max. </span><span class="sc">{</span>last[<span class="dv">0</span>] <span class="op">*</span> <span class="dv">100</span><span class="sc">:4.1f}</span><span class="ss"> cm, &quot;</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;t_d/t_r = </span><span class="sc">{</span>last[<span class="dv">1</span>] <span class="op">/</span> tr<span class="sc">:.3f}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>t_r = 1 ns: max.  2.5 cm, t_d/t_r = 0.132
+t_r = 2 ns: max.  5.1 cm, t_d/t_r = 0.134
+t_r = 5 ns: max. 12.8 cm, t_d/t_r = 0.135</code></pre>
+<p>A határ a felfutási idővel arányos; ennél a meghajtónál és 10%-os
+kritériumnál a határ kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>d</mi></msub><mi>/</mi><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>13</mn></mrow><annotation encoding="application/x-tex">t_d/t_r \approx 0{,}13</annotation></semantics></math>,
+vagyis 1/7,5. Más
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">R_{ki}</annotation></semantics></math>
+más arányt ad: az 1/6 csak tájékoztató.</p>
+<p><strong>6.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>arcosh</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>D</mi><mi>/</mi><mi>d</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>120</mn><mo>⋅</mo><msqrt><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow></msqrt><mi>/</mi><mn>120</mn><mo>=</mo><msqrt><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow></msqrt><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>581</mn></mrow><annotation encoding="application/x-tex">\operatorname{arcosh}(D/d) = 120\cdot\sqrt{2{,}5}/120 = \sqrt{2{,}5} = 1{,}581</annotation></semantics></math>,
+tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mi>/</mi><mi>d</mi><mo>=</mo><mrow><mi>cosh</mi><mo>&#8289;</mo></mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>581</mn><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>53</mn></mrow><annotation encoding="application/x-tex">D/d = \cosh 1{,}581 \approx 2{,}53</annotation></semantics></math>
+(a pontosabb 119,9 Ω-os állandóval 2,54). A tengelytávolság az átmérő
+kb. 2,5-szerese.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el074.html">← 23.5 ESD- és túlfeszültség-védelem az áramkörben</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el076.html">24.2 Reflexió, lezárás és illesztés →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

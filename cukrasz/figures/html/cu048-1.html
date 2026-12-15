@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kattintható összetevőlista</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="kviz">Kvíz mód (csoportnév párosítása az E-számhoz)</label><input id="kviz" type="checkbox" aria-label="Kvíz mód (csoportnév párosítása az E-számhoz)"></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 600 430" role="img" aria-label="Címkeszöveg kattintható tételekkel és egy felugró kártyával."></svg>
+<p class="small">Tanulási példa: tükörbevonó por összetevőlistája. A csoportnevek, E-számok és a titán-dioxid (E171) tiltása ellenőrizendők (1333/2008/EK; (EU) 2022/63; 1169/2011/EU). A pult- és csomagolási jelölés szabályai eltérnek.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const IT=[["cukor", "összetevő (nem adalékanyag)", "–", "édesítés, tömeg, szerkezet", "a 14 kötelezően jelölt allergén között nincs", "o"], ["glükózszirup", "összetevő (nem adalékanyag)", "–", "állag, kristályosodás gátlása, édesség", "az alapanyag-forrás (pl. gabona) a gyártói adatlapon ellenőrizendő", "o"], ["kakaóvaj", "összetevő (nem adalékanyag)", "–", "zsiradék, fény, olvadási tulajdonság", "tejmentességre nem jelent veszélyt; a gyártói adatlap szerint ellenőrizendő", "o"], ["zselatin", "összetevő (a lista szerint)", "–", "zselésítés, állag", "állati eredetű: vegetáriánus és vallási étrend szempontjából tájékoztatandó", "o"], ["színezék (E160a)", "színezék", "E160a", "szín visszaállítása, fokozása", "természetes eredetű színezéknek is van E-száma; nem jelent allergént (ellenőrizendő: adatlap)", "a"], ["emulgeálószer (E471)", "emulgeálószer", "E471", "emulzió kialakítása, stabilizálása", "zsírsavak mono- és digliceridjei; nem lecitin (E322): a szójalecitin az allergén, ezért az E322-t külön keresd; a zsiradék forrása ellenőrizendő", "a"], ["tartósítószer (E202)", "tartósítószer", "E202", "mikroorganizmusok szaporodásának gátlása", "kálium-szorbát; „tartósítószer-mentes” állítással nem fér össze", "a"], ["savanyúságot szabályozó (E330)", "savanyúságot szabályozó", "E330", "savasság, pH beállítása", "citromsav", "a"], ["titán-dioxid (E171)", "színezék (fehér) – TILOS", "E171", "fehér szín", "az EU-ban élelmiszerben már nem engedélyezett ((EU) 2022/63; ellenőrizendő); régi készletből nem használható", "t"]];
+const sel=(window.__sel===undefined?0:window.__sel), quiz=v.kviz==1;
+if(window.__quiz!==quiz){window.__quiz=quiz;window.__ans=null;}
+const GR=["színezék","tartósítószer","emulgeálószer","savanyúságot szabályozó","sűrítő- és zselésítőanyag"];
+function btn(x,y,w,h,txt,fn,sty){const g=el("g",{tabindex:0,role:"button","aria-label":txt,style:"cursor:pointer"});
+ const r=document.createElementNS(NS,"rect");for(const k in sty.r)r.setAttribute(k,sty.r[k]);r.setAttribute("x",x);r.setAttribute("y",y);r.setAttribute("width",w);r.setAttribute("height",h);r.setAttribute("rx",6);
+ const t=document.createElementNS(NS,"text");t.setAttribute("x",x+w/2);t.setAttribute("y",y+h/2+5);t.setAttribute("text-anchor","middle");t.setAttribute("font-size",sty.fs||13);if(sty.fw)t.setAttribute("font-weight",sty.fw);if(sty.fill)t.setAttribute("fill",sty.fill);t.textContent=txt;
+ g.appendChild(r);g.appendChild(t);g.addEventListener("click",fn);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fn();}});return g;}
+el("text",{x:20,y:24,"font-size":13,"font-weight":"bold"},"Tükörbevonó por – összetevők (kattints egy tételre):");
+let x=20,y=40;
+const lay=[];IT.slice(0,8).forEach((it,i)=>{const w=Math.min(10+it[0].length*7.4,330);if(x+w>580){x=20;y+=36;}lay.push([i,x,y,w]);x+=w+8;});
+lay.forEach(a=>{const i=a[0],isS=i==sel;
+ btn(a[1],a[2],a[3],28,IT[i][0],()=>{window.__sel=i;window.__ans=null;draw();},{r:{fill:isS?css("--hl"):css("--bg"),stroke:css("--line"),"stroke-width":isS?3:1.5},fw:isS?"bold":"normal",fill:isS?css("--bg"):css("--fg"),fs:12.5});});
+y+=44;
+el("text",{x:20,y:y+14,"font-size":12,"font-style":"italic"},"Külön példa (régi készlet):");
+btn(200,y,210,28,IT[8][0],()=>{window.__sel=8;window.__ans=null;draw();},{r:{fill:sel==8?css("--bad"):css("--bg"),stroke:css("--bad"),"stroke-width":sel==8?3:2,"stroke-dasharray":"5 3"},fw:"bold",fill:sel==8?css("--bg"):css("--bad"),fs:12.5});
+y+=44;
+const it=IT[sel], addit=(it[5]=="a");
+const top=y;
+el("rect",{x:20,y:top,width:560,height:215,rx:8,fill:"none",stroke:it[5]=="t"?css("--bad"):css("--line"),"stroke-width":it[5]=="t"?3:1.5});
+el("text",{x:34,y:top+26,"font-size":15,"font-weight":"bold",fill:it[5]=="t"?css("--bad"):css("--fg")},it[0]);
+let ly=top+54;
+const row=(k,t,c)=>{el("text",{x:34,y:ly,"font-size":12,"font-weight":"bold"},k);const w=[];
+ const words=t.split(" ");let line="",n=0;words.forEach(wd=>{if((line+" "+wd).length>62){el("text",{x:160,y:ly,"font-size":12,fill:c||css("--fg")},line.trim());line=wd;ly+=16;}else line+=" "+wd;});
+ el("text",{x:160,y:ly,"font-size":12,fill:c||css("--fg")},line.trim());ly+=24;};
+const answered=window.__ans;
+if(quiz&&addit){
+ el("text",{x:34,y:ly,"font-size":12,"font-weight":"bold"},"E-szám:");el("text",{x:160,y:ly,"font-size":14,"font-weight":"bold"},it[2]);ly+=26;
+ el("text",{x:34,y:ly,"font-size":12,"font-weight":"bold"},"Melyik csoportnév tartozik hozzá?");ly+=10;
+ GR.forEach((g,i)=>{const bx=34+(i%3)*182, by=ly+Math.floor(i/3)*36, ok=answered===g, right=g==it[1];
+  btn(bx,by,172,28,g,()=>{window.__ans=g;draw();},{r:{fill:answered===g?(right?css("--ok"):css("--bad")):css("--bg"),stroke:css("--line"),"stroke-width":1.5},fs:11,fill:answered===g?css("--bg"):css("--fg")});});
+ ly+=84;
+ if(answered)el("text",{x:34,y:ly,"font-size":13,"font-weight":"bold",fill:answered==it[1]?css("--ok"):css("--bad")},answered==it[1]?"Helyes: "+it[1]+" ("+it[2]+").":"Nem ez: a helyes válasz „"+it[1]+"”.");
+}else{
+ row("Csoportnév:",it[1],it[5]=="t"?css("--bad"):null);
+ row("E-szám:",it[2]);
+ row("Technológiai cél:",it[3]);
+ row("Megjegyzés:",it[4],it[5]=="t"?css("--bad"):null);
+}
+status(quiz?"Kvíz mód: válaszd ki az E-számhoz tartozó csoportnevet; az összetevő-tételeknél (nem adalékanyag) nincs kérdés.":"Kattints egy tételre; a kártya a csoportnevet, az E-számot, a technológiai célt és a megjegyzést mutatja. Az E-számok és szabályok ellenőrizendők (1333/2008/EK, 1169/2011/EU).");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

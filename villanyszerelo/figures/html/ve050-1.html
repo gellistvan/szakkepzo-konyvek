@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Relatív és abszolút cellahivatkozás</title>
+<title>Szerelési sávok – fúrási pont ellenőrzése</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,16 @@ svg text{fill:var(--fg);font-family:system-ui,sans-serif}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="ac">oszlop rögzítése ($B)</label><input id="ac" type="checkbox" aria-label="oszlop rögzítése ($B)"></div>
-<div class="row"><label for="ar">sor rögzítése (B$22)</label><input id="ar" type="checkbox" aria-label="sor rögzítése (B$22)"></div>
-<div class="row"><label for="dir">másolás</label><select id="dir" aria-label="másolás"><option value="le" selected>lefelé (E3…E6)</option><option value="jobbra">jobbra (F2)</option></select></div>
+<div class="row"><label for="fx">Fúrási pont vízszintesen (a fal bal szélétől, elvi egység)</label><input id="fx" type="range" min="0" max="11.0" step="0.1" value="4.6" aria-label="Fúrási pont vízszintesen (a fal bal szélétől, elvi egység)"><output id="fx_o" for="fx"></output></div>
+<div class="row"><label for="fy">Fúrási pont függőlegesen (a padlótól, elvi egység)</label><input id="fy" type="range" min="0" max="6.0" step="0.1" value="3.6" aria-label="Fúrási pont függőlegesen (a padlótól, elvi egység)"><output id="fy_o" for="fy"></output></div>
+<div class="row"><label for="sb">Sávok megjelenítése (0 = rejtve, 1 = látható)</label><input id="sb" type="range" min="0" max="1" step="1" value="1" aria-label="Sávok megjelenítése (0 = rejtve, 1 = látható)"><output id="sb_o" for="sb"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 720 260" role="img" aria-label="Táblázatrészlet: az E2 áfaképlet lefelé vagy jobbra másolva, a $-jelek ki-be kapcsolhatók; cellánként a képlet és az eredmény"></svg>
-<p class="small">Szemléltető anyaglista (egységárak tanulási példák). Magyar beállítású táblázatkezelőben a képlet ugyanígy írandó; a $ az F4 billentyűvel is kapcsolható (programfüggő, ellenőrizendő).</p>
+<svg id="v" viewBox="0 0 560 330" role="img" aria-label="Falnézet ajtóval és ablakkal; a rejtett vezetékek vízszintes és függőleges sávjai; a fúrási pont áthelyezhető, és a lap jelzi, hogy sávba esik-e."></svg>
+<p class="small">Elvi, nem méretarányos vázlat; a fúrási pontot a csúszkákkal vagy a falra kattintva lehet áthelyezni. A sávok szélessége és távolsága a fejezet szerint csak tájékoztató („néhány tíz cm”), a pontos méretek forrásellenőrzést igényelnek (ellenőrizendő: MSZ HD 60364-5-52 és a hazai gyakorlat).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={};
+const UN={"fx":"", "fy":"", "sb":""};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -38,39 +38,28 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
-
-const ROWS=[["NYM-J 3×2,5 mm²",50,450],["Kismegszakító B16",10,1200],["Szerelvény",15,800],["Kötődoboz",8,350],["Sorkapocs",12,250]];
-const COLS="ABCDEFG", ft=x=>Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ")+" Ft";
-function cellVal(c,r){ /* a munkalap tartalma: B..D a 2–6. sorban, B22 = 0,27, E2 a képlet eredménye, minden más üres = 0 */
-  if(r>=2&&r<=6){const q=ROWS[r-2];if(c==="B")return q[1];if(c==="C")return q[2];if(c==="D")return q[1]*q[2];if(c==="E")return r===2?q[1]*q[2]*0.27:0;}
-  if(c==="B"&&r===22)return 0.27;return 0;}
-const ac=v.ac?"$":"", ar=v.ar?"$":"";
-const cells=[];   /* [sor, oszlop, képlet, érték] */
-const make=(dc,dr)=>{const dcol=COLS[COLS.indexOf("D")+dc], bcol=v.ac?"B":COLS[COLS.indexOf("B")+dc], br=v.ar?22:22+dr;
-  const f="="+dcol+(2+dr)+"*"+ac+bcol+ar+br; return [f, cellVal(dcol,2+dr)*cellVal(bcol,br), bcol+br];};
-const dir=v.dir;
-const W=720, x0=10;
-const hdr=["","A Megnevezés","D Tételösszeg",dir==="le"?"E Áfa (képlet)":"E → F (képlet)","érték"];
-const cw=[40,190,120,230,110];
-let y=16;
-hdr.forEach((h,i)=>{const x=x0+cw.slice(0,i).reduce((a,b)=>a+b,0);el("rect",{x:x,y:y,width:cw[i],height:28,fill:css("--grid"),stroke:css("--line")});
-  el("text",{x:x+6,y:y+19,"font-size":13,"font-weight":"bold",fill:css("--fg")},h);});
-let bad=0;
-const lines = dir==="le" ? [0,1,2,3,4].map(i=>[2+i,ROWS[i][0],ft(ROWS[i][1]*ROWS[i][2]),...make(0,i)])
-                         : [[2,ROWS[0][0],ft(ROWS[0][1]*ROWS[0][2]),...make(0,0)],[2,"(F2: jobbra másolva)","",...make(1,0)]];
-lines.forEach((L,k)=>{y+=28;const ok=Math.abs(L[4]-(dir==="le"?ROWS[k][1]*ROWS[k][2]*0.27:(k===0?6075:0)))<0.5;
-  const want=(k===0)||(dir==="le"&&L[5]==="B22");if(!want)bad++;
-  const vals=[String(L[0]),L[1],L[2],L[3],ft(L[4])];
-  vals.forEach((t,i)=>{const x=x0+cw.slice(0,i).reduce((a,b)=>a+b,0);
-    el("rect",{x:x,y:y,width:cw[i],height:28,fill:i>=3?(want?"rgba(46,125,50,.18)":"rgba(183,28,28,.18)"):"none",stroke:css("--line")});
-    el("text",{x:x+6,y:y+19,"font-size":13,"font-family":i===3?"ui-monospace,monospace":"inherit",fill:css("--fg")},t);});});
-y+=44;
-el("text",{x:x0,y:y,"font-size":13,fill:css("--fg")},"22. sor: B22 = 27 % (áfakulcs); a B23, B24 …, C22 cellák üresek (= 0).");
-FIG.svg.setAttribute("viewBox","0 0 "+W+" "+(y+12));
-if(dir==="le") status(bad?'<span class="bad">Lefelé másolva a B22 hivatkozás elcsúszik ('+bad+' sor rossz cellára mutat, az áfa 0 Ft).</span> Rögzítsd a <b>sort</b> ($22).'
-                    :'<span class="ok">Minden sor a B22-re mutat – helyes.</span> Lefelé másolásnál a sor rögzítése ($22) a lényeg; az oszlop rögzítése itt nem számít.');
-else status("Jobbra másolva a hivatkozások oszlopa tolódik: D→E, "+(v.ac?"a $B rögzítve marad":"B→C")+(v.ar?", a sor $22-vel rögzített":"")+
-  ". Az F2-ben "+(v.ac?"a B22 marad, de a D2 helyett az E2 (maga az áfa) szorzódik – ez is rossz képlet: jobbra az áfát nem másoljuk.":"a C22 üres, ezért 0 Ft lesz."));
+const H=[[5.4,6.0],[2.4,3.0],[0.0,0.6]], V=[[0.0,0.6],[1.2000000000000002,1.8],[3.0,3.6],[6.0,6.6],[8.6,9.2],[10.4,11.0]], OP=[[1.8,0.0,1.2,4.6],[6.6,2.0,2.0,2.7]];
+const WW=11.0, WH=6.0, L=16, T=10, K=48, X=x=>L+x*K, Y=y=>T+(WH-y)*K;
+const inOp=(x,y)=>OP.some(o=>x>=o[0]&&x<=o[0]+o[2]&&y>=o[1]&&y<=o[1]+o[3]);
+const inBand=(x,y)=>!inOp(x,y)&&(H.some(b=>y>=b[0]&&y<=b[1])||V.some(b=>x>=b[0]&&x<=b[1]));
+el("rect",{x:X(0),y:Y(WH),width:WW*K,height:WH*K,fill:"none",stroke:css("--line"),"stroke-width":2});
+if(v.sb){H.forEach(b=>el("rect",{x:X(0),y:Y(b[1]),width:WW*K,height:(b[1]-b[0])*K,fill:css("--grid"),opacity:0.8}));
+ V.forEach(b=>el("rect",{x:X(b[0]),y:Y(WH),width:(b[1]-b[0])*K,height:WH*K,fill:css("--grid"),opacity:0.8}));}
+OP.forEach((o,i)=>{el("rect",{x:X(o[0]),y:Y(o[1]+o[3]),width:o[2]*K,height:o[3]*K,fill:css("--bg")||"white",stroke:css("--line"),"stroke-width":2});
+ el("text",{x:X(o[0]+o[2]/2),y:Y(o[1]+o[3]/2),"text-anchor":"middle","font-size":13},i?"ablak":"ajtó");});
+const SWI=[3.3,2.6999999999999997], SOC=[[0.3,0.3],[6.3,0.3],[10.7,0.3]];
+el("rect",{x:X(SWI[0])-8,y:Y(SWI[1])-8,width:16,height:16,fill:css("--bg"),stroke:css("--line"),"stroke-width":2});el("text",{x:X(SWI[0]),y:Y(SWI[1])+5,"text-anchor":"middle","font-size":12},"K");
+SOC.forEach(p=>{el("circle",{cx:X(p[0]),cy:Y(p[1]),r:9,fill:css("--bg"),stroke:css("--line"),"stroke-width":2});el("text",{x:X(p[0]),y:Y(p[1])+4,"text-anchor":"middle","font-size":11},"A");});
+const ok=inBand(v.fx,v.fy), op=inOp(v.fx,v.fy);
+el("circle",{cx:X(v.fx),cy:Y(v.fy),r:9,fill:"none",stroke:ok?css("--hl2"):css("--hl"),"stroke-width":3});
+el("line",{x1:X(v.fx)-12,x2:X(v.fx)+12,y1:Y(v.fy),y2:Y(v.fy),stroke:css("--line")});
+el("line",{x1:X(v.fx),x2:X(v.fx),y1:Y(v.fy)-12,y2:Y(v.fy)+12,stroke:css("--line")});
+if(!S._click){S._click=1;S.addEventListener("click",ev=>{const r=S.getBoundingClientRect(),vb=S.viewBox.baseVal;
+ const sx=(ev.clientX-r.left)*vb.width/r.width, sy=(ev.clientY-r.top)*vb.height/r.height;
+ const x=Math.min(WW,Math.max(0,(sx-L)/K)), y=Math.min(WH,Math.max(0,WH-(sy-T)/K));
+ document.getElementById("fx").value=x.toFixed(1);document.getElementById("fy").value=y.toFixed(1);draw();});}
+status(op?"A pont nyílászáróra esik, itt nincs fal.":ok?"<b>A fúrási pont szerelési sávba esik:</b> itt rejtett vezeték lehet – fúrás előtt vezetékkeresővel ellenőrizd, vagy válassz sávon kívüli helyet.":
+ "<b>A fúrási pont a sávokon kívül esik:</b> szabályos szerelésnél itt nem fut rejtett vezeték (a régi, szabálytalan szerelés miatt fúrás előtt ekkor is érdemes vezetékkeresővel ellenőrizni).");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

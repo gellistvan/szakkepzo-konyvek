@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>17.1 Logikai szintek, családok és kimenettípusok – Elektronika
+és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz5">V. RÉSZ – Félvezetők és aktív áramkörök</a> › <a href="index.html#elch16">17 Digitális logika és szintillesztés</a></p>
+<div class="links"><a class="prev" rel="prev" href="el052.html">← 16.4 Komparátor, hiszterézis és aktív szűrők</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el054.html">17.2 Szintillesztés, bemenetvédelem és pergésmentesítés →</a></div>
+</nav>
+<h2 data-number="17.1" id="el053"><span
+class="header-section-number">17.1</span> Logikai szintek, családok és
+kimenettípusok</h2>
+<p>Ebben az alfejezetben megtanulod:</p>
+<ul>
+<li>adatlapból kiolvasni a logikai szinteket, és kiszámolni, hogy két
+eszköz „érti-e” egymást;</li>
+<li>méretezni egy open-drain busz felhúzó ellenállását;</li>
+<li>megmagyarázni, miért nem maradhat lebegve egy CMOS bemenet, és mi a
+baj a lassú éllel.</li>
+</ul>
+<h3 data-number="17.1.1" id="motiváció"><span
+class="header-section-number">17.1.1</span> Motiváció</h3>
+<p>A szenzormodul mikrovezérlőjéhez (3,3 V) külső bővítőkártyát
+szeretnénk csatlakoztatni: rajta egy érzékelő, amely I²C-n beszél, és
+egy régebbi, 5 V-os logikai IC. Az <strong>I²C</strong> (kimondva
+„i-négyzet-cé”) kétvezetékes soros busz: az <strong>SDA</strong>
+vezetéken az adat, az <strong>SCL</strong> vezetéken az órajel halad, és
+több eszköz osztozik ugyanazon a két vezetéken.</p>
+<p>Bekötés után a tipikus panaszok: „néha működik”, „a mikrovezérlő
+pinje magasat küld, a másik IC alacsonynak olvassa”, „400 kHz-en
+hibázik, 100 kHz-en nem”. Egyik sem programhiba. A digitális jel
+valójában analóg feszültség, amelyre egyezményes szabályok vonatkoznak:
+mekkora feszültség számít <strong>magasnak</strong> (logikai 1, H) és
+<strong>alacsonynak</strong> (logikai 0, L), milyen gyorsan kell átjutni
+egyikből a másikba, és mekkora áramot kell közben elbírni.</p>
+<h3 data-number="17.1.2" id="szemlélet"><span
+class="header-section-number">17.1.2</span> Szemlélet</h3>
+<p>Gondolj egy digitális vonalra úgy, mint egy ajtóra két ütközővel:
+„zárva” és „nyitva”. A köztes helyzet nem jelent semmit. A küldő
+(kimenet) megígéri, hogy a jelet határozottan az egyik ütközőig viszi; a
+vevő (bemenet) pedig megígéri, hogy egy szélesebb sávot is elfogad. A
+kettő közötti különbség a <strong>zajtartalék</strong>: ennyi zavar
+rakódhat a jelre, mielőtt a vevő tévedne. Az analógia ott sántít, hogy a
+feszültség nem ugrik: minden átmenet időt vesz igénybe, és közben a vevő
+bemenete a tiltott sávban jár.</p>
+<figure id="fig-el053-zajtartalek">
+<img src="figures/img/el053-zajtartalek.png" style="width:95.0%"
+alt="Oszlopdiagram: 3,3 V-os kimenet szintjei 3,3 V-os, 5 V-os TTL-szintű és 5 V-os CMOS bemenet küszöbei mellett; az utolsó esetben a magas szint zajtartaléka negatív, mínusz 0,6 V" />
+<figcaption>Három meghajtó–vevő pár logikai szintjei és zajtartaléka
+(mintaadat)</figcaption>
+</figure>
+<p>Az ábrán a bal oszlop mindig a 3,3 V-os kimenet, a jobb a vevő
+bemenete. A c) esetben a kimenet garantált magas szintje (2,9 V) alatta
+van a vevő által elfogadott legkisebb magas szintnek (3,5 V). Lehet,
+hogy egy konkrét példány a próbapanelen mégis működik – de nem
+garantált.</p>
+<p>A kimenet oldaláról egy <strong>CMOS</strong> (komplementer MOS, azaz
+p- és n-csatornás tranzisztorpárból felépülő) kimenet két kapcsoló. A
+felső (p-csatornás) a tápsínhez, az alsó (n-csatornás) a földhöz köti a
+kimenetet; egyszerre normál esetben csak az egyik vezet.</p>
+<figure>
+<img src="assets/el053-diagram-1.png"
+alt="CMOS inverter: két kapcsoló felváltva vezet - a bemenet a két gate-et vezérli; C_L a bemenetek és a vezeték kapacitása" />
+<figcaption aria-hidden="true">CMOS inverter: két kapcsoló felváltva
+vezet - a bemenet a két gate-et vezérli; C_L a bemenetek és a vezeték
+kapacitása</figcaption>
+</figure>
+<p>Ha a bemenet alacsony, a felső tranzisztor vezet, a kimenet magas; ha
+a bemenet magas, fordítva. Ez a legegyszerűbb logikai kapu, az
+<strong>inverter</strong>.</p>
+<h3 data-number="17.1.3" id="formalizmus"><span
+class="header-section-number">17.1.3</span> Formalizmus</h3>
+<h4 data-number="17.1.3.1" id="logikai-szintek-és-zajtartalék"><span
+class="header-section-number">17.1.3.1</span> Logikai szintek és
+zajtartalék</h4>
+<p><strong>Definíció.</strong> Egy logikai család (vagy egy konkrét IC)
+négy garantált feszültsége:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><annotation encoding="application/x-tex">U_{OH}</annotation></semantics></math>
+(output high): a kimenet magas szintje <strong>legalább</strong> ennyi,
+a megadott terhelőáramig;</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">U_{OL}</annotation></semantics></math>
+(output low): a kimenet alacsony szintje <strong>legfeljebb</strong>
+ennyi, a megadott terhelőáramig;</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>I</mi><mi>H</mi></mrow></msub><annotation encoding="application/x-tex">U_{IH}</annotation></semantics></math>
+(input high): a bemenet <strong>legalább</strong> ekkora feszültséget
+biztosan magasnak vesz;</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>I</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">U_{IL}</annotation></semantics></math>
+(input low): a bemenet <strong>legfeljebb</strong> ekkora feszültséget
+biztosan alacsonynak vesz.</li>
+</ul>
+<p><strong>Definíció.</strong> A <strong>zajtartalék</strong> (noise
+margin) a két állapotra:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><msub><mi>M</mi><mi>H</mi></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>I</mi><mi>H</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>,</mo><mspace width="2.0em"></mspace><mi>N</mi><msub><mi>M</mi><mi>L</mi></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>I</mi><mi>L</mi><mo>,</mo><mi>max</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi><mo>,</mo><mi>max</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+NM_H = U_{OH,\min} - U_{IH,\min}, \qquad NM_L = U_{IL,\max} - U_{OL,\max}
+</annotation></semantics></math></p>
+<p>Szavakkal: ennyi zavarfeszültség adódhat a jelhez, mielőtt a vevő a
+tiltott sávba kerülhet. Mindkettőnek pozitívnak kell lennie; a
+mértékegység V. A feltétel csak akkor érvényes, ha a meghajtó árama a
+megadott határon belül van, és a két eszköz földje azonos potenciálon
+áll (a földzavar a zajtartalékot fogyasztja – erről a <a
+href="el072.html">Földelési stratégiák és visszatérő áramutak</a>
+szól).</p>
+<p>Néhány tipikus család, <strong>mintaadatként</strong> (az adott
+alkatrész adatlapja a mérvadó):</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>Család</th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">U_{DD}</annotation></semantics></math></th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi><mo>,</mo><mi>max</mi></mrow></msub><annotation encoding="application/x-tex">U_{OL,\max}</annotation></semantics></math></th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi><mo>,</mo><mi>min</mi></mrow></msub><annotation encoding="application/x-tex">U_{OH,\min}</annotation></semantics></math></th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>I</mi><mi>L</mi><mo>,</mo><mi>max</mi></mrow></msub><annotation encoding="application/x-tex">U_{IL,\max}</annotation></semantics></math></th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>I</mi><mi>H</mi><mo>,</mo><mi>min</mi></mrow></msub><annotation encoding="application/x-tex">U_{IH,\min}</annotation></semantics></math></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1,8 V-os CMOS</td>
+<td>1,8 V</td>
+<td>0,45 V</td>
+<td>1,35 V</td>
+<td>0,63 V</td>
+<td>1,17 V</td>
+</tr>
+<tr>
+<td>3,3 V-os mikrovezérlő</td>
+<td>3,3 V</td>
+<td>0,4 V</td>
+<td>2,9 V</td>
+<td>0,99 V</td>
+<td>2,31 V</td>
+</tr>
+<tr>
+<td>5 V-os CMOS</td>
+<td>5 V</td>
+<td>0,4 V</td>
+<td>4,4 V</td>
+<td>1,5 V</td>
+<td>3,5 V</td>
+</tr>
+<tr>
+<td>5 V-os, TTL-szintű bemenettel</td>
+<td>5 V</td>
+<td>0,4 V</td>
+<td>4,4 V</td>
+<td>0,8 V</td>
+<td>2,0 V</td>
+</tr>
+</tbody>
+</table>
+<p>A CMOS küszöbök általában a tápfeszültséggel arányosak (3,3 V-on és 5
+V-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mspace width="0.167em"></mspace><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">0{,}3\,U_{DD}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.167em"></mspace><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">0{,}7\,U_{DD}</annotation></semantics></math>,
+az 1,8 V-os sorban
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mspace width="0.167em"></mspace><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">0{,}35\,U_{DD}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>65</mn><mspace width="0.167em"></mspace><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">0{,}65\,U_{DD}</annotation></semantics></math>).
+A <strong>TTL</strong> (tranzisztor–tranzisztor logika, régi bipoláris
+család) küszöbei alacsonyak és rögzítettek; a ma kapható
+„TTL-kompatibilis” CMOS bemenetek ezt utánozzák. Ezért tud egy 3,3 V-os
+kimenet szabályosan meghajtani egy TTL-szintű 5 V-os bemenetet, de egy
+közönséges 5 V-os CMOS bemenetet nem.</p>
+<p>A zajtartalék csak a <strong>szinteket</strong> vizsgálja. Külön
+kérdés, hogy a bemenet elviseli-e a meghajtó legnagyobb feszültségét:
+egy 5 V-os kimenet 3,3 V-os bemeneten az abszolút határértéket sértheti
+(<a href="el054.html">Szintillesztés, bemenetvédelem és
+pergésmentesítés</a>).</p>
+<p><strong>Továbbvitt eredmény.</strong> Két digitális eszköz
+összekötése előtt ellenőrizd:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><msub><mi>M</mi><mi>H</mi></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">NM_H \gt 0</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><msub><mi>M</mi><mi>L</mi></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">NM_L \gt 0</annotation></semantics></math>
+(garantált értékekkel), és a meghajtó legnagyobb szintje a vevő
+megengedett tartományán belül van. Ezt a <a
+href="el054.html">Szintillesztés, bemenetvédelem és
+pergésmentesítés</a>, a <a href="el055.html">Mikrovezérlő GPIO
+illesztése terhelésekhez</a>, a <a href="el061.html">Mintavétel,
+kvantálás és ADC</a> és <a href="el070.html">Az EMC alapjai: forrás,
+csatolás, vevő</a> használja.</p>
+<h4 data-number="17.1.3.2" id="a-kimenet-nem-ideális-kapcsoló"><span
+class="header-section-number">17.1.3.2</span> A kimenet nem ideális
+kapcsoló</h4>
+<p>A vezető kimeneti tranzisztornak ellenállása van. Egy egyszerű
+modell: magas állapotban
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">U_{DD}</annotation></semantics></math>-ről
+induló forrás soros
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>o</mi><mi>H</mi></mrow></msub><annotation encoding="application/x-tex">R_{oH}</annotation></semantics></math>
+ellenállással, alacsony állapotban a földre kötött
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>o</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">R_{oL}</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>−</mo><mi>I</mi><mspace width="0.167em"></mspace><msub><mi>R</mi><mrow><mi>o</mi><mi>H</mi></mrow></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><mo>=</mo><mi>I</mi><mspace width="0.167em"></mspace><msub><mi>R</mi><mrow><mi>o</mi><mi>L</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+U_{OH} = U_{DD} - I\,R_{oH}, \qquad U_{OL} = I\,R_{oL}
+</annotation></semantics></math></p>
+<p>Itt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+a kimenet árama (magasnál kifelé, alacsonynál befelé folyik). A
+dimenzió: A·Ω = V. Az adatlap garantált párjaiból felső becslést kapunk.
+A szenzormodul mintaadataival (8 mA-nél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><mo>≥</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">U_{OH} \ge 2{,}9</annotation></semantics></math>
+V):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>o</mi><mi>H</mi></mrow></msub><mo>≤</mo><mfrac><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>−</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><mrow><mn>8</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup></mrow></mfrac><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>=</mo><mn>50</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{oH} \le \frac{3{,}3 - 2{,}9}{8 \cdot 10^{-3}}\,\Omega = 50\,\Omega
+</annotation></semantics></math></p>
+<p>Ez a <a href="el009.html">Valós források, Thévenin és Norton</a>
+modelljének digitális alkalmazása. A modell csak a megadott
+áramtartományban használható; nagy áramnál a tranzisztor ellenállása
+megnő.</p>
+<h4 data-number="17.1.3.3"
+id="push-pull-open-drain-és-háromállapotú-kimenet"><span
+class="header-section-number">17.1.3.3</span> Push-pull, open-drain és
+háromállapotú kimenet</h4>
+<ul>
+<li><strong>Push-pull</strong> (ellenütemű) kimenet: az inverter
+szerkezete, mindkét irányba aktívan hajt. Gyors, de két push-pull
+kimenetet <strong>nem szabad összekötni</strong>: ha az egyik magasat, a
+másik alacsonyat küld, a tápról a földre csak a két kis kimeneti
+ellenállás korlátozza az áramot.</li>
+<li><strong>Open-drain</strong> (nyitott drain) kimenet: csak az alsó
+n-MOSFET van meg. Vagy lehúzza a vonalat, vagy elengedi (szakadás). A
+magas szintet külső <strong>felhúzó ellenállás</strong> (pull-up)
+állítja elő. Bipoláris megfelelője az open-collector.</li>
+<li><strong>Háromállapotú</strong> (tri-state) kimenet: push-pull, amely
+harmadik állapotban mindkét tranzisztort lezárja (nagy impedancia,
+„Hi-Z”). Buszon egyszerre csak egy eszköz engedélyezheti a
+kimenetét.</li>
+</ul>
+<figure>
+<img src="assets/el053-diagram-2.png"
+alt="Open-drain busz: vezetékes ÉS - bármelyik tranzisztor lehúzhatja a vonalat; magas csak akkor, ha mind elengedte" />
+<figcaption aria-hidden="true">Open-drain busz: vezetékes ÉS - bármelyik
+tranzisztor lehúzhatja a vonalat; magas csak akkor, ha mind
+elengedte</figcaption>
+</figure>
+<p>A közös vonal csak akkor magas, ha <strong>minden</strong> eszköz
+elengedte – logikai ÉS kapu huzalozásból (<strong>vezetékes ÉS</strong>,
+wired-AND). Ütközésnél sem folyik nagy áram: a lehúzó eszközt csak a
+felhúzó árama terheli. Ezért használ open-draint az I²C és sok közös
+„megszakításkérő” vonal.</p>
+<h4 data-number="17.1.3.4" id="a-felhúzó-ellenállás-méretezése"><span
+class="header-section-number">17.1.3.4</span> A felhúzó ellenállás
+méretezése</h4>
+<p>A felhúzónak két ellentétes követelménye van.</p>
+<p><strong>Alsó korlát – a lehúzóképesség.</strong> Lehúzott vonalnál a
+felhúzón
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{DD} - U_{OL}</annotation></semantics></math>
+esik, és ez az áram a lehúzó tranzisztorba folyik. Az nem lehet nagyobb
+a garantált
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">I_{OL}</annotation></semantics></math>-nál:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>min</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi><mo>,</mo><mi>max</mi></mrow></msub></mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+R_{\min} = \frac{U_{DD} - U_{OL,\max}}{I_{OL}}
+</annotation></semantics></math></p>
+<p><strong>Felső korlát – a felfutási idő.</strong> Elengedéskor a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>b</mi></msub><annotation encoding="application/x-tex">C_b</annotation></semantics></math>
+<strong>buszkapacitás</strong> (a lábak, vezetékek, csatlakozók összes
+kapacitása a föld felé) az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>P</mi></msub><annotation encoding="application/x-tex">R_P</annotation></semantics></math>-n
+át töltődik (<a href="el029.html">RC és RL töltés–kisütés, időállandó</a>).
+Az I²C a felfutást a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mspace width="0.167em"></mspace><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">0{,}3\,U_{DD}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.167em"></mspace><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">0{,}7\,U_{DD}</annotation></semantics></math>
+szintek között méri (ellenőrizendő: UM10204). Induljunk 0 V-ról;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>τ</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">u(t) = U_{DD}\left(1 - e^{-t/\tau}\right)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><msub><mi>R</mi><mi>P</mi></msub><msub><mi>C</mi><mi>b</mi></msub></mrow><annotation encoding="application/x-tex">\tau = R_P C_b</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>t</mi><mn>30</mn></msub><mi>/</mi><mi>τ</mi></mrow></msup><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mtext mathvariant="normal">ebből </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>t</mi><mn>30</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>−</mi><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>t</mi><mn>70</mn></msub><mi>/</mi><mi>τ</mi></mrow></msup><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mtext mathvariant="normal">ebből </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>t</mi><mn>70</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>−</mi><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>t</mi><mi>r</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>t</mi><mn>70</mn></msub><mo>−</mo><msub><mi>t</mi><mn>30</mn></msub><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mtext mathvariant="normal">tehát </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>t</mi><mi>r</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mfrac><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow></mfrac><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8473</mn><mspace width="0.167em"></mspace><msub><mi>R</mi><mi>P</mi></msub><msub><mi>C</mi><mi>b</mi></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+0{,}3 &amp;= 1 - e^{-t_{30}/\tau}, &amp;\text{ebből } t_{30} &amp;= -\tau\ln 0{,}7 \\
+0{,}7 &amp;= 1 - e^{-t_{70}/\tau}, &amp;\text{ebből } t_{70} &amp;= -\tau\ln 0{,}3 \\
+t_r &amp;= t_{70} - t_{30}, &amp;\text{tehát } t_r &amp;= \tau\ln\frac{0{,}7}{0{,}3} \approx 0{,}8473\,R_P C_b
+\end{aligned}
+</annotation></semantics></math></p>
+<p>Az eredmény nem függ a kiindulási alacsony szinttől. A dimenzió: Ω·F
+= s. Ebből:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>max</mi></msub><mo>=</mo><mfrac><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mi>max</mi></mrow></msub><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8473</mn><mspace width="0.167em"></mspace><msub><mi>C</mi><mi>b</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+R_{\max} = \frac{t_{r,\max}}{0{,}8473\,C_b}
+</annotation></semantics></math></p>
+<p>Ez az <a href="el036.html">Elsőrendű szűrők, sávszélesség és
+felfutási idő</a> 10–90%-os definíciójának rokona
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">t_r \approx 2{,}2\,\tau</annotation></semantics></math>),
+csak más szintekkel – a két számot nem szabad keverni.</p>
+<p>A szokásos I²C-határok (ellenőrizendő: UM10204, a hatályos kiadás a
+mérvadó):</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>Mód</th>
+<th>Órajel legfeljebb</th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mi>max</mi></mrow></msub><annotation encoding="application/x-tex">t_{r,\max}</annotation></semantics></math></th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>b</mi></msub><annotation encoding="application/x-tex">C_b</annotation></semantics></math>
+legfeljebb</th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">I_{OL}</annotation></semantics></math>
+(0,4 V-on)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>normál</td>
+<td>100 kHz</td>
+<td>1000 ns</td>
+<td>400 pF</td>
+<td>3 mA</td>
+</tr>
+<tr>
+<td>gyors</td>
+<td>400 kHz</td>
+<td>300 ns</td>
+<td>400 pF</td>
+<td>3 mA</td>
+</tr>
+<tr>
+<td>gyors plusz (Fm+)</td>
+<td>1 MHz</td>
+<td>120 ns</td>
+<td>550 pF</td>
+<td>20 mA</td>
+</tr>
+</tbody>
+</table>
+<p>Ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>min</mi></msub><mo>&gt;</mo><msub><mi>R</mi><mi>max</mi></msub></mrow><annotation encoding="application/x-tex">R_{\min} \gt R_{\max}</annotation></semantics></math>,
+nincs jó ellenállás: kisebb buszkapacitás, lassabb mód vagy erősebb
+buszmeghajtó (buszbuffer) kell.</p>
+<p><strong>Továbbvitt eredmény.</strong> Open-drain vonalon a felhúzó
+ablaka</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi><mo>,</mo><mi>max</mi></mrow></msub></mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub></mfrac><mo>≤</mo><msub><mi>R</mi><mi>P</mi></msub><mo>≤</mo><mfrac><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mi>max</mi></mrow></msub><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8473</mn><mspace width="0.167em"></mspace><msub><mi>C</mi><mi>b</mi></msub></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\frac{U_{DD} - U_{OL,\max}}{I_{OL}} \le R_P \le \frac{t_{r,\max}}{0{,}8473\,C_b},
+</annotation></semantics></math></p>
+<p>ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>P</mi></msub><annotation encoding="application/x-tex">R_P</annotation></semantics></math>
+az <strong>összes</strong> párhuzamos felhúzó eredője. Ezt a <a
+href="el054.html">Szintillesztés, bemenetvédelem és pergésmentesítés</a>
+és a <a href="el083.html">2. záróprojekt: érzékelő-illesztő és
+mérőlánc</a> használja.</p>
+<h4 data-number="17.1.3.5"
+id="lebegő-bemenet-lassú-él-schmitt-bemenet"><span
+class="header-section-number">17.1.3.5</span> Lebegő bemenet, lassú él,
+Schmitt-bemenet</h4>
+<p>Egy CMOS bemenet gate-jéhez gyakorlatilag nem folyik egyenáram, csak
+µA alatti <strong>szivárgás</strong>, és a bemenetnek néhány pF
+kapacitása van. Ha semmi nem köti meghatározott potenciálra
+(<strong>lebegő bemenet</strong>, floating input), a feszültségét a
+szivárgás és a környezetből átcsatolt zaj dönti el. Egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>1</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">A</mi></mrow></mrow><annotation encoding="application/x-tex">I = 1\ \mathrm{\mu A}</annotation></semantics></math>
+szivárgás egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>10</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C = 10\ \mathrm{pF}</annotation></semantics></math>
+kapacitást
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>=</mo><mi>C</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>U</mi><mi>/</mi><mi>I</mi><mo>=</mo><mn>10</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">\Delta t = C\,\Delta U/I = 10\ \mathrm{\mu s}</annotation></semantics></math>
+alatt visz el 1 V-ot (mintaadat): a szint bárhová elmászhat. A
+következmény: véletlen olvasások, hamis megszakítások, és – ha a
+feszültség a tartomány közepén áll meg – mindkét tranzisztor egyszerre
+vezet, <strong>keresztáram</strong> (shoot-through) folyik a tápról a
+földre. Ezért a nem használt bemeneteket felhúzóval, lehúzóval vagy a
+mikrovezérlő beállításával határozott szintre kell kötni.</p>
+<p>Ugyanez a gond időben elnyújtva a <strong>lassú él</strong>: amíg a
+bemenet lassan halad át a tiltott sávon, a keresztáram tovább folyik, és
+a jelre ülő zaj miatt a kimenet többször is billenhet. A
+<strong>Schmitt-bemenet</strong> két küszöböt használ: felfelé csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub><annotation encoding="application/x-tex">U_{T+}</annotation></semantics></math>-nál,
+lefelé csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>T</mi><mo>−</mo></mrow></msub><mo>&lt;</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub></mrow><annotation encoding="application/x-tex">U_{T-} \lt U_{T+}</annotation></semantics></math>-nál
+billen; a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>−</mo></mrow></msub></mrow><annotation encoding="application/x-tex">U_{T+} - U_{T-}</annotation></semantics></math>
+<strong>hiszterézisnél</strong> kisebb zaj nem okoz többszörös billenést
+(<a href="el052.html">Komparátor, hiszterézis és aktív szűrők</a>). Az
+I²C-eszközök bemenetei tipikusan ilyenek (adatlapfüggő). Az adatlap sok
+kapunál <strong>legnagyobb megengedett bemeneti él-időt</strong> ad meg;
+ezt a lassú RC-jelek könnyen túllépik.</p>
+<p>A mikrovezérlők <strong>belső felhúzói</strong> nagy ellenállásúak
+(mintaadatunk 40 kΩ, gyakran tág tűréssel). Gombhoz, nem használt lábhoz
+jók, buszhoz általában nem: 150 pF-dal a felfutási idő
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8473</mn><mo>⋅</mo><mn>40</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>⋅</mo><mn>150</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>≈</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_r \approx 0{,}8473 \cdot 40\ \mathrm{k\Omega} \cdot 150\ \mathrm{pF} \approx 5{,}1\ \mathrm{\mu s}</annotation></semantics></math>.</p>
+<h4 data-number="17.1.3.6" id="a-kimenet-meredeksége"><span
+class="header-section-number">17.1.3.6</span> A kimenet meredeksége</h4>
+<p>Push-pull kimenetnél a felfutást
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>o</mi><mi>H</mi></mrow></msub><annotation encoding="application/x-tex">R_{oH}</annotation></semantics></math>
+és a terhelőkapacitás szabja meg.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>50</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">50\ \Omega</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">20\ \mathrm{pF}</annotation></semantics></math>
+esetén a 10–90%-os felfutási idő
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>⋅</mo><mn>50</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi><mo>⋅</mo><mn>20</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_r \approx 2{,}2 \cdot 50\ \Omega \cdot 20\ \mathrm{pF} = 2{,}2\ \mathrm{ns}</annotation></semantics></math>,
+akkor is, ha a jel másodpercenként csak egyszer vált. Az ilyen élben
+levő frekvenciák nagyságrendje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>160</mn></mrow><annotation encoding="application/x-tex">0{,}35/t_r \approx 160</annotation></semantics></math>
+MHz. <strong>A felfutási idő dönt, nem az órajel</strong>: a gyors él
+lassú órajelen is gyors, és áthallást, kibocsátást, reflexiót okozhat.
+Sok mikrovezérlőn a kimenet meredeksége (slew rate) vagy hajtáserőssége
+beállítható, és soros ellenállással is lassítható.</p>
+<p><strong>Továbbvitt eredmény.</strong> A digitális kimenet meredeksége
+jelintegritási tényező: a kimeneti ellenállás és a terhelőkapacitás adja
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><msub><mi>R</mi><mi>o</mi></msub><msub><mi>C</mi><mi>L</mi></msub></mrow><annotation encoding="application/x-tex">t_r \approx 2{,}2\,R_o C_L</annotation></semantics></math>),
+és a <a href="el075.html">Felfutási idő, sávszélesség és távvezetékek</a>
+erre épít.</p>
+<h3 data-number="17.1.4"
+id="kézi-számpélda-felhúzó-a-szenzormodul-i²c-buszán"><span
+class="header-section-number">17.1.4</span> Kézi számpélda: felhúzó a
+szenzormodul I²C-buszán</h3>
+<p><strong>Adatok.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">U_{DD} = 3{,}3</annotation></semantics></math>
+V, gyors mód (400 kHz). A buszkapacitás a mikrovezérlő lába, az érzékelő
+lába, a csatlakozó és a vezetékezés együtt:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>b</mi></msub><mo>=</mo><mn>150</mn></mrow><annotation encoding="application/x-tex">C_b = 150</annotation></semantics></math>
+pF (feltételezett érték).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">I_{OL} = 3</annotation></semantics></math>
+mA,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi><mo>,</mo><mi>max</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">U_{OL,\max} = 0{,}4</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mi>max</mi></mrow></msub><mo>=</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">t_{r,\max} = 300</annotation></semantics></math>
+ns.</p>
+<ol type="1">
+<li>Alsó korlát:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>min</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>3</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><mn>967</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{\min} = (3{,}3 - 0{,}4)/3\ \mathrm{mA} = 967\ \Omega</annotation></semantics></math>.</li>
+<li>Felső korlát:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>max</mi></msub><mo>=</mo><mn>300</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8473</mn><mo>⋅</mo><mn>150</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>36</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R_{\max} = 300\ \mathrm{ns}/(0{,}8473 \cdot 150\ \mathrm{pF}) = 2{,}36\ \mathrm{k\Omega}</annotation></semantics></math>.</li>
+<li>Választás a kettő közé, E24: <strong>1,8 kΩ, 1%</strong> (a
+tartomány mértani közepe
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\approx 1{,}5</annotation></semantics></math>
+kΩ; az 1,8 kΩ kisebb árammal jár, és marad tartalék a felfutásra).</li>
+<li>Ellenőrzés:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8473</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>⋅</mo><mn>150</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>229</mn></mrow><annotation encoding="application/x-tex">t_r = 0{,}8473 \cdot 1{,}8\ \mathrm{k\Omega} \cdot 150\ \mathrm{pF} = 229</annotation></semantics></math>
+ns; ez a határ alatt van, és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>b</mi></msub><annotation encoding="application/x-tex">C_b</annotation></semantics></math>
+akár
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>300</mn><mi>/</mi><mn>229</mn><mo>⋅</mo><mn>150</mn><mo>≈</mo><mn>197</mn></mrow><annotation encoding="application/x-tex">300/229 \cdot 150 \approx 197</annotation></semantics></math>
+pF-ig nőhet.</li>
+<li>Lehúzóáram:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>61</mn></mrow><annotation encoding="application/x-tex">I = (3{,}3 - 0{,}4)/1{,}8\ \mathrm{k\Omega} = 1{,}61</annotation></semantics></math>
+mA; legrosszabb esetben (táp +5%,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+−1%):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>465</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>782</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>72</mn></mrow><annotation encoding="application/x-tex">(3{,}465 - 0{,}4)/1{,}782\ \mathrm{k\Omega} = 1{,}72</annotation></semantics></math>
+mA
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>&lt;</mo><annotation encoding="application/x-tex">\lt</annotation></semantics></math>
+3 mA.</li>
+</ol>
+<p><strong>Józanész-ellenőrzés.</strong> 1,8 kΩ és 150 pF időállandója
+270 ns; a 400 kHz-es órajel félperiódusa 1,25 µs, ez bőven több a
+felfutásnál – hihető.</p>
+<p><strong>Két csapda ugyanezen a buszon.</strong> Ha a bővítőkártyán is
+van 1,8 kΩ felhúzó, az eredő
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>900</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi><mo>&lt;</mo><mn>967</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">900\ \Omega \lt 967\ \Omega</annotation></semantics></math>:
+a lehúzóáram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">V</mi><mi>/</mi><mn>900</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">2{,}9\ \mathrm{V}/900\ \Omega = 3{,}2</annotation></semantics></math>
+mA, a határ fölött. Ha pedig a külső felhúzót elhagyjuk, és a 40 kΩ-os
+belsőre hagyatkozunk,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">t_r \approx 5{,}1</annotation></semantics></math>
+µs: még a normál mód 1 µs-os határát sem teljesíti.</p>
+<h3 data-number="17.1.5" id="kód-zajtartalék-és-felhúzóméretező"><span
+class="header-section-number">17.1.5</span> Kód: zajtartalék és
+felhúzóméretező</h3>
+<p>Az <code>elkit.extra_elch16</code> modul a fenti mintaszinteket és a
+két korlátot tartalmazza.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch16 <span class="im">as</span> x, eseries, units</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>mcu <span class="op">=</span> x.LEVELS[<span class="st">&quot;mcu33&quot;</span>]</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> kulcs <span class="kw">in</span> (<span class="st">&quot;mcu33&quot;</span>, <span class="st">&quot;ttl5&quot;</span>, <span class="st">&quot;cmos5&quot;</span>, <span class="st">&quot;cmos18&quot;</span>):</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    vevo <span class="op">=</span> x.LEVELS[kulcs]</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    nmh, nml <span class="op">=</span> x.noise_margins(mcu, vevo)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    ok <span class="op">=</span> <span class="st">&quot;megfelel&quot;</span> <span class="cf">if</span> <span class="bu">min</span>(nmh, nml) <span class="op">&gt;</span> <span class="dv">0</span> <span class="cf">else</span> <span class="st">&quot;NEM garantált&quot;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> mcu.u_dd <span class="op">&gt;</span> vevo.u_dd <span class="op">+</span> <span class="fl">0.3</span>:          <span class="co"># a bemenet tápjánál nagyobb szint</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        ok <span class="op">=</span> <span class="st">&quot;TÚLFESZÜLTSÉG a bemeneten&quot;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;MCU -&gt; </span><span class="sc">{</span>vevo<span class="sc">.</span>name<span class="sc">:24s}</span><span class="ss"> NM_H=</span><span class="sc">{</span>nmh<span class="sc">:5.2f}</span><span class="ss">  NM_L=</span><span class="sc">{</span>nml<span class="sc">:5.2f}</span><span class="ss">  </span><span class="sc">{</span>ok<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>r_min, r_max <span class="op">=</span> x.pullup_limits(<span class="fl">3.3</span>, <span class="fl">0.4</span>, <span class="fl">3e-3</span>, <span class="fl">300e-9</span>, x.C_BUSZ)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> eseries.nearest((r_min <span class="op">*</span> r_max) <span class="op">**</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="fl">1.15</span>, <span class="st">&quot;E24&quot;</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r_p <span class="kw">in</span> (<span class="fl">900.0</span>, r, x.R_PU_BELSO):</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    tr <span class="op">=</span> x.rise_time_30_70(r_p, x.C_BUSZ)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    i <span class="op">=</span> (<span class="fl">3.3</span> <span class="op">-</span> <span class="fl">0.4</span>) <span class="op">/</span> r_p</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    jo <span class="op">=</span> r_min <span class="op">&lt;=</span> r_p <span class="op">&lt;=</span> r_max</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;R_P = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(r_p, <span class="st">&#39;Ω&#39;</span>)<span class="sc">:8s}</span><span class="ss"> t_r = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(tr, <span class="st">&#39;s&#39;</span>)<span class="sc">:8s}</span><span class="ss"> &quot;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;I = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(i, <span class="st">&#39;A&#39;</span>)<span class="sc">:8s}</span><span class="ss"> </span><span class="sc">{</span><span class="st">&#39;jó&#39;</span> <span class="cf">if</span> jo <span class="cf">else</span> <span class="st">&#39;HIBÁS&#39;</span><span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;ablak:&quot;</span>, units.fmt(r_min, <span class="st">&quot;Ω&quot;</span>), <span class="st">&quot;...&quot;</span>, units.fmt(r_max, <span class="st">&quot;Ω&quot;</span>))</span></code></pre></div>
+<pre class="text"><code>MCU -&gt; 3,3 V-os MCU             NM_H= 0.59  NM_L= 0.59  megfelel
+MCU -&gt; 5 V, TTL-szintű bemenet  NM_H= 0.90  NM_L= 0.40  megfelel
+MCU -&gt; 5 V-os CMOS              NM_H=-0.60  NM_L= 1.10  NEM garantált
+MCU -&gt; 1,8 V-os CMOS            NM_H= 1.73  NM_L= 0.23  TÚLFESZÜLTSÉG a bemeneten
+R_P = 900 Ω    t_r = 114 ns   I = 3.22 mA  HIBÁS
+R_P = 1.8 kΩ   t_r = 229 ns   I = 1.61 mA  jó
+R_P = 40 kΩ    t_r = 5.08 µs  I = 72.5 µA  HIBÁS
+ablak: 967 Ω ... 2.36 kΩ</code></pre>
+<p>A negatív zajtartalék és a két hibás ellenállás megfelel a kézi
+számításnak. Az utolsó pár szintjei „kijönnek”, de a 3,3 V-os kimenet az
+1,8 V-os bemenet tápja fölé megy (itt egyszerűsített, 0,3 V-os
+ráhagyással; a tényleges határ adatlapfüggő). A <code>1.15</code> szorzó
+csak a mértani közép fölé tolja a választást (kisebb áram); a döntő a
+két korlát ellenőrzése.</p>
+<h3 data-number="17.1.6" id="próbáld-ki"><span
+class="header-section-number">17.1.6</span> Próbáld ki</h3>
+<figure id="fig-el053-i2c-felhuzo">
+<div class="fig-interactive"><iframe src="figures/html/el053-i2c-felhuzo.html" title="Bal oldalon a buszfeszültség időben 1, 1,8 és 10 kilóohmos felhúzóval 150 pikofaradnál; a 10 kilóohmos nem éri el a 70 százalékot. Jobb oldalon az R maximum görbék a buszkapacitás függvényében és az R minimum határ" loading="lazy" style="width:100%;border:0;height:480px"></iframe><noscript><img src="figures/img/el053-i2c-felhuzo.png" style="width:95.0%"
+alt="Bal oldalon a buszfeszültség időben 1, 1,8 és 10 kilóohmos felhúzóval 150 pikofaradnál; a 10 kilóohmos nem éri el a 70 százalékot. Jobb oldalon az R maximum görbék a buszkapacitás függvényében és az R minimum határ" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el053-i2c-felhuzo.png" style="width:95.0%"
+alt="Bal oldalon a buszfeszültség időben 1, 1,8 és 10 kilóohmos felhúzóval 150 pikofaradnál; a 10 kilóohmos nem éri el a 70 százalékot. Jobb oldalon az R maximum görbék a buszkapacitás függvényében és az R minimum határ" /></details></div>
+<figcaption>Open-drain busz felfutása három felhúzóértékkel, és a
+megengedett ellenállás–kapacitás tartomány</figcaption>
+</figure>
+<p>Az ábrán az 1 kΩ a leggyorsabb, de a korlát közvetlen közelében van;
+a 10 kΩ-os felhúzóval a vonal a félperiódus végéig sem éri el a 70%-ot,
+a vevő nem lát magas szintet.</p>
+<ol type="1">
+<li><strong>Jósolj, aztán állíts.</strong> Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>P</mi></msub><annotation encoding="application/x-tex">R_P</annotation></semantics></math>-nél
+lépi túl a felfutás a 300 ns-ot 150 pF mellett? Növeld a csúszkát, amíg
+a „LASSÚ” felirat megjelenik, és vesd össze a 2,36 kΩ-os
+számítással.</li>
+<li>Csökkentsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>P</mi></msub><annotation encoding="application/x-tex">R_P</annotation></semantics></math>-t
+820 Ω-ra. Mi a hiba oka, és miért nő
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">U_{OL}</annotation></semantics></math>
+(a lehúzott szint)? (A lehúzó tranzisztor ellenállása és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>P</mi></msub><annotation encoding="application/x-tex">R_P</annotation></semantics></math>
+osztót alkot.)</li>
+<li>Állítsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>b</mi></msub><annotation encoding="application/x-tex">C_b</annotation></semantics></math>-t
+390 pF-ra gyors módban. Van-e még jó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>P</mi></msub><annotation encoding="application/x-tex">R_P</annotation></semantics></math>?
+Olvasd le az ablakot, és próbáld a gyors plusz módot: miért tágul az
+ablak alsó vége?</li>
+<li>Lépkedj végig a lejátszón: kövesd a töltéspontokat. Lehúzáskor merre
+folyik a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>b</mi></msub><annotation encoding="application/x-tex">C_b</annotation></semantics></math>
+töltése, és felfutáskor honnan kap áramot a kapacitás?</li>
+</ol>
+<h3 data-number="17.1.7" id="tipikus-hibák"><span
+class="header-section-number">17.1.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Tünet:</strong> a bemenet „magától” váltogat, hamis
+megszakítás. → <strong>Ok:</strong> lebegő bemenet. →
+<strong>Javítás:</strong> felhúzó vagy lehúzó (pl. 10 kΩ), vagy
+bekapcsolt belső ellenállás.</li>
+<li><strong>Tünet:</strong> az open-drain kimenet sosem magas. →
+<strong>Ok:</strong> hiányzik a felhúzó (a kimenet csak lehúzni tud). →
+<strong>Javítás:</strong> felhúzó a vevő logikai tápfeszültségére.</li>
+<li><strong>Tünet:</strong> az I²C lassabb módban működik, gyorsban nem.
+→ <strong>Ok:</strong> túl nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>P</mi></msub><annotation encoding="application/x-tex">R_P</annotation></semantics></math>
+vagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>b</mi></msub><annotation encoding="application/x-tex">C_b</annotation></semantics></math>,
+a felfutás lassú. → <strong>Javítás:</strong> kisebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>P</mi></msub><annotation encoding="application/x-tex">R_P</annotation></semantics></math>
+az ablakon belül, rövidebb vezeték.</li>
+<li><strong>Tünet:</strong> két modul összekötése után a lehúzott szint
+0,6 V, néha olvasási hiba. → <strong>Ok:</strong> több párhuzamos
+felhúzó,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>P</mi></msub><annotation encoding="application/x-tex">R_P</annotation></semantics></math>
+eredője túl kicsi. → <strong>Javítás:</strong> buszonként egy
+felhúzópár; a többi kiiktatható legyen (a rajzon jelölt, beültetés
+nélkül hagyható alkatrész).</li>
+<li><strong>Tünet:</strong> 3,3 V-os kimenet és 5 V-os CMOS bemenet
+„néha” jó. → <strong>Ok:</strong> negatív
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><msub><mi>M</mi><mi>H</mi></msub></mrow><annotation encoding="application/x-tex">NM_H</annotation></semantics></math>;
+a tipikus küszöb nem garancia. → <strong>Javítás:</strong> TTL-szintű
+bemenetű IC vagy szintillesztő.</li>
+<li><strong>Tünet:</strong> lassú RC-jel után a számláló egyszerre
+többet lép. → <strong>Ok:</strong> lassú él közönséges bemeneten. →
+<strong>Javítás:</strong> Schmitt-bemenetű kapu.</li>
+</ul>
+<h3 data-number="17.1.8" id="önellenőrzés"><span
+class="header-section-number">17.1.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Miért nem elég tudni, hogy a kimenet „3,3 V-ot ad”?</li>
+<li>Mit jelent, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><msub><mi>M</mi><mi>H</mi></msub></mrow><annotation encoding="application/x-tex">NM_H</annotation></semantics></math>
+negatív?</li>
+<li>Miért nem szabad két push-pull kimenetet összekötni, de két
+open-draint igen?</li>
+<li>A felhúzó ellenállás csökkentése mit javít és mit ront?</li>
+<li>Miért fogyaszthat többet egy IC, ha egy bemenete lebeg?</li>
+</ol>
+<h3 data-number="17.1.9" id="feladatok"><span
+class="header-section-number">17.1.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Egy 1,8 V-os kimenet (a táblázat mintaadatai)
+hajt egy 3,3 V-os mikrovezérlő bemenetét. Számold ki mindkét
+zajtartalékot! Működik-e? És fordított irányban mi a gond?</li>
+<li><strong>(A)</strong> Egy buszon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>P</mi></msub><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">R_P = 4{,}7</annotation></semantics></math>
+kΩ és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>b</mi></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">C_b = 100</annotation></semantics></math>
+pF. Mekkora a 30–70%-os felfutási idő? Melyik I²C-módban megfelelő?</li>
+<li><strong>(B)</strong> Méretezz felhúzót 5 V-os, normál módú I²C-hez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>b</mi></msub><mo>=</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">C_b = 300</annotation></semantics></math>
+pF-dal! Add meg az ablakot, válassz E24-értéket, és ellenőrizd az
+áramot.</li>
+<li><strong>(B)</strong> A szenzormodul egy GPIO-ja
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>o</mi><mi>H</mi></mrow></msub><mo>≤</mo><mn>50</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{oH} \le 50\ \Omega</annotation></semantics></math>,
+ajánlott legnagyobb áram 8 mA) egy 220 Ω-os, földre kötött ellenállást
+hajt. Mekkora a feszültség a legrosszabb esetben, és mi a baj?</li>
+<li><strong>(C, programozós)</strong> Írj kódot, amely kiírja az összes
+E24-ellenállást, amely 3,3 V ±5% táp, 5%-os ellenállástűrés, gyors mód
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>b</mi></msub><mo>=</mo><mn>150</mn></mrow><annotation encoding="application/x-tex">C_b = 150</annotation></semantics></math>
+pF mellett mindkét korlátot teljesíti.</li>
+<li><strong>(C)</strong> Egy nyomógomb vonalán nincs sem felhúzó, sem
+lehúzó. A bemenet kapacitása 10 pF, a szivárgás legfeljebb 1 µA
+(mintaadat). Becsüld meg, mennyi idő alatt változhat 1 V-ot, és javasolj
+két javítást, megindokolva az ellenállás nagyságrendjét.</li>
+</ol>
+<h3 data-number="17.1.10" id="rövid-összefoglaló"><span
+class="header-section-number">17.1.10</span> Rövid összefoglaló</h3>
+<p>A digitális jel analóg feszültség garantált szintekkel:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><annotation encoding="application/x-tex">U_{OH}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">U_{OL}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>I</mi><mi>H</mi></mrow></msub><annotation encoding="application/x-tex">U_{IH}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>I</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">U_{IL}</annotation></semantics></math>.
+Két eszköz akkor kompatibilis, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><msub><mi>M</mi><mi>H</mi></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>I</mi><mi>H</mi><mo>,</mo><mi>min</mi></mrow></msub></mrow><annotation encoding="application/x-tex">NM_H = U_{OH,\min} - U_{IH,\min}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><msub><mi>M</mi><mi>L</mi></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>I</mi><mi>L</mi><mo>,</mo><mi>max</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi><mo>,</mo><mi>max</mi></mrow></msub></mrow><annotation encoding="application/x-tex">NM_L = U_{IL,\max} - U_{OL,\max}</annotation></semantics></math>
+pozitív, és a szintek a megengedett tartományban maradnak. A CMOS
+kimenet két kapcsoló néhány tíz ohm ellenállással; open-drainnál csak az
+alsó van meg, a magas szintet felhúzó adja:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mi>I</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><mo>≤</mo><msub><mi>R</mi><mi>P</mi></msub><mo>≤</mo><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mi>max</mi></mrow></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8473</mn><mspace width="0.167em"></mspace><msub><mi>C</mi><mi>b</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(U_{DD} - U_{OL})/I_{OL} \le R_P \le t_{r,\max}/(0{,}8473\,C_b)</annotation></semantics></math>.
+Lebegő bemenet nem maradhat; lassú élhez Schmitt-bemenet kell. A kimenet
+meredekségét
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>o</mi></msub><annotation encoding="application/x-tex">R_o</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>L</mi></msub><annotation encoding="application/x-tex">C_L</annotation></semantics></math>
+adja, és ez, nem az órajel dönt a jelintegritásban.</p>
+<h3 data-number="17.1.11" id="megoldások"><span
+class="header-section-number">17.1.11</span> Megoldások</h3>
+<h4 data-number="17.1.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">17.1.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>Mert a vevő küszöbei és a terhelés alatti garantált szintek
+számítanak: 3,3 V terhelés nélkül, de 8 mA-nél csak 2,9 V garantált, és
+egy 5 V-os CMOS bemenet 3,5 V-ot kér.</li>
+<li>A kimenet garantált magas szintje a vevő magas küszöbe alatt van: a
+magas állapot nem garantáltan felismerhető.</li>
+<li>Push-pullnál ellentétes állapotban a tápról a földre kis ellenállású
+út nyílik. Open-drainnél senki nem hajt magasat aktívan, a lehúzót csak
+a felhúzó árama terheli.</li>
+<li>Javítja a felfutási időt (kisebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>),
+de növeli a lehúzóáramot, az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">U_{OL}</annotation></semantics></math>
+szintet és a fogyasztást lehúzott állapotban.</li>
+<li>A köztes bemeneti feszültségen a p- és n-csatornás tranzisztor
+egyszerre vezet, keresztáram folyik.</li>
+</ol>
+<h4 data-number="17.1.11.2" id="feladatmegoldások"><span
+class="header-section-number">17.1.11.2</span> Feladatmegoldások</h4>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><msub><mi>M</mi><mi>H</mi></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mo>−</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>31</mn><mo>=</mo><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>96</mn></mrow><annotation encoding="application/x-tex">NM_H = 1{,}35 - 2{,}31 = -0{,}96</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><msub><mi>M</mi><mi>L</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>99</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>45</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>54</mn></mrow><annotation encoding="application/x-tex">NM_L = 0{,}99 - 0{,}45 = 0{,}54</annotation></semantics></math>
+V. A magas szint nem garantált, szintillesztő kell. Fordítva (3,3 V →
+1,8 V-os bemenet): a szintek elég nagyok, de a 3,3 V meghaladhatja a
+bemenet megengedett feszültségét (adatlapfüggő), tehát
+feszültségcsökkentés vagy 3,3 V-tűrő bemenet szükséges.</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8473</mn><mo>⋅</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>⋅</mo><mn>100</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>398</mn></mrow><annotation encoding="application/x-tex">t_r = 0{,}8473 \cdot 4{,}7\ \mathrm{k\Omega} \cdot 100\ \mathrm{pF} = 398</annotation></semantics></math>
+ns. Normál módban
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>1000</mn></mrow><annotation encoding="application/x-tex">\le 1000</annotation></semantics></math>
+ns) jó, gyors módban
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">\le 300</annotation></semantics></math>
+ns) nem.</p>
+<p><strong>3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>min</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>3</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>53</mn></mrow><annotation encoding="application/x-tex">R_{\min} = (5 - 0{,}4)/3\ \mathrm{mA} = 1{,}53</annotation></semantics></math>
+kΩ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>max</mi></msub><mo>=</mo><mn>1000</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8473</mn><mo>⋅</mo><mn>300</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>93</mn></mrow><annotation encoding="application/x-tex">R_{\max} = 1000\ \mathrm{ns}/(0{,}8473 \cdot 300\ \mathrm{pF}) = 3{,}93</annotation></semantics></math>
+kΩ. Választás: 2,7 kΩ (E24).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8473</mn><mo>⋅</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>⋅</mo><mn>300</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>686</mn></mrow><annotation encoding="application/x-tex">t_r = 0{,}8473 \cdot 2{,}7\ \mathrm{k\Omega} \cdot 300\ \mathrm{pF} = 686</annotation></semantics></math>
+ns;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mi>/</mi><mn>2700</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>70</mn></mrow><annotation encoding="application/x-tex">I = 4{,}6/2700 = 1{,}70</annotation></semantics></math>
+mA. 5%-os tűrésnél is belül marad: 2,57…2,84 kΩ.</p>
+<p><strong>4.</strong> A modell: osztó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>o</mi><mi>H</mi></mrow></msub><mo>=</mo><mn>50</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{oH} = 50\ \Omega</annotation></semantics></math>
+és 220 Ω között:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>⋅</mo><mn>220</mn><mi>/</mi><mn>270</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>69</mn></mrow><annotation encoding="application/x-tex">U = 3{,}3 \cdot 220/270 = 2{,}69</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>270</mn><mo>=</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">I = 3{,}3/270 = 12{,}2</annotation></semantics></math>
+mA. Az áram a 8 mA-es ajánlott érték fölött van, és a 2,9 V-os garantált
+szint sem teljesül: nagyobb ellenállás vagy meghajtó kell. (A modell itt
+már csak becslés, mert a megadott tartományon kívül vagyunk.)</p>
+<p><strong>5.</strong></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>r_lo <span class="op">=</span> (<span class="fl">3.3</span> <span class="op">*</span> <span class="fl">1.05</span> <span class="op">-</span> <span class="fl">0.4</span>) <span class="op">/</span> <span class="fl">3e-3</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>r_hi <span class="op">=</span> <span class="fl">300e-9</span> <span class="op">/</span> (x.RISE_30_70 <span class="op">*</span> x.C_BUSZ)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>e24 <span class="op">=</span> [m <span class="op">*</span> <span class="dv">10</span> <span class="op">**</span> d <span class="cf">for</span> d <span class="kw">in</span> (<span class="dv">2</span>, <span class="dv">3</span>) <span class="cf">for</span> m <span class="kw">in</span> eseries.series_values(<span class="st">&quot;E24&quot;</span>)]</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>jok <span class="op">=</span> [r <span class="cf">for</span> r <span class="kw">in</span> e24 <span class="cf">if</span> r <span class="op">*</span> <span class="fl">0.95</span> <span class="op">&gt;=</span> r_lo <span class="kw">and</span> r <span class="op">*</span> <span class="fl">1.05</span> <span class="op">&lt;=</span> r_hi]</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(units.fmt(r_lo, <span class="st">&quot;Ω&quot;</span>), units.fmt(r_hi, <span class="st">&quot;Ω&quot;</span>))</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;, &quot;</span>.join(units.fmt(r, <span class="st">&quot;Ω&quot;</span>) <span class="cf">for</span> r <span class="kw">in</span> jok))</span></code></pre></div>
+<pre class="text"><code>1.02 kΩ 2.36 kΩ
+1.1 kΩ, 1.2 kΩ, 1.3 kΩ, 1.5 kΩ, 1.6 kΩ, 1.8 kΩ, 2 kΩ, 2.2 kΩ</code></pre>
+<p>A tűrések az alsó korlátot felfelé (nagyobb táp), a választható
+tartományt mindkét oldalról szűkítik.</p>
+<p><strong>6.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>=</mo><mi>C</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>U</mi><mi>/</mi><mi>I</mi><mo>=</mo><mn>10</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>⋅</mo><mn>1</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">V</mi><mi>/</mi><mn>1</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">\Delta t = C\,\Delta U/I = 10\ \mathrm{pF} \cdot 1\ \mathrm{V}/1\ \mathrm{\mu A} = 10</annotation></semantics></math>
+µs, tehát a vonal néhány tíz mikroszekundum alatt bármilyen szintet
+felvehet. Javítás: (a) külső felhúzó, pl. 10 kΩ – az 1 µA rajta csak 10
+mV-ot ejt, lenyomott gombnál 0,33 mA folyik; (b) a mikrovezérlő belső
+felhúzója (≈ 40 kΩ: 40 mV esés, kisebb áram, de zajra érzékenyebb).
+Mindkettő meghatározott szintet ad.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el052.html">← 16.4 Komparátor, hiszterézis és aktív szűrők</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el054.html">17.2 Szintillesztés, bemenetvédelem és pergésmentesítés →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

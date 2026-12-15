@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bruttó bér, nettó bér, bérköltség</title>
+<title>Haszonkulcs és árrés-szint</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,16 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="br">Bruttó bértömeg</label><input id="br" type="range" min="500000" max="5000000" step="50000" value="2400000" aria-label="Bruttó bértömeg"><output id="br_o" for="br"></output></div>
-<div class="row"><label for="dl">Dolgozói levonás (tanulási kulcs)</label><input id="dl" type="range" min="0" max="50" step="0.5" value="33.5" aria-label="Dolgozói levonás (tanulási kulcs)"><output id="dl_o" for="dl"></output></div>
-<div class="row"><label for="ck">Munkáltatói közteher (tanulási kulcs)</label><input id="ck" type="range" min="0" max="30" step="0.5" value="13" aria-label="Munkáltatói közteher (tanulási kulcs)"><output id="ck_o" for="ck"></output></div>
+<div class="row"><label for="hk">Haszonkulcs</label><input id="hk" type="range" min="0" max="400" step="5" value="150" aria-label="Haszonkulcs"><output id="hk_o" for="hk"></output></div>
+<div class="row"><label for="a">Anyagköltség / adag</label><input id="a" type="range" min="100" max="5000" step="10" value="850" aria-label="Anyagköltség / adag"><output id="a_o" for="a"></output></div>
+<div class="row"><label for="afa">ÁFA-kulcs (ellenőrizendő)</label><select id="afa" aria-label="ÁFA-kulcs (ellenőrizendő)"><option value="5" selected>5% – helyben fogyasztott étel</option><option value="27">27%</option></select></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 640 215" role="img" aria-label="A bruttó bér, a nettó bér és a teljes bérköltség viszonya."></svg>
-<p class="small">Tanulási kulcsok; az aktuális SZJA-, járulék- és szociális hozzájárulási adó kulcsát, valamint a kedvezményeket ellenőrizni kell.</p>
+<svg id="v" viewBox="0 0 620 225" role="img" aria-label="Az árrés-szint a haszonkulcs függvényében; 150% haszonkulcshoz 60% árrés-szint tartozik."></svg>
+<p class="small">r = h_k / (1 + h_k/100); P_n = A · (1 + h_k/100). Tanulási kalkulátor; az ÁFA-kulcs a hatályos ÁFA-törvény és NAV-tájékoztató szerint ellenőrizendő.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"br":"Ft", "dl":"%", "ck":"%"};
+const UN={"hk":"%", "a":"Ft"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -39,14 +39,18 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const br=v.br, lev=br*v.dl/100, net=br-lev, kt=br*v.ck/100, tot=br+kt, sc=180/Math.max(tot,1), fg=css("--fg")||"#111";
+const A=v.a, hk=v.hk, Pn=A*(1+hk/100), R=Pn-A, rr=Pn>0?100*R/Pn:0, af=Pn>0?100*A/Pn:0, Pb=Pn*(1+v.afa/100);
+const X=h=>50+h*1.35, Y=p=>200-p*1.8, fg=css("--fg")||"#111";
+el("line",{x1:50,y1:200,x2:600,y2:200,stroke:fg});el("line",{x1:50,y1:20,x2:50,y2:200,stroke:fg});
+for(let t=0;t<=400;t+=100){el("text",{x:X(t),y:216,"text-anchor":"middle","font-size":11},t+"%");}
+for(let t=0;t<=100;t+=20){el("text",{x:44,y:Y(t)+4,"text-anchor":"end","font-size":11},t+"%");}
+let d="";for(let h=0;h<=400;h+=4){d+=(h?"L":"M")+X(h)+" "+Y(h/(1+h/100));}el("path",{d:d,fill:"none",stroke:fg,"stroke-width":2.5});
+el("line",{x1:X(hk),y1:200,x2:X(hk),y2:Y(rr),stroke:fg,"stroke-dasharray":"5 3"});el("line",{x1:50,y1:Y(rr),x2:X(hk),y2:Y(rr),stroke:fg,"stroke-dasharray":"5 3"});
+el("circle",{cx:X(hk),cy:Y(rr),r:7,fill:css("--hl2")||"#c55a11"});
 const n=x=>Math.round(x).toLocaleString("hu-HU");
-function bar(x,segs,label){let y=200;segs.forEach(s=>{const h=s[0]*sc;y-=h;el("rect",{x:x,y:y,width:90,height:h,fill:s[2],stroke:fg,"stroke-width":1.2});
- el("text",{x:x+98,y:y+h/2+4,"font-size":12},s[1]+": "+n(s[0])+" Ft");});el("text",{x:x+45,y:y-6,"text-anchor":"middle","font-size":12,"font-weight":"bold"},label);}
-bar(20,[[net,"nettó bér","#ffffff"],[lev,"levonások","#c4c4c4"]],"bruttó "+n(br)+" Ft");
-bar(330,[[br,"bruttó bér","#c4c4c4"],[kt,"közteher","#8a8a8a"]],"bérköltség "+n(tot)+" Ft");
-status("Dolgozó: nettó <b>"+n(net)+" Ft</b> = bruttó − levonások ("+fmt(v.dl,1)+"%).<br>Munkáltató: bérköltség <b>"+n(tot)+" Ft</b> = bruttó + közteher ("+fmt(v.ck,1)+"%)."+
- "<br>A bérköltség a nettó bér <b>"+fmt(tot/Math.max(net,1),2)+"</b>-szerese – a bérköltség nem azonos a nettó bérrel.");
+status("Nettó ár P<sub>n</sub> = "+n(A)+" · (1 + "+hk+"/100) = <b>"+n(Pn)+" Ft</b>; árrés R = <b>"+n(R)+" Ft</b><br>"+
+ "árrés-szint r = R / P<sub>n</sub> = <b>"+fmt(rr,1)+"%</b>; anyagfelhasználási szint A / P<sub>n</sub> = <b>"+fmt(af,1)+"%</b> (a kettő összege 100%)<br>"+
+ "bruttó ár "+v.afa+"% ÁFA-val: <b>"+n(Pb)+" Ft</b> <i>(ellenőrizendő: aktuális ÁFA-kulcs)</i>");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

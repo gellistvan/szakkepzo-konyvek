@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EGR-arány és légtömegjel</title>
+<title>DPF nyomáskülönbség-értékelés</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,15 +18,21 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="rate">Kért EGR-arány</label><input id="rate" type="range" min="0" max="50" step="0.5" value="22.5" aria-label="Kért EGR-arány"><output id="rate_o" for="rate"></output></div>
-<div class="row"><label for="sc">EGR-szelep állapota</label><select id="sc" aria-label="EGR-szelep állapota"><option value="ok" selected>ép, a kért helyzetben</option><option value="zart">zárva ragadt</option><option value="nyitva">nyitva ragadt (szemléltető 40 %)</option></select></div>
+<div class="row"><label for="pre">Adatkészlet</label><select id="pre" aria-label="Adatkészlet"><option value="ex" selected>2. kidolgozott példa</option><option value="real">valós eset (28/180 hPa)</option><option value="task">2. feladat</option><option value="sajat">saját értékek</option></select></div>
+<div class="row"><label for="idle">Δp alapjáraton</label><input id="idle" type="range" min="0" max="60" step="1" value="12" aria-label="Δp alapjáraton"><output id="idle_o" for="idle"></output></div>
+<div class="row"><label for="full">Δp teljes terhelésen</label><input id="full" type="range" min="0" max="250" step="1" value="80" aria-label="Δp teljes terhelésen"><output id="full_o" for="full"></output></div>
+<div class="row"><label for="li">Határ alapjáraton</label><input id="li" type="range" min="10" max="60" step="1" value="30" aria-label="Határ alapjáraton"><output id="li_o" for="li"></output></div>
+<div class="row"><label for="lf">Határ teljes terhelésen</label><input id="lf" type="range" min="50" max="250" step="1" value="150" aria-label="Határ teljes terhelésen"><output id="lf_o" for="lf"></output></div>
+<div class="row"><label for="soot">Koromtöltet (modell)</label><input id="soot" type="range" min="0" max="100" step="1" value="40" aria-label="Koromtöltet (modell)"><output id="soot_o" for="soot"></output></div>
+<div class="row"><label for="ash">Hamu</label><input id="ash" type="range" min="0" max="100" step="1" value="20" aria-label="Hamu"><output id="ash_o" for="ash"></output></div>
+<div class="row"><label for="regen">regeneráció után</label><input id="regen" type="checkbox" aria-label="regeneráció után"></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 360" role="img" aria-label="Hűtött külső EGR a szívó- és kipufogóág között, légtömegmérővel; az EGR-arány, a friss levegő és a MAF-jel a szelepnyitás szerint."></svg>
-<p class="small">A fejezet példája: 18 g/s EGR és 62 g/s friss levegő → 22,5 %. A 80 g/s-os hengertöltet rögzítése egyszerűsítés; a valós munkapontot és a megengedett eltérést a gyártói adat adja (ellenőrizendő).</p>
+<svg id="v" viewBox="0 0 580 245" role="img" aria-label="Zárt csatornás részecskeszűrő csatornái korommal és hamuval; mért nyomáskülönbségek a határértékekhez képest, döntés a regenerációról."></svg>
+<p class="small">A döntés a fejezet szabálya: magas a koromtöltet, ha bármelyik mért Δp a gyártói határ felett van (a 30 és 150 hPa tanulási példa, ellenőrizendő). A korom- és hamurajz csak szemléltetés; a Δp-t nem modellből számoljuk.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"rate":"%"};
+const UN={"idle":"hPa", "full":"hPa", "li":"hPa", "lf":"hPa", "soot":"%", "ash":"%"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -38,32 +44,31 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const TOT=80.0, r=v.rate/100, ink=css("--fg"), hl=css("--hl"), hl2=css("--hl2");
-const act = v.sc==="ok" ? r : (v.sc==="zart" ? 0 : 0.40);
-const egr=TOT*act, air=TOT-egr, egrCmd=TOT*r, airExp=TOT-egrCmd;
-// vázlat
-const box=(x,y,w,h,t,f)=>{el("rect",{x,y,width:w,height:h,rx:6,fill:f||"none",stroke:ink,"stroke-width":1.5});el("text",{x:x+w/2,y:y+h/2+5,"text-anchor":"middle","font-size":13},t);};
-box(20,40,70,36,"MAF");box(140,40,110,150,"szívócső");box(290,40,110,150,"motor");box(440,40,100,150,"kipufogó");
-box(300,215,90,36,"EGR-szelep");
-el("line",{x1:90,y1:58,x2:140,y2:58,stroke:hl,"stroke-width":Math.max(1,air/6)});
-el("text",{x:115,y:30,"text-anchor":"middle","font-size":12},fmt(air,1)+" g/s");
-el("path",{d:"M490 190 L490 233 L390 233",fill:"none",stroke:hl2,"stroke-width":Math.max(1,egr/3),"stroke-dasharray":"8 4"});
-el("path",{d:"M300 233 L195 233 L195 190",fill:"none",stroke:hl2,"stroke-width":Math.max(1,egr/3),"stroke-dasharray":"8 4"});
-el("text",{x:245,y:268,"text-anchor":"middle","font-size":12},"EGR: "+fmt(egr,1)+" g/s");
-el("rect",{x:300,y:256,width:90*act/0.5,height:6,fill:ink});el("text",{x:395,y:263,"font-size":11},"nyitás");
-// oszlop: hengertöltet
-const X=40,Y=300,W=480,H=26;
-el("rect",{x:X,y:Y,width:W*air/TOT,height:H,fill:hl,opacity:0.6});
-el("rect",{x:X+W*air/TOT,y:Y,width:W*egr/TOT,height:H,fill:hl2,opacity:0.6});
-el("rect",{x:X,y:Y,width:W,height:H,fill:"none",stroke:ink});
-el("text",{x:X,y:Y+44,"font-size":12},"hengertöltet "+fmt(TOT,0)+" g/s = friss levegő + EGR (munkaponti egyszerűsítés)");
-const dev=(air-airExp)/airExp*100;
-let s=`EGR-arány: <b>${fmt(act*100,1)} %</b> = ${fmt(egr,1)} / (${fmt(air,1)} + ${fmt(egr,1)}). `+
- `MAF-jel: <b>${fmt(air,1)} g/s</b> (elvárt: ${fmt(airExp,1)} g/s`+(Math.abs(dev)>2?`, <span class="bad">eltérés ${dev>0?"+":""}${fmt(dev,0)} %</span>`:"")+`). `+
- `NOx: ${act>0.05?"csökken ↓ (alacsonyabb égési csúcshőmérséklet)":"nem csökken – EGR nélkül nagyobb ↑"}.`;
-if(v.sc==="zart") s+=" A zárva ragadt szelep miatt több friss levegő megy át a MAF-on, mint amennyit az ECU vár; a NOx nő.";
-if(v.sc==="nyitva") s+=" A nyitva ragadt szelep (szemléltető 40 %) miatt kevesebb friss levegő: kormozás, teljesítményvesztés, rángatás lehet.";
-status(s);
+const P={ex:[12,80,30,150],real:[28,180,30,150],task:[8,60,25,140]};
+if(window._pre!==v.pre){window._pre=v.pre; if(P[v.pre]){["idle","full","li","lf"].forEach((k,i)=>{document.getElementById(k).value=P[v.pre][i];}); Object.assign(v,values());}}
+const ink=css("--fg"), hl=css("--hl"), bad=css("--bad"), ok=css("--ok");
+const soot=v.regen?0:v.soot/100;
+// csatornák
+for(let i=0;i<5;i++){const y=30+i*34, inlet=i%2===0;
+  el("rect",{x:30,y:y,width:300,height:26,fill:"none",stroke:ink});
+  if(inlet){ if(soot>0){el("rect",{x:30,y:y,width:280,height:2+8*soot,fill:ink});el("rect",{x:30,y:y+24-8*soot,width:280,height:2+8*soot,fill:ink});}
+    el("rect",{x:285-30*v.ash/100,y:y+4,width:25+30*v.ash/100,height:18,fill:"#9e9e9e"});
+    el("rect",{x:310,y:y,width:20,height:26,fill:ink});}
+  else el("rect",{x:30,y:y,width:20,height:26,fill:ink});}
+el("text",{x:30,y:215,"font-size":12},"fekete: korom ("+(v.regen?"regenerálva":fmt(v.soot,0)+" % modell")+") · szürke: hamu");
+el("text",{x:30,y:232,"font-size":12},"a hamu a regeneráció után is megmarad");
+// oszlopok
+const X=380,B=200,sc=150/220;
+const bar=(x,val,lim,lab)=>{const h=Math.min(val,220)*sc, over=val>lim;
+  el("rect",{x:x,y:B-h,width:40,height:h,fill:over?bad:hl,opacity:0.75});
+  el("line",{x1:x-6,y1:B-lim*sc,x2:x+46,y2:B-lim*sc,stroke:ink,"stroke-width":2,"stroke-dasharray":"6 3"});
+  el("text",{x:x+20,y:B-h-5,"text-anchor":"middle","font-size":12},fmt(val,0));
+  el("text",{x:x+20,y:B+16,"text-anchor":"middle","font-size":11},lab);};
+bar(X,v.idle,v.li,"alapjárat");bar(X+90,v.full,v.lf,"teljes terh.");
+el("text",{x:X-10,y:24,"font-size":12},"Δp (hPa), szaggatott: határ");
+const regen=(v.idle>v.li||v.full>v.lf);
+status(regen?`<span class="bad">Koromtöltet magas – regeneráció javasolt</span> (alapjárat ${fmt(v.idle,0)}/${fmt(v.li,0)} hPa, teljes terhelés ${fmt(v.full,0)}/${fmt(v.lf,0)} hPa). Előbb a regenerációt gátló hibák (EGR, MAF, töltőnyomás) kizárása; kényszerregenerálás csak gyártói eljárással.`
+ :`<span class="ok">Rendben</span>: mindkét érték a határ alatt (alapjárat ${fmt(v.idle,0)}/${fmt(v.li,0)}, teljes terhelés ${fmt(v.full,0)}/${fmt(v.lf,0)} hPa).`);
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

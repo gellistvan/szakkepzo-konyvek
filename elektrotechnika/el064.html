@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>20.4 Érzékelők illesztése és a jelút hibaköltségvetése –
+Elektronika és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz6">VI. RÉSZ – Tápellátás és vegyes jelű áramkörök</a> › <a href="index.html#elch19">20 Vegyes jelű áramkörök</a></p>
+<div class="links"><a class="prev" rel="prev" href="el063.html">← 20.3 Oszcillátorok, kristályok és órajel</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el065.html">21.1 Az adatlap olvasása →</a></div>
+</nav>
+<h2 data-number="20.4" id="el064"><span
+class="header-section-number">20.4</span> Érzékelők illesztése és a
+jelút hibaköltségvetése</h2>
+<h3 data-number="20.4.1" id="motiváció"><span
+class="header-section-number">20.4.1</span> Motiváció</h3>
+<p>A szenzormodul ADC-je két kódot ad: az NTC csatornán például 940-et,
+az áramcsatornán 2048-at. A programnak hőmérsékletet és áramerősséget
+kell mondania, a tervezőnek pedig ennél többet: <strong>mennyire
+bízhatunk az eredményben?</strong> Ha a szolenoid árama 2 A, vajon ±10
+mA vagy ±100 mA pontossággal tudjuk? Ha a modul 60 °C-on működik, 1 K a
+hiba, vagy 0,1 K? Ehhez a teljes <strong>jelutat</strong> (érzékelő →
+illesztő áramkör → ADC) egyben kell végiggondolni.</p>
+<p><strong>Tanulási célok.</strong> A fejezet végére meg tudsz tervezni
+egy NTC-s mérőosztót (soros ellenállás, érzékenység, felbontás °C-ban),
+áramérzékelő söntet és erősítőt választasz (érték, disszipáció, közös
+módusú feszültség, Kelvin-bekötés), és hibaköltségvetést készítesz,
+amely megmutatja a domináns hibaforrást.</p>
+<h3 data-number="20.4.2" id="szemlélet"><span
+class="header-section-number">20.4.2</span> Szemlélet</h3>
+<p>Az <strong>érzékelő</strong> (sensor) egy fizikai mennyiséget
+elektromos jellemzővé alakít: itt ellenállássá (NTC, platina hőmérő,
+nyúlásmérő bélyeg) vagy feszültséggé (sönt). A jelút olyan, mint egy
+tolmácslánc: minden láncszem kicsit torzít, és a végén a torzítások
+összeadódnak. A hibaköltségvetés azt mondja meg, melyik tolmácsot
+érdemes lecserélni – a legpontosabb referencia sem segít, ha a sönt
+5%-os.</p>
+<figure>
+<img src="assets/el064-diagram-1.png"
+alt="NTC-s mérőosztó a szenzormodulban - az osztó és az ADC referenciája ugyanaz a 3,3 V-os sín (ratiometrikus)" />
+<figcaption aria-hidden="true">NTC-s mérőosztó a szenzormodulban - az
+osztó és az ADC referenciája ugyanaz a 3,3 V-os sín
+(ratiometrikus)</figcaption>
+</figure>
+<p><strong>Gondolkodj előre:</strong> egy NTC-hez melyik soros
+ellenállás adja a legnagyobb feszültségváltozást 60 °C körül: a 10
+kΩ-os, vagy valami más? Tippelj, mielőtt az ábrát nyitod.</p>
+<figure id="fig-el064-ntc-oszto">
+<div class="fig-interactive"><iframe src="figures/html/el064-ntc-oszto.html" title="Négy diagram a hőmérséklet függvényében: kimeneti feszültség, érzékenység, felbontás kelvin per LSB és önmelegedés három soros ellenállásértékre" loading="lazy" style="width:100%;border:0;height:600px"></iframe><noscript><img src="figures/img/el064-ntc-oszto.png" style="width:95.0%"
+alt="Négy diagram a hőmérséklet függvényében: kimeneti feszültség, érzékenység, felbontás kelvin per LSB és önmelegedés három soros ellenállásértékre" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el064-ntc-oszto.png" style="width:95.0%"
+alt="Négy diagram a hőmérséklet függvényében: kimeneti feszültség, érzékenység, felbontás kelvin per LSB és önmelegedés három soros ellenállásértékre" /></details></div>
+<figcaption>NTC-osztó kimenete, érzékenysége, felbontása és önmelegedése
+három soros ellenállásra</figcaption>
+</figure>
+<h3 data-number="20.4.3" id="formalizmus"><span
+class="header-section-number">20.4.3</span> Formalizmus</h3>
+<h4 data-number="20.4.3.1" id="rezisztív-érzékelők"><span
+class="header-section-number">20.4.3.1</span> Rezisztív érzékelők</h4>
+<p><strong>NTC</strong> (negative temperature coefficient):
+hőmérséklettel meredeken csökkenő ellenállású félvezető kerámia. Két
+modell:</p>
+<p><strong>Definíció.</strong> B-paraméteres modell:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>T</mi></msub><mo>=</mo><msub><mi>R</mi><mn>25</mn></msub><mrow><mi>exp</mi><mo>&#8289;</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>B</mi><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mi>T</mi></mfrac><mo>−</mo><mfrac><mn>1</mn><mrow><mn>298</mn><mtext mathvariant="normal">,</mtext><mn>15</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">K</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">R_T = R_{25}\exp\left[B\left(\frac{1}{T} - \frac{1}{298{,}15\,\mathrm{K}}\right)\right]</annotation></semantics></math></p>
+<p>ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+kelvinben van,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>25</mn></msub><annotation encoding="application/x-tex">R_{25}</annotation></semantics></math>
+a 25 °C-os névleges érték,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+(K) a meredekséget adja. A mintaérzékelőnél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>25</mn></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">R_{25} = 10</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><mn>3435</mn></mrow><annotation encoding="application/x-tex">B = 3435</annotation></semantics></math>
+K.</p>
+<p>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+valójában enyhén hőfokfüggő, ezért széles tartományban a
+<strong>Steinhart–Hart-modell</strong> pontosabb:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mi>T</mi></mfrac><mo>=</mo><mi>A</mi><mo>+</mo><msub><mi>B</mi><mrow><mi>S</mi><mi>H</mi></mrow></msub><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mi>R</mi><mo>+</mo><mi>C</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mi>R</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">\frac{1}{T} = A + B_{SH}\ln R + C\,(\ln R)^3</annotation></semantics></math></p>
+<p>A három együtthatót három mért (vagy táblázati) pontból illesztjük.
+Harmadik lehetőség: a gyártói <strong>táblázat</strong> lineáris
+interpolációval (egyszerű, gyors a mikrovezérlőn).</p>
+<p><strong>PTC / platina hőmérő</strong> (Pt100): közel lineárisan növő
+ellenállás, 0 °C-on 100 Ω, kb. 0,385 Ω/K (ellenőrizendő: IEC 60751).
+Pontos és stabil, de kis jelű: a vezetékellenállás és az önmelegedés
+számít (3 vagy 4 vezetékes bekötés).</p>
+<p><strong>Nyúlásmérő bélyeg</strong> (strain gauge): a nyúlás
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ε</mi><annotation encoding="application/x-tex">\varepsilon</annotation></semantics></math>,
+relatív hosszváltozás) arányosan változtatja az ellenállást:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>R</mi><mi>/</mi><mi>R</mi><mo>=</mo><msub><mi>k</mi><mi>g</mi></msub><mi>ε</mi></mrow><annotation encoding="application/x-tex">\Delta R/R = k_g\varepsilon</annotation></semantics></math>,
+ahol a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>g</mi></msub><annotation encoding="application/x-tex">k_g</annotation></semantics></math>
+<strong>bélyegállandó</strong> fémbélyegnél kb. 2 (adatlapfüggő). Ez
+ezrelékes változás, amelyet <strong>Wheatstone-híddal</strong>
+mérünk:</p>
+<figure>
+<img src="assets/el064-diagram-2.png"
+alt="Negyedhíd nyúlásmérő bélyeggel - a kimenet a két ágközép különbsége; R4 a bélyeg" />
+<figcaption aria-hidden="true">Negyedhíd nyúlásmérő bélyeggel - a
+kimenet a két ágközép különbsége; R4 a bélyeg</figcaption>
+</figure>
+<p>A két osztó különbsége
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>d</mi></msub><mo>=</mo><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><mstyle displaystyle="true"><mfrac><msub><mi>R</mi><mn>4</mn></msub><mrow><msub><mi>R</mi><mn>3</mn></msub><mo>+</mo><msub><mi>R</mi><mn>4</mn></msub></mrow></mfrac></mstyle><mo>−</mo><mstyle displaystyle="true"><mfrac><msub><mi>R</mi><mn>2</mn></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U_d = U\left(\dfrac{R_4}{R_3 + R_4} - \dfrac{R_2}{R_1 + R_2}\right)</annotation></semantics></math>.
+Egyensúlyban (négy egyforma ellenállás)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>d</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">U_d = 0</annotation></semantics></math>;
+kis változásra</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>d</mi></msub><mo>≈</mo><mfrac><mi>U</mi><mn>4</mn></mfrac><mspace width="0.167em"></mspace><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>R</mi></mrow><mi>R</mi></mfrac></mrow><annotation encoding="application/x-tex">U_d \approx \frac{U}{4}\,\frac{\Delta R}{R}</annotation></semantics></math></p>
+<p>3,3 V-on, 500 µm/m nyúlásnál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>R</mi><mi>/</mi><mi>R</mi><mo>=</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\Delta R/R = 10^{-3}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>d</mi></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>83</mn></mrow><annotation encoding="application/x-tex">U_d \approx 0{,}83</annotation></semantics></math>
+mV, kb. egyetlen LSB! Ezért kell műszererősítő (<a
+href="el050.html">Alapkapcsolások: invertáló, neminvertáló, összegző,
+különbség- és műszererősítő</a>). A híd ratiometrikus: a tápfeszültség
+ugyanúgy szorozza a jelet, mint a referenciát.</p>
+<h4 data-number="20.4.3.2"
+id="ntc-osztó-érzékenység-felbontás-önmelegedés"><span
+class="header-section-number">20.4.3.2</span> NTC-osztó: érzékenység,
+felbontás, önmelegedés</h4>
+<p>Az osztó kimenete
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi><mo>,</mo><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mo>=</mo><mi>U</mi><mspace width="0.167em"></mspace><msub><mi>R</mi><mi>T</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>T</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">U_{be,ADC} = U\,R_T/(R_S + R_T)</annotation></semantics></math>.
+A hőmérsékletre vett meredeksége (a B-modellből,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><msub><mi>R</mi><mi>T</mi></msub><mi>/</mi><mi mathvariant="normal">d</mi><mi>T</mi><mo>=</mo><mi>−</mi><msub><mi>R</mi><mi>T</mi></msub><mi>B</mi><mi>/</mi><msup><mi>T</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\mathrm{d}R_T/\mathrm{d}T = -R_TB/T^2</annotation></semantics></math>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mfrac><mrow><mi mathvariant="normal">d</mi><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi><mo>,</mo><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub></mrow><mrow><mi mathvariant="normal">d</mi><mi>T</mi></mrow></mfrac><mo>=</mo><mi>−</mi><mi>U</mi><mspace width="0.167em"></mspace><mfrac><mrow><msub><mi>R</mi><mi>S</mi></msub><msub><mi>R</mi><mi>T</mi></msub></mrow><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>T</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></mfrac><mspace width="0.167em"></mspace><mfrac><mi>B</mi><msup><mi>T</mi><mn>2</mn></msup></mfrac></mrow><annotation encoding="application/x-tex">S = \frac{\mathrm{d}U_{be,ADC}}{\mathrm{d}T} = -U\,\frac{R_SR_T}{(R_S + R_T)^2}\,\frac{B}{T^2}</annotation></semantics></math></p>
+<p>Adott
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>-n
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>-ben
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>-ben
+álló rész rögzített, a törtet pedig
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><msub><mi>R</mi><mi>S</mi></msub><mi>/</mi><msub><mi>R</mi><mi>T</mi></msub></mrow><annotation encoding="application/x-tex">x = R_S/R_T</annotation></semantics></math>-vel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>x</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x/(1 + x)^2</annotation></semantics></math>
+alakba írhatjuk, amely
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">x = 1</annotation></semantics></math>-nél
+a legnagyobb (0,25). Tehát egy célhőmérsékleten a legnagyobb
+érzékenységet az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><msub><mi>R</mi><mi>T</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>T</mi><mtext mathvariant="normal">cél</mtext></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_S = R_T(T_{\text{cél}})</annotation></semantics></math>
+adja. Vigyázz: ez az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+görbéjének <strong>csúcsát</strong> nem pontosan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mtext mathvariant="normal">cél</mtext></msub><annotation encoding="application/x-tex">T_{\text{cél}}</annotation></semantics></math>-ra
+teszi (az ábrán a 3 kΩ-os görbe 48 °C körül a legmeredekebb), csak azt
+mondja, hogy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mtext mathvariant="normal">cél</mtext></msub><annotation encoding="application/x-tex">T_{\text{cél}}</annotation></semantics></math>-on
+semelyik más
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+nem ad többet.</p>
+<p><strong>Felbontás</strong> ratiometrikus mérésnél: egy LSB-nek
+megfelelő hőmérsékletlépés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mi>T</mi><mrow><mi>L</mi><mi>S</mi><mi>B</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>U</mi><mi>/</mi><msup><mn>2</mn><mi>N</mi></msup><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">|</mo><mi>S</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">\Delta T_{LSB} = (U/2^N)/|S|</annotation></semantics></math>.</p>
+<p><strong>Önmelegedés.</strong> Az NTC-n
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>U</mi><mn>2</mn></msup><msub><mi>R</mi><mi>T</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>T</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">P = U^2R_T/(R_S + R_T)^2</annotation></semantics></math>
+disszipálódik; ez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>T</mi><mo>=</mo><mi>P</mi><mi>/</mi><mi>δ</mi></mrow><annotation encoding="application/x-tex">\Delta T = P/\delta</annotation></semantics></math>-val
+melegíti, ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+a <strong>disszipációs állandó</strong> (W/K; mintaadat 2 mW/K, a
+rögzítéstől és a közegtől függ). Kisebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+nagyobb áram, nagyobb önmelegedés.</p>
+<p><strong>Linearizálás.</strong> Az osztó maga is linearizál. A görbe
+inflexiós pontját (ott a leglineárisabb) a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>-re
+az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><msub><mi>R</mi><mi>T</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>B</mi><mo>−</mo><mn>2</mn><mi>T</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>B</mi><mo>+</mo><mn>2</mn><mi>T</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_S = R_T(B - 2T)/(B + 2T)</annotation></semantics></math>
+adja; 25 °C-ra 7,04 kΩ. Más út: párhuzamos ellenállás az NTC-vel, vagy
+(a mai szokás) szoftveres számítás vagy táblázat.</p>
+<h4 data-number="20.4.3.3" id="áramérzékelés-sönttel"><span
+class="header-section-number">20.4.3.3</span> Áramérzékelés sönttel</h4>
+<p>A <strong>sönt</strong> kis, pontosan ismert ellenállás:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub><mo>=</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{sh} = IR_{sh}</annotation></semantics></math>,
+a veszteség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P = I^2R_{sh}</annotation></semantics></math>.
+Választási kompromisszum: nagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">R_{sh}</annotation></semantics></math>
+nagyobb jelet ad, de több hőt és feszültségesést okoz.</p>
+<figure>
+<img src="assets/el064-diagram-3.png"
+alt="Low-side és high-side áramérzékelés - balra a sönt a föld felőli, jobbra a táp felőli oldalon van" />
+<figcaption aria-hidden="true">Low-side és high-side áramérzékelés -
+balra a sönt a föld felőli, jobbra a táp felőli oldalon van</figcaption>
+</figure>
+<ul>
+<li><strong>Low-side</strong> (föld felőli): a jel a földhöz közel van,
+egyszerű erősítő elég (a nagy áram földeltolása miatt
+<strong>különbségképző</strong>, lásd <a
+href="el050.html">Alapkapcsolások: invertáló, neminvertáló, összegző,
+különbség- és műszererősítő</a>). Hátrány: a terhelés „földje”
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">IR_{sh}</annotation></semantics></math>-val
+megemelkedik, és a tápról a földre futó zárlatot nem látja.</li>
+<li><strong>High-side</strong> (táp felőli): a terhelés földje rendes, a
+rövidzár látható, de a bemeneteken a <strong>közös módusú
+feszültség</strong> a tápfeszültség (a modulban 9–16 V, a
+tesztimpulzusnál 30 V). Dedikált <strong>árammérő erősítő</strong> kell,
+amelynek bemeneti tartománya ezt elviseli. A hibája:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mi>U</mi><mtext mathvariant="normal">bem</mtext></msub><mo>=</mo><mi mathvariant="normal">Δ</mi><msub><mi>U</mi><mrow><mi>c</mi><mi>m</mi></mrow></msub><mi>/</mi><msup><mn>10</mn><mrow><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">R</mi></mrow><mi>/</mi><mn>20</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\Delta U_{\text{bem}} = \Delta U_{cm}/10^{\mathrm{CMRR}/20}</annotation></semantics></math>
+(<strong>CMRR</strong>, közös módusú elnyomás, <a
+href="el050.html">Alapkapcsolások: invertáló, neminvertáló, összegző,
+különbség- és műszererősítő</a>).</li>
+</ul>
+<p>A sönt választásánál a disszipáció deratingjét is nézd (a modul
+söntje 1 W-os; 2 A-nél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">0{,}2</annotation></semantics></math>
+W-ot ad le, 20%).</p>
+<p><strong>Kelvin-bekötés</strong> (négyvezetékes): a nagyáramú út két
+vezetéke és a két <strong>érzékelő</strong> vezeték külön, közvetlenül a
+sönt lábairól indul. Az érzékelő vezetékeken gyakorlatilag nem folyik
+áram, ezért nincs rajtuk feszültségesés.</p>
+<figure id="fig-el064-sont-kelvin">
+<img src="figures/img/el064-sont-kelvin.png" style="width:88.0%"
+alt="Két kapcsolási rajz a sönt körüli r1 és r2 vezetékellenállással, alatta a hiba a vezetékellenállás függvényében" />
+<figcaption>Két- és négyvezetékes söntbekötés, és a vezetékellenállás
+okozta árambecslési hiba</figcaption>
+</figure>
+<p>5 mΩ-os vezetékszakaszok a kétvezetékes mérésben 50 mΩ mellé 10 mΩ-ot
+adnak: +20% hiba, ráadásul a réz 0,39%/K-es hőfoktényezőjével változó. A
+rajzon ez kényszer: „Kelvin-bekötés a söntön” (<a
+href="el079.html">Kapcsolási rajz konvenciói és a NYÁK-tervezőnek
+átadott kényszerek</a>).</p>
+<h4 data-number="20.4.3.4" id="ma-es-áramhurok"><span
+class="header-section-number">20.4.3.4</span> 4–20 mA-es áramhurok</h4>
+<p>Hosszú vezetéken a feszültségjelet a vezetékellenállás és a zaj
+rontja. Az <strong>áramhurokban</strong> az adó a mért értéktől függő
+<strong>áramot</strong> hajt át a hurkon (4 mA = a tartomány alja, 20 mA
+= a teteje); soros hurokban az áram mindenütt ugyanaz, akármekkora a
+vezetékellenállás. A vevő egy ellenálláson alakítja feszültséggé.</p>
+<figure>
+<img src="assets/el064-diagram-4.png"
+alt="4–20 mA-es áramhurok vevője - az adó áramforrásként viselkedik; R_V alakítja a jelet az ADC feszültségévé" />
+<figcaption aria-hidden="true">4–20 mA-es áramhurok vevője - az adó
+áramforrásként viselkedik; R_V alakítja a jelet az ADC
+feszültségévé</figcaption>
+</figure>
+<p>150 Ω-mal a jel 0,6–3,0 V; a mérendő arány
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mn>4</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>16</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow></mrow><annotation encoding="application/x-tex">x = (I - 4\,\mathrm{mA})/16\,\mathrm{mA}</annotation></semantics></math>.
+A nem nulla alsó érték (<strong>élő nulla</strong>) miatt a 0 mA
+egyértelműen vezetékszakadás. A feszültségtartalék (compliance)
+ellenőrizendő: a táp fedezze a vevő feszültségét, a vezetéket és az adó
+legkisebb működési feszültségét:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>t</mi><mi>á</mi><mi>p</mi></mrow></msub><mo>≥</mo><msub><mi>U</mi><mrow><mi>a</mi><mi>d</mi><mi>ó</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>V</mi></msub><mo>+</mo><msub><mi>R</mi><mi>w</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">U_{táp} \ge U_{adó,min} + I_{max}(R_V + R_w)</annotation></semantics></math>.
+A rajz 12 V-os tápjával 20 mA-nél a 150 Ω-os vevőn 3 V esik, az adónak
+és a vezetéknek 9 V marad; egy kéthuzalos (hurokból táplált) adó
+tipikusan kb. 10–12 V-ot kér (adatlapi érték, ellenőrizendő), ez tehát
+nem teljesül: ilyen adóhoz 24 V-os táp kell, a 12 V csak aktív (külön
+táplált) adóhoz elég. Hibaszintek (pl. 3,6 mA alatt „hiba”) az adott
+rendszer dokumentációjából jönnek (ellenőrizendő: NAMUR NE 43).</p>
+<h4 data-number="20.4.3.5" id="a-hibaköltségvetés"><span
+class="header-section-number">20.4.3.5</span> A hibaköltségvetés</h4>
+<p><strong>Definíció.</strong> A <strong>hibaköltségvetés</strong>
+(error budget) a jelút összes független hibaforrásának táblázata közös
+egységben (a mérendő mennyiségben), összegezve legrosszabb esetre (WCA)
+és négyzetesen (RSS, lásd <a href="el019.html">Mérési hiba,
+bizonytalanság és jegyzőkönyv</a>).</p>
+<p>Lépések:</p>
+<ol type="1">
+<li>Válaszd a kimeneti egységet (itt K és mA).</li>
+<li>Sorold fel a forrásokat adatlapból (mintaadat, garantált értékek,
+nem tipikusak).</li>
+<li>Számold át mindegyiket a kimeneti egységbe az
+<strong>érzékenységgel</strong>: pl. erősítő offset
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>S</mi></mrow></msub><mi>/</mi><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\to U_{OS}/R_{sh}</annotation></semantics></math>
+amper.</li>
+<li>Hőmérsékletfüggést a legnagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>T</mi></mrow><annotation encoding="application/x-tex">\Delta T</annotation></semantics></math>-vel
+(itt 45 K 25 °C-tól).</li>
+<li>Jelöld, melyik <strong>kalibrálható</strong> (offset, erősítés
+kezdeti hibája: egy- vagy kétpontos méréssel eltűnik) és melyik nem
+(drift, zaj, nemlinearitás).</li>
+<li>Összegezz, keresd a <strong>domináns</strong> tagot, azt javítsd
+először.</li>
+</ol>
+<p>A legrosszabb eset
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><mo stretchy="false" form="prefix">|</mo><msub><mi>e</mi><mi>k</mi></msub><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">\sum|e_k|</annotation></semantics></math>)
+garantál, de ritkán valósul meg; az RSS
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><mo>∑</mo><msubsup><mi>e</mi><mi>k</mi><mn>2</mn></msubsup></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{\sum e_k^2}</annotation></semantics></math>)
+független, véletlen hibákra reális becslés. A kettő közti döntést a
+következmény súlyossága adja (derating és tűrés: <a
+href="el066.html">Derating, tűrésanalízis és megbízhatóság</a>).</p>
+<figure id="fig-el064-hibakoltsegvetes">
+<div class="fig-interactive"><iframe src="figures/html/el064-hibakoltsegvetes.html" title="Bal oldalon vízszintes oszlopok a hibatételekkel, jobb oldalon halmozott oszlopok sönt, erősítő, referencia és ADC bontásban" loading="lazy" style="width:100%;border:0;height:510px"></iframe><noscript><img src="figures/img/el064-hibakoltsegvetes.png" style="width:95.0%"
+alt="Bal oldalon vízszintes oszlopok a hibatételekkel, jobb oldalon halmozott oszlopok sönt, erősítő, referencia és ADC bontásban" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el064-hibakoltsegvetes.png" style="width:95.0%"
+alt="Bal oldalon vízszintes oszlopok a hibatételekkel, jobb oldalon halmozott oszlopok sönt, erősítő, referencia és ADC bontásban" /></details></div>
+<figcaption>Az árammérő jelút hibatételei, valamint a legrosszabb eset
+és a négyzetes összeg kalibrálás előtt és után</figcaption>
+</figure>
+<p>A bal oldalon a fehér kitöltésű tételek kalibrálhatók. A jobb oldali
+RSS-oszlop felosztása a négyzetes részarányt mutatja.</p>
+<p><strong>Továbbvitt eredmény.</strong> NTC-osztónál a célhőmérsékleten
+az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><msub><mi>R</mi><mi>T</mi></msub></mrow><annotation encoding="application/x-tex">R_S = R_T</annotation></semantics></math>
+adja a legnagyobb érzékenységet, a felbontás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>U</mi><mi>/</mi><msup><mn>2</mn><mi>N</mi></msup><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">|</mo><mi>S</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">(U/2^N)/|S|</annotation></semantics></math>,
+az önmelegedés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>/</mi><mi>δ</mi></mrow><annotation encoding="application/x-tex">P/\delta</annotation></semantics></math>.
+Söntnél a veszteség, a közös módus és a Kelvin-bekötés dönt. A
+hibaköltségvetés minden forrást közös egységben, kalibrálhatóság szerint
+ad össze, és megmutatja a domináns tagot.</p>
+<h3 data-number="20.4.4" id="kézi-számpélda"><span
+class="header-section-number">20.4.4</span> Kézi számpélda</h3>
+<p><strong>1. NTC 60 °C-ra.</strong></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>T</mi></msub><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mn>000</mn><mrow><mi>exp</mi><mo>&#8289;</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mn>3435</mn><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mrow><mn>333</mn><mtext mathvariant="normal">,</mtext><mn>15</mn></mrow></mfrac><mo>−</mo><mfrac><mn>1</mn><mrow><mn>298</mn><mtext mathvariant="normal">,</mtext><mn>15</mn></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>=</mo><mn>2981</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_T = 10\,000\exp\left[3435\left(\frac{1}{333{,}15} - \frac{1}{298{,}15}\right)\right]\,\Omega =
+2981\,\Omega</annotation></semantics></math></p>
+<p>E96-os soros ellenállás:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>01</mn></mrow><annotation encoding="application/x-tex">R_S = 3{,}01</annotation></semantics></math>
+kΩ.</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math></th>
+<th>érzékenység 60 °C-on</th>
+<th>felbontás</th>
+<th>önmelegedés</th>
+<th>felbontás −20 °C-on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 kΩ</td>
+<td>18,1 mV/K</td>
+<td>0,045 K/LSB</td>
+<td>0,10 K</td>
+<td>0,045 K/LSB</td>
+</tr>
+<tr>
+<td>3,01 kΩ</td>
+<td>25,5 mV/K</td>
+<td>0,032 K/LSB</td>
+<td>0,45 K</td>
+<td>0,127 K/LSB</td>
+</tr>
+</tbody>
+</table>
+<p>A felbontás-nyereség kicsi, az önmelegedés viszont négyszeres: a
+széles tartományú modulban a 10 kΩ jó kompromisszum. 25 °C-on:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mi>−</mi><mn>31</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">S = -31{,}9</annotation></semantics></math>
+mV/K,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>025</mn></mrow><annotation encoding="application/x-tex">0{,}025</annotation></semantics></math>
+K/LSB, önmelegedés 0,14 K.</p>
+<p><strong>2. Sönt.</strong> 2 A, 50 mΩ:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">U_{sh} = 100</annotation></semantics></math>
+mV,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">G = 20</annotation></semantics></math>
+→ 2,0 V, 1 LSB = 0,806 mA,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">P = 0{,}2</annotation></semantics></math>
+W.</p>
+<p><strong>3. Árammérés hibaköltségvetése</strong> 2 A-nél (mintaadatok:
+sönt ±1%, 50 ppm/K; erősítő offset ±0,5 mV, 5 µV/K, erősítéshiba ±0,5%,
+25 ppm/K, CMRR 80 dB; referencia a 3V3 sín ±2%, 100 ppm/K; ADC offset 2
+LSB, INL 1,5 LSB). Néhány átszámítás:</p>
+<ul>
+<li>referencia:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>02</mn><mo>⋅</mo><mn>2000</mn><mo>=</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">0{,}02\cdot2000 = 40</annotation></semantics></math>
+mA;</li>
+<li>sönt tűrése:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>01</mn><mo>⋅</mo><mn>2000</mn><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">0{,}01\cdot2000 = 20</annotation></semantics></math>
+mA;</li>
+<li>offset:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">V</mi></mrow><mi>/</mi><mn>50</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">0{,}5\,\mathrm{mV}/50\,\mathrm{m\Omega} = 10</annotation></semantics></math>
+mA;</li>
+<li>közös módus: a 12 V-os névleges értéktől legfeljebb 4 V-tal térhet
+el (a modul 9…16 V-os tartományában a felső szél 16 V),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mi>/</mi><msup><mn>10</mn><mn>4</mn></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">4\,\mathrm{V}/10^4 = 0{,}4</annotation></semantics></math>
+mV → 8 mA;</li>
+<li>referencia drift:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>⋅</mo><mn>45</mn><mo>⋅</mo><mn>2000</mn><mo>=</mo><mn>9</mn></mrow><annotation encoding="application/x-tex">100\cdot10^{-6}\cdot45\cdot2000 = 9</annotation></semantics></math>
+mA.</li>
+</ul>
+<p>Az összes tétellel: legrosszabb eset <strong>±112 mA</strong> (5,6%),
+RSS ±49 mA. Egypontos (25 °C-os) kalibrálás után ±31 mA, illetve ±14 mA.
+Domináns a referencia: cseréje 0,5%-os, 50 ppm/K-esre a legrosszabb
+esetet 112-ről 78 mA-re csökkenti. Józanész: kis áramnál az
+offsetjellegű tagok relatíve nagyok.</p>
+<p><strong>4. NTC hibája 60 °C-on</strong> (R25, B,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+egyenként ±1%, ADC ±3 LSB; a referencia kiesik): legrosszabb eset ±1,17
+K, RSS ±0,62 K, domináns a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+tűrése (40%). Ehhez jön az önmelegedés (+0,10 K, rendszeres) és a
+modellhiba.</p>
+<h3 data-number="20.4.5" id="kód"><span
+class="header-section-number">20.4.5</span> Kód</h3>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> budget <span class="im">as</span> bg</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> rs <span class="kw">in</span> (<span class="fl">10e3</span>, <span class="fl">3.01e3</span>):</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> bg.ntc_sensitivity(<span class="dv">60</span>, rs) <span class="op">*</span> <span class="fl">1e3</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    res <span class="op">=</span> bg.ntc_resolution(<span class="dv">60</span>, r_series<span class="op">=</span>rs)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> bg.ntc_resistance(<span class="dv">60</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    heat <span class="op">=</span> <span class="fl">3.3</span> <span class="op">**</span> <span class="dv">2</span> <span class="op">*</span> r <span class="op">/</span> (rs <span class="op">+</span> r) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> <span class="fl">2e-3</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;R_S = </span><span class="sc">{</span>rs <span class="op">/</span> <span class="fl">1e3</span><span class="sc">:5.2f}</span><span class="ss"> kΩ: S = </span><span class="sc">{</span>s<span class="sc">:6.2f}</span><span class="ss"> mV/K, </span><span class="sc">{</span>res<span class="sc">:.4f}</span><span class="ss"> K/LSB, &quot;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;önmelegedés </span><span class="sc">{</span>heat<span class="sc">:.2f}</span><span class="ss"> K&quot;</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>t_tab, r_tab <span class="op">=</span> bg.ntc_table()</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>coef <span class="op">=</span> bg.steinhart_hart_fit([<span class="op">-</span><span class="dv">20</span>, <span class="dv">25</span>, <span class="dv">85</span>], [<span class="dv">74665</span>, <span class="dv">10000</span>, <span class="dv">1451</span>])</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> (<span class="op">-</span><span class="dv">35</span>, <span class="dv">0</span>, <span class="dv">60</span>):</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> r_tab[<span class="bu">list</span>(t_tab).index(t)]</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>t<span class="sc">:4d}</span><span class="ss"> °C: B-modell hibája </span><span class="sc">{</span>bg<span class="sc">.</span>ntc_temperature(r) <span class="op">-</span> t<span class="sc">:+.2f}</span><span class="ss"> K, &quot;</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;Steinhart–Hart </span><span class="sc">{</span>bg<span class="sc">.</span>steinhart_hart_temperature(r, coef) <span class="op">-</span> t<span class="sc">:+.2f}</span><span class="ss"> K&quot;</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>f_err, par <span class="op">=</span> bg.ntc_error_model(<span class="fl">60.0</span>, adc_error_lsb<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(bg.ErrorBudget.from_params(f_err, par, unit<span class="op">=</span><span class="st">&quot;K&quot;</span>).table())</span></code></pre></div>
+<pre class="text"><code>R_S = 10.00 kΩ: S = -18.07 mV/K, 0.0446 K/LSB, önmelegedés 0.10 K
+R_S =  3.01 kΩ: S = -25.53 mV/K, 0.0316 K/LSB, önmelegedés 0.45 K
+ -35 °C: B-modell hibája +1.01 K, Steinhart–Hart -0.09 K
+   0 °C: B-modell hibája +0.34 K, Steinhart–Hart +0.03 K
+  60 °C: B-modell hibája -0.17 K, Steinhart–Hart -0.06 K
+hibaforrás                    ±határ [K]  RSS-rész  kalibr.
+b_x                                0.391     40.3%  nem
+r25_x                              0.323     27.5%  nem
+rs_x                               0.323     27.5%  nem
+adc_lsb                            0.134      4.7%  nem
+legrosszabb eset                    1.17
+négyzetes összeg                   0.616</code></pre>
+<p>A paraméternevek: <code>b_x</code> a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>,
+<code>r25_x</code> az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>25</mn></msub><annotation encoding="application/x-tex">R_{25}</annotation></semantics></math>,
+<code>rs_x</code> a soros ellenállás. A három pontra illesztett
+Steinhart–Hart-modell a mintatáblázaton jóval pontosabb a B-modellnél.
+Az árammérő költségvetés:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> bg.ErrorBudget(<span class="st">&quot;mA&quot;</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, lim, cal <span class="kw">in</span> [</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        (<span class="st">&quot;referencia kezdeti&quot;</span>, <span class="dv">40</span>, <span class="va">True</span>), (<span class="st">&quot;sönt tűrése&quot;</span>, <span class="dv">20</span>, <span class="va">True</span>),</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        (<span class="st">&quot;erősítéshiba&quot;</span>, <span class="dv">10</span>, <span class="va">True</span>), (<span class="st">&quot;offset&quot;</span>, <span class="dv">10</span>, <span class="va">True</span>), (<span class="st">&quot;referencia drift&quot;</span>, <span class="dv">9</span>, <span class="va">False</span>),</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        (<span class="st">&quot;közös módus&quot;</span>, <span class="dv">8</span>, <span class="va">False</span>), (<span class="st">&quot;offset drift&quot;</span>, <span class="fl">4.5</span>, <span class="va">False</span>), (<span class="st">&quot;sönt TCR&quot;</span>, <span class="fl">4.5</span>, <span class="va">False</span>),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        (<span class="st">&quot;erősítés drift&quot;</span>, <span class="fl">2.25</span>, <span class="va">False</span>), (<span class="st">&quot;ADC offset&quot;</span>, <span class="fl">1.61</span>, <span class="va">True</span>), (<span class="st">&quot;ADC INL&quot;</span>, <span class="fl">1.21</span>, <span class="va">False</span>),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        (<span class="st">&quot;sönt önmelegedés&quot;</span>, <span class="fl">1.0</span>, <span class="va">False</span>), (<span class="st">&quot;kvantálás&quot;</span>, <span class="fl">0.40</span>, <span class="va">False</span>)]:</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    b.add(name, lim, cal)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(b.table())</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;domináns:&quot;</span>, b.dominant().name, <span class="st">&quot;| kalibrálás után:&quot;</span>, b.dominant(<span class="va">True</span>).name)</span></code></pre></div>
+<pre class="text"><code>hibaforrás                   ±határ [mA]  RSS-rész  kalibr.
+referencia kezdeti                    40     66.8%  igen
+sönt tűrése                           20     16.7%  igen
+erősítéshiba                          10      4.2%  igen
+offset                                10      4.2%  igen
+referencia drift                       9      3.4%  nem
+közös módus                            8      2.7%  nem
+offset drift                         4.5      0.8%  nem
+sönt TCR                             4.5      0.8%  nem
+erősítés drift                      2.25      0.2%  nem
+ADC offset                          1.61      0.1%  igen
+ADC INL                             1.21      0.1%  nem
+sönt önmelegedés                       1      0.0%  nem
+kvantálás                            0.4      0.0%  nem
+legrosszabb eset                     112
+négyzetes összeg                    48.9
+kalibrálva, legrosszabb             30.9
+kalibrálva, négyzetes               13.9
+domináns: referencia kezdeti | kalibrálás után: referencia drift</code></pre>
+<h3 data-number="20.4.6" id="próbáld-ki"><span
+class="header-section-number">20.4.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>NTC.</strong> Állítsd a célhőmérsékletet 60 °C-ra, majd
+nyomd meg az
+„<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub></mrow><annotation encoding="application/x-tex">R_S = R_{NTC}</annotation></semantics></math>(cél)”
+gombot. Mennyit nőtt az érzékenység, és mennyi lett az önmelegedés? Mit
+fizettél érte −20 °C-on?</li>
+<li><strong>Disszipáció.</strong> Növeld
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>-t
+8 mW/K-re (jól hőcsatolt érzékelő): hogyan változik a döntésed?</li>
+<li><strong>Költségvetés.</strong> A második lapon kapcsold be a
+kalibrálást, és javíts egyenként: referencia C, 0,1%-os sönt, 50 µV
+offset. Melyik hoz sokat, melyik semmit?</li>
+<li><strong>Kis áram.</strong> Állítsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>-t
+0,1 A-re: mely tételek maradnak ugyanakkorák? (Kulcs: arányos vagy
+eltolás jellegű.)</li>
+</ol>
+<h3 data-number="20.4.7" id="tipikus-hibák"><span
+class="header-section-number">20.4.7</span> Tipikus hibák</h3>
+<ol type="1">
+<li><strong>Tünet:</strong> az NTC-mérés melegben 1 K-nel magasabb, mint
+a hőmérő. <strong>Ok:</strong> önmelegedés vagy a B-modell hibája.
+<strong>Javítás:</strong> nagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+(vagy impulzusos táplálás), Steinhart–Hart vagy táblázat,
+kalibrálás.</li>
+<li><strong>Tünet:</strong> az árammérés tízszázalékokat téved.
+<strong>Ok:</strong> kétvezetékes bekötés, a rézút a mérésben.
+<strong>Javítás:</strong> Kelvin-bekötés, a rajzon is rögzítve.</li>
+<li><strong>Tünet:</strong> a high-side erősítő kimenete a tápfeszültség
+változásával mozog. <strong>Ok:</strong> kis CMRR vagy a bemeneti
+tartományon kívüli közös módus. <strong>Javítás:</strong> megfelelő
+árammérő erősítő, tranziensre is ellenőrizve.</li>
+<li><strong>Tünet:</strong> „a legpontosabb alkatrész sem segít”.
+<strong>Ok:</strong> nem a domináns tagot cserélted.
+<strong>Javítás:</strong> először a költségvetés, aztán a vásárlás.</li>
+<li><strong>Tünet:</strong> szakadt érzékelő esetén a program −60 °C-ot
+mutat. <strong>Ok:</strong> a kód a szélső értékét nem ellenőrzi.
+<strong>Javítás:</strong> a 0-hoz és 4095-höz közeli kódokat hibának
+tekinteni (4–20 mA-nél az élő nulla).</li>
+</ol>
+<h3 data-number="20.4.8" id="önellenőrzés"><span
+class="header-section-number">20.4.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Melyik
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+adja a legnagyobb érzékenységet egy adott hőmérsékleten, és mi az ára
+kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>-nél?</li>
+<li>Miért kell a hídhoz különbségi (műszer) erősítő?</li>
+<li>Mi a Kelvin-bekötés lényege?</li>
+<li>Mikor választasz high-side érzékelést low-side helyett?</li>
+<li>Mi a különbség a kalibrálható és a nem kalibrálható hiba között?
+Egy-egy példa.</li>
+<li>Miért jelzi az áramhurok a vezetékszakadást?</li>
+</ol>
+<h3 data-number="20.4.9" id="feladatok"><span
+class="header-section-number">20.4.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Az NTC-osztó kódja 940 (12 bit, ratiometrikus,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">R_S = 10</annotation></semantics></math>
+kΩ). Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>T</mi></msub><annotation encoding="application/x-tex">R_T</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+a B-modellel?</li>
+<li><strong>(A)</strong> Negyedhíd:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">U = 5</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>g</mi></msub><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">k_g = 2</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ε</mi><mo>=</mo><mn>800</mn></mrow><annotation encoding="application/x-tex">\varepsilon = 800</annotation></semantics></math>
+µm/m. Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mi>d</mi></msub><annotation encoding="application/x-tex">U_d</annotation></semantics></math>?
+Mekkora erősítés kell, hogy 1,0 V legyen?</li>
+<li><strong>(B)</strong> Válassz söntöt 0–5 A-re úgy, hogy a disszipáció
+legfeljebb 0,5 W, és a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">G = 50</annotation></semantics></math>-es
+erősítő kimenete legfeljebb 3,0 V. E24-es értéket adj, és számold a
+felbontást mA/LSB-ben (3,3 V, 12 bit).</li>
+<li><strong>(B)</strong> A VIN-figyelő osztó (<a
+href="el008.html">Feszültségosztó, áramosztó és a terhelés hatása</a>):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">R_1 = 4{,}3</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">R_2 = 1</annotation></semantics></math>
+kΩ, a követő bemenete 100 kΩ (mintaadat). Hány mV VIN-változás egy LSB?
+Mekkora a VIN-becslés legrosszabb hibája 12 V-on, ha az ellenállások
+±1%-osak, a 3V3 referencia ±2%? Mit lát az ADC a 30 V-os
+tesztimpulzusnál?</li>
+<li><strong>(C, kód)</strong> Monte Carlóval (mag 64) vizsgáld a 60
+°C-os NTC-hibát
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+10 kΩ, illetve 3,01 kΩ, ADC ±3 LSB): add meg a 95%-os sávot. Melyik
+választás pontosabb, ha az önmelegedést is figyelembe veszed?</li>
+<li><strong>(C)</strong> Tervezd meg a 0–2 A-es mérés javítását úgy,
+hogy kalibrálás után a legrosszabb eset ±20 mA alatt legyen. Sorold fel
+a változtatásokat és az új összeget.</li>
+</ol>
+<h3 data-number="20.4.10" id="rövid-összefoglaló"><span
+class="header-section-number">20.4.10</span> Rövid összefoglaló</h3>
+<p>A jelút érzékelő, illesztő áramkör és ADC; hibája ezekből adódik
+össze. Az NTC modellje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>T</mi></msub><mo>=</mo><msub><mi>R</mi><mn>25</mn></msub><msup><mi>e</mi><mrow><mi>B</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mi>/</mi><mi>T</mi><mo>−</mo><mn>1</mn><mi>/</mi><msub><mi>T</mi><mn>25</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">R_T = R_{25}e^{B(1/T - 1/T_{25})}</annotation></semantics></math>
+(pontosabban Steinhart–Hart vagy táblázat); a célhőmérsékleten az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><msub><mi>R</mi><mi>T</mi></msub></mrow><annotation encoding="application/x-tex">R_S = R_T</annotation></semantics></math>
+a legérzékenyebb, a felbontás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>U</mi><mi>/</mi><msup><mn>2</mn><mi>N</mi></msup><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">|</mo><mi>S</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">(U/2^N)/|S|</annotation></semantics></math>,
+az önmelegedés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>/</mi><mi>δ</mi></mrow><annotation encoding="application/x-tex">P/\delta</annotation></semantics></math>.
+A híd kis változást különbségi erősítővel mér. A söntös mérésben a
+veszteség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>I</mi><mn>2</mn></msup><mi>R</mi></mrow><annotation encoding="application/x-tex">I^2R</annotation></semantics></math>,
+a low-side egyszerű, de eltolja a földet, a high-side közös módusú
+feszültséget lát; Kelvin-bekötés kell. A 4–20 mA-es hurok
+vezetékfüggetlen és hibajelző. A hibaköltségvetés közös egységben,
+WCA-val és RSS-sel, kalibrálhatóság szerint összegez; először mindig a
+domináns tagot javítsd, és kalibrálás után is nézd meg, mi maradt. A
+szenzormodul árammérésénél ez a referencia. Az NTC-osztó és a söntös
+mérés tervezését a záróprojektek, a hibaköltségvetést a tűrésanalízis és
+a mérőlánc-projekt viszi tovább.</p>
+<h3 data-number="20.4.11" id="megoldások"><span
+class="header-section-number">20.4.11</span> Megoldások</h3>
+<h4 data-number="20.4.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">20.4.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><msub><mi>R</mi><mi>T</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>T</mi><mtext mathvariant="normal">cél</mtext></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_S = R_T(T_{\text{cél}})</annotation></semantics></math>;
+a kisebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+nagyobb áramot és önmelegedést, valamint a tartomány más részén rosszabb
+felbontást okoz.</li>
+<li>A kimenet a két ágközép kis különbsége, nagy közös szinten; a
+különbséget kell erősíteni, a közöset elnyomni.</li>
+<li>Az áramvezetők és az érzékelő vezetékek külön, a sönt lábaitól
+indulnak, így az utóbbiakon nem esik feszültség.</li>
+<li>Ha a terhelés földjének nem szabad megemelkednie, vagy a föld felé
+irányuló zárlatot is látni kell.</li>
+<li>A kalibrálható hiba állandó, egy- vagy kétpontos méréssel kivonható
+(offset, kezdeti erősítés); a nem kalibrálható hőmérséklettel, idővel
+vagy jelszinttel változik (drift, INL, zaj).</li>
+<li>Mert a legkisebb érvényes jel 4 mA; a 0 mA nem lehet mért
+érték.</li>
+</ol>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>940</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>4096</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2296</mn></mrow><annotation encoding="application/x-tex">x = (940 + 0{,}5)/4096 = 0{,}2296</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>T</mi></msub><mo>=</mo><msub><mi>R</mi><mi>S</mi></msub><mi>x</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>2981</mn></mrow><annotation encoding="application/x-tex">R_T = R_Sx/(1 - x) = 2981</annotation></semantics></math>
+Ω →
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>60</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">T = 60{,}0</annotation></semantics></math>
+°C.</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>R</mi><mi>/</mi><mi>R</mi><mo>=</mo><mn>2</mn><mo>⋅</mo><mn>800</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\Delta R/R = 2\cdot800\cdot10^{-6} = 1{,}6\cdot10^{-3}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>d</mi></msub><mo>=</mo><mn>5</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup><mi>/</mi><mn>4</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">U_d = 5\cdot1{,}6\cdot10^{-3}/4 = 2{,}0</annotation></semantics></math>
+mV,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">G = 500</annotation></semantics></math>.</p>
+<p><strong>3.</strong> A kimenet korlátja:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub><mo>≤</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>50</mn><mo>⋅</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">R_{sh} \le 3{,}0/(50\cdot5) = 12</annotation></semantics></math>
+mΩ; a disszipáció:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub><mo>≤</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>/</mi><mn>25</mn><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">R_{sh} \le 0{,}5/25 = 20</annotation></semantics></math>
+mΩ. E24: 12 mΩ (ha a gyártó sönt értéksorában kapható; különben 10 mΩ).
+12 mΩ-mal a veszteség 0,3 W, a kimenet 3,0 V, 1 LSB
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>806</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">V</mi></mrow><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>50</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>012</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>34</mn></mrow><annotation encoding="application/x-tex">= 0{,}806\,\mathrm{mV}/(50\cdot0{,}012\,\Omega) = 1{,}34</annotation></semantics></math>
+mA. A sönt teljesítménye legalább 0,5–1 W legyen (derating).</p>
+<p><strong>4.</strong> Terhelve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>∥</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">R_2 \parallel 100</annotation></semantics></math>
+kΩ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mn>990</mn></mrow><annotation encoding="application/x-tex">= 990</annotation></semantics></math>
+Ω, az osztási arány
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>990</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>4300</mn><mo>+</mo><mn>990</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>187</mn></mrow><annotation encoding="application/x-tex">k = 990/(4300 + 990) = 0{,}187</annotation></semantics></math>.
+1 LSB VIN-re:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>806</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>187</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">0{,}806/0{,}187 = 4{,}3</annotation></semantics></math>
+mV. 12 V-on 2,25 V (16 V-on 3,0 V). Legrosszabb eset: az arány hibája
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>k</mi><mo stretchy="false" form="postfix">)</mo><mo>⋅</mo><mn>2</mn><mi>%</mi><mo>≈</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">(1 - k)\cdot2\% \approx 1{,}6\%</annotation></semantics></math>
+(a két ellenállás ellentétes irányban), plusz 2% referencia, együtt kb.
+3,6%, azaz ±0,43 V. A 30 V-os impulzus kb. 5,6–5,7 V-ot adna az
+ADC-lábra: védelem kell (<a href="el054.html">Szintillesztés,
+bemenetvédelem és pergésmentesítés</a>).</p>
+<p><strong>5.</strong> Kód:
+<code>bg.analyze(*bg.ntc_error_model(60, adc_error_lsb=3, r_series=rs), n=20000, seed=64)</code>,
+majd <code>a.mc.quantile([0.025, 0.975])</code>. A két osztó tűrésből
+adódó sávja közel azonos (a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>25</mn></msub><annotation encoding="application/x-tex">R_{25}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+relatív hibája dominál; az ADC-hiba hatása a nagyobb érzékenység miatt
+valamivel kisebb), az önmelegedés viszont 0,10 helyett 0,45 K,
+rendszeres eltolásként. Hacsak nem kompenzálod, a 10 kΩ a pontosabb
+választás.</p>
+<p><strong>6.</strong> Egy megoldás (kalibrálás után): precíz
+referencia, 10 ppm/K (9 → 0,9 mA); erősítő 1 µV/K-es drift (4,5 → 0,9
+mA) és 100 dB CMRR (8 → 0,8 mA); 25 ppm/K-es sönt (TCR 4,5 → 2,3 mA,
+önmelegedés 1,0 → 0,5 mA). A többi marad: erősítés drift 2,25, INL 1,2,
+kvantálás 0,4 mA. Összeg:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo>+</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo>+</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo>+</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo>=</mo><mn>9</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">0{,}9 + 0{,}9 + 0{,}8 + 2{,}25 + 2{,}25 + 1{,}2 + 0{,}5 + 0{,}4 = 9{,}2</annotation></semantics></math>
+mA – teljesül. Egy szerényebb változat (csak CMRR 100 dB és 50 ppm/K
+referencia: 31 − 7,2 − 4,5 ≈ 19 mA) is megfelel; a kalibrálás
+bizonytalanságát még hozzá kell adni.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el063.html">← 20.3 Oszcillátorok, kristályok és órajel</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el065.html">21.1 Az adatlap olvasása →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

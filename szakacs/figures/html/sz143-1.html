@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Készletszint és rendelendő mennyiség</title>
+<title>Munkaterv-Gantt</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,18 +18,16 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="d">Napi felhasználás</label><input id="d" type="range" min="5" max="20" step="1" value="10" aria-label="Napi felhasználás"><output id="d_o" for="d"></output></div>
-<div class="row"><label for="T">Szállítási ciklus</label><input id="T" type="range" min="1" max="7" step="1" value="3" aria-label="Szállítási ciklus"><output id="T_o" for="T"></output></div>
-<div class="row"><label for="ss">Biztonsági készlet</label><input id="ss" type="range" min="0" max="20" step="1" value="8" aria-label="Biztonsági készlet"><output id="ss_o" for="ss"></output></div>
-<div class="row"><label for="pill">Pillanatnyi készlet a rendeléskor</label><input id="pill" type="range" min="0" max="40" step="1" value="6" aria-label="Pillanatnyi készlet a rendeléskor"><output id="pill_o" for="pill"></output></div>
-<div class="row"><label for="late">Az első szállítás késése</label><input id="late" type="range" min="0" max="2" step="0.5" value="0" aria-label="Az első szállítás késése"><output id="late_o" for="late"></output></div>
+<div class="row"><label for="onte">Öntet kezdése (perc 8:00 után)</label><input id="onte" type="range" min="120" max="240" step="5" value="140" aria-label="Öntet kezdése (perc 8:00 után)"><output id="onte_o" for="onte"></output></div>
+<div class="row"><label for="rizs">Rizs kezdése (perc 8:00 után)</label><input id="rizs" type="range" min="120" max="250" step="5" value="200" aria-label="Rizs kezdése (perc 8:00 után)"><output id="rizs_o" for="rizs"></output></div>
+<div class="row"><label for="szuz">Sertésszűz sütésének kezdése</label><input id="szuz" type="range" min="150" max="240" step="5" value="220" aria-label="Sertésszűz sütésének kezdése"><output id="szuz_o" for="szuz"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 640 340" role="img" aria-label="Fűrészfogszerű készletdiagram: a készlet naponta csökken, a szállításkor a célszintre ugrik; a biztonsági készlet vízszintes vonallal jelölve; a kijelző a képlet szerinti rendelendő mennyiséget és az áru elfogyását mutatja."></svg>
-<p class="small">Tanulási modell: a szállítás a készletet a célszintre (napi · ciklus + biztonsági) tölti fel; a rendelendő mennyiség = célszint − pillanatnyi készlet. Alapadat: 10 kg/nap, 3 napos ciklus, 8 kg biztonsági, 6 kg pillanatnyi → 32 kg. A 8 kg biztonsági készlet a napi felhasználás 0,8-szerese, ezért 1 napos késésnél már elfogy az áru.</p>
+<svg id="v" viewBox="0 0 640 245" role="img" aria-label="Gantt-diagram: a 3 adagos menü műveletei 8:00 és 12:40 között gépenként, a CCP-ellenőrzések jelölve."></svg>
+<p class="small">Mozgasd a három művelet kezdését: egyetlen szakács egyszerre csak egy aktív műveletet végezhet. A CCP-értékek tanulási értékek (ellenőrizendő: NÉBIH-útmutató, HACCP-terv).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"d":"kg/nap", "T":"nap", "ss":"kg", "pill":"kg", "late":"nap"};
+const UN={"onte":"perc", "rizs":"perc", "szuz":"perc"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -41,38 +39,22 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const W=640,H=340;S.setAttribute("viewBox","0 0 "+W+" "+H);
-const fg=css("--fg")||"#111";
-const d=v.d,T=v.T,ss=v.ss,pill=v.pill,late=v.late;
-const L=d*T+ss, order=L-pill, TM=12;
-const X=t=>56+t/TM*560, num=(x,k)=>Number(x).toLocaleString("hu-HU",{maximumFractionDigits:k===undefined?1:k});
-const ymax=Math.max(L,pill+d*T)+8, Y=k=>290-k/ymax*260;
-// szimuláció: események (szállítások) és lineáris szakaszok, nulla alatt nem megy a készlet
-const ev=[];for(let k=1;k*T-0.0001<=TM;k++)ev.push(k*T+(k===1?late:0));
-let t=0,s=pill+d*T,pts=[[0,s]],short=0,shortT=null,minPre=Infinity,minAfter=Infinity;
-function run(to){const t1=Math.min(to,TM);const need=d*(t1-t);if(need>s+1e-9){const tz=t+s/d;pts.push([tz,0]);if(shortT===null)shortT=tz;short+=need-s;s=0;pts.push([t1,0]);}else{s-=need;pts.push([t1,s]);}t=t1;}
-ev.forEach((te,i)=>{if(te>TM)return;run(te);minPre=Math.min(minPre,s);const q=Math.max(0,L-s);s+=q;pts.push([te,s]);});
-run(TM);
-el("line",{x1:X(0),x2:X(TM),y1:Y(0),y2:Y(0),stroke:fg});el("line",{x1:X(0),x2:X(0),y1:Y(0),y2:Y(ymax),stroke:fg});
-for(let k=0;k<=TM;k+=1){el("text",{x:X(k),y:Y(0)+16,"text-anchor":"middle","font-size":11},String(k));}
-const step=ymax>60?20:10;for(let k=0;k<=ymax;k+=step){el("text",{x:X(0)-6,y:Y(k)+4,"text-anchor":"end","font-size":11},String(k));el("line",{x1:X(0),x2:X(TM),y1:Y(k),y2:Y(k),stroke:css("--grid")||"#ddd","stroke-width":0.6});}
-el("text",{x:X(TM/2),y:Y(0)+33,"text-anchor":"middle","font-size":12},"idő (nap)");
-el("text",{x:14,y:Y(ymax/2),"font-size":12,transform:"rotate(-90 14 "+Y(ymax/2)+")","text-anchor":"middle"},"készlet (kg)");
-// biztonsági készlet és célszint
-el("line",{x1:X(0),x2:X(TM),y1:Y(ss),y2:Y(ss),stroke:"#b71c1c","stroke-width":1.6,"stroke-dasharray":"7 4"});
-el("text",{x:X(TM)-4,y:Y(ss)-5,"text-anchor":"end","font-size":12,fill:"#b71c1c"},"biztonsági készlet: "+ss+" kg");
-el("line",{x1:X(0),x2:X(TM),y1:Y(L),y2:Y(L),stroke:"#888","stroke-width":1,"stroke-dasharray":"2 3"});
-el("text",{x:X(0)+4,y:Y(L)-5,"font-size":12,fill:"#666"},"célszint: "+d+" · "+T+" + "+ss+" = "+L+" kg");
-ev.forEach(te=>{if(te<=TM)el("line",{x1:X(te),x2:X(te),y1:Y(0),y2:Y(ymax),stroke:"#999","stroke-dasharray":"6 3 2 3"});});
-el("path",{d:pts.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join(""),fill:"none",stroke:"#1f4e79","stroke-width":3});
-// az első szállítás: pillanatnyi készlet és rendelés
-const t1=ev[0];
-if(t1<=TM){const pre=Math.max(0,pill-d*late);el("rect",{x:X(t1)-4,y:Y(pre)-4,width:8,height:8,fill:"white",stroke:fg,"stroke-width":2});
- el("text",{x:X(t1)+8,y:Y(L/2),"font-size":13,"font-weight":"bold"},"rendelendő: "+num(order,0)+" kg");}
-const bad=short>0.05;
-status("Rendelendő mennyiség = napi · ciklus + biztonsági − pillanatnyi = "+d+" · "+T+" + "+ss+" − "+pill+" = <b>"+num(order,0)+" kg</b>"+(order<0?" (negatív: nem kell rendelni)":"")+
- ". A biztonsági készlet "+num(ss/d,1)+" napnyi felhasználást fedez. "+
- (bad?'<br><span class="bad">Az áru elfogy: kb. a '+num(shortT,1)+'. napon, összesen ≈ '+num(short,1)+' kg hiány.</span>':'<br><span class="ok">Az áru nem fogy el'+(late>0?" a késés ellenére sem":"")+"; a legalacsonyabb szint a szállítás előtt "+num(minPre,1)+" kg.</span>"));
+const T0=[["átvétel","hűtő",0,15],["zöldség","munkalap",15,35],["hús","munkalap",35,60],["leves alap","tűzhely",60,90],["leves főzés","tűzhely",90,120],
+ ["turmix","botmixer",120,140],["öntet","tűzhely",v.onte,v.onte+20],["rizs","tűzhely",v.rizs,v.rizs+20],["sertésszűz","sütő",v.szuz,v.szuz+30],
+ ["tál. előkészítés","munkalap",250,270],["tálalás","munkalap",270,280]];
+const R=["munkalap","tűzhely","sütő","botmixer","hűtő","szakács (aktív)"], X=t=>150+t*1.7, line=css("--line")||"#000";
+for(let t=0;t<=280;t+=30){el("line",{x1:X(t),y1:10,x2:X(t),y2:220,stroke:css("--grid")||"#ccc"});el("text",{x:X(t),y:236,"text-anchor":"middle","font-size":11},(8+Math.floor(t/60))+":"+String(t%60).padStart(2,"0"));}
+R.forEach((r,i)=>el("text",{x:4,y:30+i*34,"font-size":12},r));
+const bad=new Set();
+for(let i=0;i<T0.length;i++)for(let j=i+1;j<T0.length;j++){const a=T0[i],b=T0[j];if(a[2]<b[3]&&b[2]<a[3]){bad.add(i);bad.add(j);}}
+T0.forEach((t,i)=>{[t[1],"szakács (aktív)"].forEach(r=>{const y=14+R.indexOf(r)*34;
+  el("rect",{x:X(t[2]),y:y,width:(t[3]-t[2])*1.7,height:24,fill:bad.has(i)?css("--bad"):"#c4c4c4",stroke:line,"stroke-width":bad.has(i)?3:1});});
+  if(t[3]-t[2]>=20)el("text",{x:X((t[2]+t[3])/2),y:14+R.indexOf(t[1])*34+16,"text-anchor":"middle","font-size":10.5,fill:"#111"},t[0]);});
+el("line",{x1:X(270),y1:6,x2:X(270),y2:220,stroke:line,"stroke-dasharray":"6 3","stroke-width":2});
+const late=v.szuz+30>250, rl=v.rizs+20>250;
+status((bad.size?'<span class="bad">Ütközés: egyetlen szakács két aktív műveletet végezne egyszerre (piros sávok).</span><br>':'<span class="ok">Nincs ütközés az aktív műveletek között.</span><br>')+
+ (late?'<span class="bad">A sertésszűz nem készül el 12:10-ig (maghőmérséklet-CCP + 5 perc pihentetés kell).</span><br>':'')+(rl?'<span class="bad">A rizs nem készül el a tálalás előkészítéséig.</span><br>':'')+
+ "Öntet: "+(8+Math.floor(v.onte/60))+":"+String(v.onte%60).padStart(2,"0")+", rizs: "+(8+Math.floor(v.rizs/60))+":"+String(v.rizs%60).padStart(2,"0")+", sertésszűz: "+(8+Math.floor(v.szuz/60))+":"+String(v.szuz%60).padStart(2,"0")+" kezdéssel.");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

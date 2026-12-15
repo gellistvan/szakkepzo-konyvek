@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>4.3 A csomóponti potenciálok módszere és az MNA-megoldó –
+Elektronika és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz1">I. RÉSZ – Indulás és az áramkörök törvényei</a> › <a href="index.html#elch03">4 Hálózatszámítási módszerek</a></p>
+<div class="links"><a class="prev" rel="prev" href="el010.html">← 4.2 Szuperpozíció és forrásátalakítás</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el012.html">4.4 Nemlineáris elemek és a munkapont →</a></div>
+</nav>
+<h2 data-number="4.3" id="el011"><span
+class="header-section-number">4.3</span> A csomóponti potenciálok
+módszere és az MNA-megoldó</h2>
+<p>Ennek az alfejezetnek a végére fel tudod írni egy ellenálláshálózat
+csomóponti egyenleteit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mi>𝐮</mi><mo>=</mo><mi>𝐢</mi></mrow><annotation encoding="application/x-tex">G\mathbf u = \mathbf i</annotation></semantics></math>
+mátrixos alakban, kezelni tudod a feszültségforrást egy kiegészítő
+ismeretlennel (módosított csomóponti módszer), érted az elemek
+„bélyegzésének” elvét, és meg tudsz oldani egy hálózatot a könyv
+<code>elkit.dc</code> moduljával, a hibaüzenetből felismerve a lebegő
+csomópontot.</p>
+<h3 data-number="4.3.1" id="motiváció"><span
+class="header-section-number">4.3.1</span> Motiváció</h3>
+<p>A szenzormodul 12 V-os bemenetéről egy ellenálláslánc kap tápot, és a
+lánc egyik pontjába egy áramkimenetű érzékelő (a jelét áramként adó
+érzékelő) 1 mA-t táplál be. A hálózatnak három nem föld csomópontja, két
+forrása és négy ellenállása van:</p>
+<figure>
+<img src="assets/el011-diagram-1.png"
+alt="A példahálózat három csomóponttal - A csomópontok neve: be, a, b; a referencia a föld (0 V)" />
+<figcaption aria-hidden="true">A példahálózat három csomóponttal - A
+csomópontok neve: be, a, b; a referencia a föld (0 V)</figcaption>
+</figure>
+<p>Soros–párhuzamos egyszerűsítéssel itt még elboldogulnál,
+szuperpozícióval is. Egy tíz csomópontos hálózatnál viszont már kell egy
+<strong>recept</strong>, amely mindig ugyanúgy működik, és amelyet a
+számítógép is végre tud hajtani. Pontosan ezt teszik az
+áramkör-szimulátorok.</p>
+<h3 data-number="4.3.2" id="szemlélet"><span
+class="header-section-number">4.3.2</span> Szemlélet</h3>
+<p>Minden csomópontra felírhatsz egy „könyvelést”: <strong>ami az
+ellenállásokon keresztül elfolyik, az egyenlő azzal, amit a források
+odavisznek</strong>. Ez a <a href="el007.html">Kirchhoff törvényei,
+soros és párhuzamos kapcsolás</a> csomóponti törvénye. Ha minden áramot
+a csomóponti feszültségekkel fejezel ki, az egyenletekben csak a
+csomóponti feszültségek maradnak ismeretlenek. Annyi egyenletet kapsz,
+ahány ismeretlent.</p>
+<h3 data-number="4.3.3" id="formalizmus"><span
+class="header-section-number">4.3.3</span> Formalizmus</h3>
+<h4 data-number="4.3.3.1"
+id="referencia-és-csomóponti-feszültségek"><span
+class="header-section-number">4.3.3.1</span> Referencia és csomóponti
+feszültségek</h4>
+<p><strong>Definíció.</strong> Válasszunk egy
+<strong>referenciacsomópontot</strong> (általában a föld, jele 0),
+amelynek feszültsége definíció szerint 0 V. A többi csomópont
+<strong>csomóponti feszültsége</strong> a referenciához mért
+feszültsége. Két csomópont között az elemen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>a</mi></msub><mo>−</mo><msub><mi>u</mi><mi>b</mi></msub></mrow><annotation encoding="application/x-tex">u_a - u_b</annotation></semantics></math>
+feszültség esik.</p>
+<p>A módszer neve <strong>csomóponti potenciálok módszere</strong>
+(nodal analysis). A föld nem „nyeli el” az áramot: csak a nullapont, a
+rá felírt egyenlet a többiből következik, ezért elhagyjuk.</p>
+<h4 data-number="4.3.3.2" id="a-csomóponti-egyenlet-vezetésekkel"><span
+class="header-section-number">4.3.3.2</span> A csomóponti egyenlet
+vezetésekkel</h4>
+<p>Egy ellenállás vezetése
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>1</mn><mi>/</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">G = 1/R</annotation></semantics></math>
+(siemens, S). A rajta
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>-ból
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
+felé folyó áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub><mo>=</mo><mi>G</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mi>a</mi></msub><mo>−</mo><msub><mi>u</mi><mi>b</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">i_{ab} = G(u_a - u_b)</annotation></semantics></math>.
+Ellenőrzés:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mo>⋅</mo><mi mathvariant="normal">V</mi><mo>=</mo><mi mathvariant="normal">A</mi></mrow><annotation encoding="application/x-tex">\mathrm{S} \cdot \mathrm{V} = \mathrm{A}</annotation></semantics></math>,
+a kényelmes mérnöki egységekben
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">S</mi></mrow><mo>⋅</mo><mi mathvariant="normal">V</mi><mo>=</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{mS} \cdot \mathrm{V} = \mathrm{mA}</annotation></semantics></math>.</p>
+<p>Vegyünk először egy egyszerűbb, feszültségforrás nélküli hálózatot:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">I = 2</annotation></semantics></math>
+mA folyik be az A csomópontba,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+= 1 kΩ az A-tól a földre,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+= 2,2 kΩ A és B között,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>3</mn></msub><annotation encoding="application/x-tex">R_3</annotation></semantics></math>
+= 4,7 kΩ a B-től a földre. A két csomópontra:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>G</mi><mn>1</mn></msub><msub><mi>u</mi><mi>A</mi></msub><mo>+</mo><msub><mi>G</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mi>A</mi></msub><mo>−</mo><msub><mi>u</mi><mi>B</mi></msub><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>I</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>G</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mi>B</mi></msub><mo>−</mo><msub><mi>u</mi><mi>A</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><msub><mi>G</mi><mn>3</mn></msub><msub><mi>u</mi><mi>B</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>0</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+G_1 u_A + G_2 (u_A - u_B) &amp;= I \\
+G_2 (u_B - u_A) + G_3 u_B &amp;= 0
+\end{aligned}</annotation></semantics></math></p>
+<p>Rendezve az ismeretlenek szerint:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mo stretchy="false" form="prefix">(</mo><msub><mi>G</mi><mn>1</mn></msub><mo>+</mo><msub><mi>G</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>u</mi><mi>A</mi></msub><mo>−</mo><msub><mi>G</mi><mn>2</mn></msub><msub><mi>u</mi><mi>B</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>I</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>−</mi><msub><mi>G</mi><mn>2</mn></msub><msub><mi>u</mi><mi>A</mi></msub><mo>+</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>G</mi><mn>2</mn></msub><mo>+</mo><msub><mi>G</mi><mn>3</mn></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>u</mi><mi>B</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>0</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+(G_1 + G_2) u_A - G_2 u_B &amp;= I \\
+-G_2 u_A + (G_2 + G_3) u_B &amp;= 0
+\end{aligned}</annotation></semantics></math></p>
+<h4 data-number="4.3.3.3" id="mátrixos-alak"><span
+class="header-section-number">4.3.3.3</span> Mátrixos alak</h4>
+<p>Egy <strong>mátrix</strong> számok téglalap alakú táblázata, egy
+<strong>vektor</strong> egy oszlopnyi szám. Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi>𝐱</mi></mrow><annotation encoding="application/x-tex">A\mathbf x</annotation></semantics></math>
+szorzat
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>-adik
+eleme: az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>-adik
+sorának elemeit rendre megszorozzuk
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐱</mi><annotation encoding="application/x-tex">\mathbf x</annotation></semantics></math>
+elemeivel, és összeadjuk. Így a két egyenlet egyetlen egyenletként
+írható:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>G</mi><mn>1</mn></msub><mo>+</mo><msub><mi>G</mi><mn>2</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><msub><mi>G</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><msub><mi>G</mi><mn>2</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>G</mi><mn>2</mn></msub><mo>+</mo><msub><mi>G</mi><mn>3</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>A</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>B</mi></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mi>I</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">röviden</mtext><mspace width="2.0em"></mspace><mi>G</mi><mi>𝐮</mi><mo>=</mo><mi>𝐢</mi></mrow><annotation encoding="application/x-tex">\begin{bmatrix} G_1 + G_2 &amp; -G_2 \\ -G_2 &amp; G_2 + G_3 \end{bmatrix}
+\begin{bmatrix} u_A \\ u_B \end{bmatrix} = \begin{bmatrix} I \\ 0 \end{bmatrix},
+\qquad \text{röviden} \qquad G\mathbf u = \mathbf i</annotation></semantics></math></p>
+<p>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>
+<strong>vezetésmátrix</strong> ránézésre felírható:</p>
+<ul>
+<li>a <strong>főátlóban</strong> (bal felsőtől jobb alsóig) az adott
+csomóponthoz kapcsolódó összes vezetés összege;</li>
+<li>az átlón kívül a két csomópont közötti vezetés
+<strong>mínusz</strong> előjellel (nincs közvetlen elem: 0);</li>
+<li>a jobb oldalon az adott csomópontba <strong>befolyó</strong>
+forrásáramok előjeles összege.</li>
+</ul>
+<p>Ellenállásokból és áramforrásokból álló hálózatnál a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>
+mátrix szimmetrikus.</p>
+<h4 data-number="4.3.3.4" id="megoldás-gauss-elimináció-és-numpy"><span
+class="header-section-number">4.3.3.4</span> Megoldás: Gauss-elimináció
+és numpy</h4>
+<p>Számokkal, mS-ban:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">G_1 = 1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn></mrow><annotation encoding="application/x-tex">G_2 = 0{,}4545</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>3</mn></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn></mrow><annotation encoding="application/x-tex">G_3 = 0{,}2128</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>6673</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>A</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>B</mi></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>2</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\begin{bmatrix} 1{,}4545 &amp; -0{,}4545 \\ -0{,}4545 &amp; 0{,}6673 \end{bmatrix}
+\begin{bmatrix} u_A \\ u_B \end{bmatrix} = \begin{bmatrix} 2 \\ 0 \end{bmatrix}</annotation></semantics></math></p>
+<p>A <strong>Gauss-elimináció</strong> lényege: egy egyenlet
+többszörösét hozzáadjuk egy másikhoz úgy, hogy egy ismeretlen kiessen.
+Az első sor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3125</mn></mrow><annotation encoding="application/x-tex">0{,}4545/1{,}4545 = 0{,}3125</annotation></semantics></math>-szörösét
+a másodikhoz adva:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>6673</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3125</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>B</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3125</mn><mo>⋅</mo><mn>2</mn><mspace width="1.0em"></mspace><mtext mathvariant="normal">azaz</mtext><mspace width="1.0em"></mspace><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5253</mn><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>B</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>625</mn></mrow><annotation encoding="application/x-tex">(0{,}6673 - 0{,}3125 \cdot 0{,}4545)\, u_B = 0{,}3125 \cdot 2
+\quad\text{azaz}\quad 0{,}5253\, u_B = 0{,}625</annotation></semantics></math></p>
+<p>tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>B</mi></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>190</mn></mrow><annotation encoding="application/x-tex">u_B = 1{,}190</annotation></semantics></math>
+V, majd az első egyenletből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>A</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>190</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>747</mn></mrow><annotation encoding="application/x-tex">u_A = (2 + 0{,}4545 \cdot 1{,}190)/1{,}4545 = 1{,}747</annotation></semantics></math>
+V. Ellenőrzés soros–párhuzamos egyszerűsítéssel:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>∥</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mn>2</mn></msub><mo>+</mo><msub><mi>R</mi><mn>3</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>873</mn></mrow><annotation encoding="application/x-tex">R_1 \parallel (R_2 + R_3) = 873</annotation></semantics></math>
+Ω, 2 mA ezen 1,747 V-ot ejt. A gép ugyanezt csinálja nagyobb rendszerre:
+<code>numpy.linalg.solve(A, b)</code>.</p>
+<p>Ha az elimináció során egy sorból minden együttható eltűnik, a mátrix
+<strong>szinguláris</strong>: az egyenletek nem határozzák meg
+egyértelműen az ismeretleneket. Villamosan ez többnyire <strong>lebegő
+csomópontot</strong> jelent (nincs egyenáramú útja a földhöz, a
+feszültsége bármi lehet), vagy egymásnak ellentmondó, párhuzamos
+feszültségforrásokat.</p>
+<h4 data-number="4.3.3.5"
+id="a-feszültségforrás-módosított-csomóponti-módszer"><span
+class="header-section-number">4.3.3.5</span> A feszültségforrás:
+módosított csomóponti módszer</h4>
+<p>A feszültségforrás árama nem fejezhető ki a feszültségéből:
+bármekkora lehet. A <strong>módosított csomóponti módszer</strong>
+(modified nodal analysis, MNA) ezért új ismeretlent vesz fel, a forrás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>i</mi><mi>V</mi></msub><annotation encoding="application/x-tex">i_V</annotation></semantics></math>
+áramát, és hozzáad egy új egyenletet, a forrás saját törvényét:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>p</mi></msub><mo>−</mo><msub><mi>u</mi><mi>m</mi></msub><mo>=</mo><mi>U</mi></mrow><annotation encoding="application/x-tex">u_p - u_m = U</annotation></semantics></math>,
+ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+a pozitív,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+a negatív kapocs.</p>
+<p>Az <code>elkit.dc</code> konvenciója:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>i</mi><mi>V</mi></msub><annotation encoding="application/x-tex">i_V</annotation></semantics></math>
+a pozitív kapcson <strong>kifelé</strong>, a külső körbe folyó áram. A
+példahálózatra, a <code>be</code> csomópontot is felírva:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">be:</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mi>G</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>u</mi><mi>a</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>i</mi><mi>V</mi></msub><mo>=</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">a:</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mi>G</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mi>a</mi></msub><mo>−</mo><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><msub><mi>G</mi><mn>2</mn></msub><msub><mi>u</mi><mi>a</mi></msub><mo>+</mo><msub><mi>G</mi><mn>3</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mi>a</mi></msub><mo>−</mo><msub><mi>u</mi><mi>b</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">b:</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mi>G</mi><mn>3</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mi>b</mi></msub><mo>−</mo><msub><mi>u</mi><mi>a</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><msub><mi>G</mi><mn>4</mn></msub><msub><mi>u</mi><mi>b</mi></msub><mo>=</mo><msub><mi>I</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">forrás:</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mn>1</mn></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\text{be:}\quad &amp; G_1 (u_{be} - u_a) - i_V = 0 \\
+\text{a:}\quad &amp; G_1 (u_a - u_{be}) + G_2 u_a + G_3 (u_a - u_b) = 0 \\
+\text{b:}\quad &amp; G_3 (u_b - u_a) + G_4 u_b = I_1 \\
+\text{forrás:}\quad &amp; u_{be} = U_1
+\end{aligned}</annotation></semantics></math></p>
+<p>Blokkokra bontva az MNA-rendszer alakja:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mi>G</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>B</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>C</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>D</mi></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mi>𝐮</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>𝐢</mi><mi>V</mi></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mi>𝐢</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>𝐞</mi></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\begin{bmatrix} G &amp; B \\ C &amp; D \end{bmatrix}
+\begin{bmatrix} \mathbf u \\ \mathbf i_V \end{bmatrix} =
+\begin{bmatrix} \mathbf i \\ \mathbf e \end{bmatrix}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>
+a vezetésmátrix,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+a forrásáramok helye a csomóponti egyenletekben,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+a forrásegyenletek együtthatói,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+független forrásnál nulla,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐞</mi><annotation encoding="application/x-tex">\mathbf e</annotation></semantics></math>
+a forrásfeszültségek vektora. Egy másik irodalomban a forrásáramot
+fordítva veszik fel, és a mátrix szimmetrikus lesz; a megoldás ugyanaz,
+csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>i</mi><mi>V</mi></msub><annotation encoding="application/x-tex">i_V</annotation></semantics></math>
+előjele más.</p>
+<h4 data-number="4.3.3.6" id="bélyegzés-stamp"><span
+class="header-section-number">4.3.3.6</span> Bélyegzés (stamp)</h4>
+<p>A mátrixot nem egyenletenként, hanem <strong>elemenként</strong>
+érdemes felépíteni. Minden elem a saját helyeire ad hozzá néhány számot,
+ez a <strong>bélyege</strong> (stamp). A föld sorát és oszlopát
+egyszerűen kihagyjuk. A táblázatban
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+a forráshoz felvett új sor/oszlop,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>p</mi></msub><mo>,</mo><msub><mi>c</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">c_p, c_m</annotation></semantics></math>
+a vezérlő feszültség két csomópontja.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Elem</th>
+<th>A mátrixba</th>
+<th>A jobb oldalra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ellenállás,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mi>G</mi></mrow><annotation encoding="application/x-tex">+G</annotation></semantics></math>
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>,</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(p,p)</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(m,m)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>G</mi></mrow><annotation encoding="application/x-tex">-G</annotation></semantics></math>
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>,</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(p,m)</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(m,p)</annotation></semantics></math>
+helyre</td>
+<td>–</td>
+</tr>
+<tr>
+<td>áramforrás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>-ből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>-be</td>
+<td>–</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">-I</annotation></semantics></math>
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">+I</annotation></semantics></math>
+az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+sorba</td>
+</tr>
+<tr>
+<td>feszültségforrás,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+a pozitív</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>,</mo><mi>k</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(p,k)</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mi>k</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(m,k)</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">+1</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>k</mi><mo>,</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(k,p)</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">+1</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>k</mi><mo>,</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(k,m)</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+sor:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math></td>
+</tr>
+<tr>
+<td>feszültségvezérelt feszültségforrás, erősítés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math></td>
+<td>mint a feszültségforrás, plusz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>k</mi><mo>,</mo><msub><mi>c</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(k,c_p)</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>μ</mi></mrow><annotation encoding="application/x-tex">-\mu</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>k</mi><mo>,</mo><msub><mi>c</mi><mi>m</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(k,c_m)</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mi>μ</mi></mrow><annotation encoding="application/x-tex">+\mu</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+sor: 0</td>
+</tr>
+<tr>
+<td>feszültségvezérelt áramforrás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>-ből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>-be</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>,</mo><msub><mi>c</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(p,c_p)</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mi>g</mi></mrow><annotation encoding="application/x-tex">+g</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>,</mo><msub><mi>c</mi><mi>m</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(p,c_m)</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>g</mi></mrow><annotation encoding="application/x-tex">-g</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><msub><mi>c</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(m,c_p)</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>g</mi></mrow><annotation encoding="application/x-tex">-g</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><msub><mi>c</mi><mi>m</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(m,c_m)</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mi>g</mi></mrow><annotation encoding="application/x-tex">+g</annotation></semantics></math></td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>vezérelt forrás</strong> értéke egy máshol mért
+feszültségtől függ. A feszültségvezérelt feszültségforrás az ideális
+műveleti erősítő modellje, a feszültségvezérelt áramforrás a tranzisztor
+kisjelű modelljéé; az <code>elkit.dc</code> az elsőt tartalmazza
+(<code>add_vcvs</code>).</p>
+<figure id="fig-el011-mna-folyamat">
+<img src="figures/img/el011-mna-folyamat.png" style="width:95.0%"
+alt="Folyamatábra: a netlistából bélyegzéssel 4 x 4-es mátrix készül, ennek megoldása u_be 12 V, u_a 7,47 V, u_b 2,135 V és i_U1 4,53 mA, végül a csomóponti áramösszegek nullát adnak" />
+<figcaption>Netlista, bélyegzés, egyenletrendszer, megoldás és
+ellenőrzés</figcaption>
+</figure>
+<p>A <strong>netlista</strong> (netlist) az áramkör szöveges leírása:
+soronként egy elem neve, a csomópontjai és az értéke. Ebből minden más
+gépiesen következik.</p>
+<h4 data-number="4.3.3.7" id="a-hurokáramok-módszere-röviden"><span
+class="header-section-number">4.3.3.7</span> A hurokáramok módszere
+röviden</h4>
+<p>Duális módszer: minden független hurokhoz egy
+<strong>hurokáramot</strong> rendelünk, és a huroktörvényt írjuk fel.
+Két hurok, 12 V-os forrás,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+= 1 kΩ az első,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+= 2,2 kΩ a közös,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>3</mn></msub><annotation encoding="application/x-tex">R_3</annotation></semantics></math>
+= 1 kΩ a második hurokban:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><msub><mi>R</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><msub><mi>R</mi><mn>2</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>R</mi><mn>2</mn></msub><mo>+</mo><msub><mi>R</mi><mn>3</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mi>a</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mi>b</mi></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>12</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\begin{bmatrix} R_1 + R_2 &amp; -R_2 \\ -R_2 &amp; R_2 + R_3 \end{bmatrix}
+\begin{bmatrix} I_a \\ I_b \end{bmatrix} = \begin{bmatrix} 12 \\ 0 \end{bmatrix}</annotation></semantics></math></p>
+<p>(kΩ, mA, V). A megoldás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>a</mi></msub><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>11</mn></mrow><annotation encoding="application/x-tex">I_a = 7{,}11</annotation></semantics></math>
+mA,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>b</mi></msub><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>89</mn></mrow><annotation encoding="application/x-tex">I_b = 4{,}89</annotation></semantics></math>
+mA, az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+feszültsége
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>11</mn><mo>−</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>89</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>89</mn></mrow><annotation encoding="application/x-tex">2{,}2 \cdot (7{,}11 - 4{,}89) = 4{,}89</annotation></semantics></math>
+V. Kézzel azt érdemes választani, amelyik kevesebb ismeretlent ad. A
+hurokmódszer viszont síkba rajzolható hálózatot feltételez és a gép
+számára körülményesebb, ezért a szimulátorok MNA-t használnak.</p>
+<p><strong>Továbbvitt eredmény.</strong> Az MNA-megoldó
+(<code>elkit.dc</code>: elemlista, <code>solve</code>,
+<code>Solution.v/i/power</code>, <code>thevenin</code>) a <a
+href="el012.html">Nemlineáris elemek és a munkapont</a>, a <a
+href="el034.html">Váltakozó áramú hálózatszámítás és teljesítmény</a>,
+<a href="el049.html">Az ideális műveleti erősítő és a negatív
+visszacsatolás</a>, az <a href="el064.html">Érzékelők illesztése és a
+jelút hibaköltségvetése</a> és a <a href="el080.html">Szimuláció és
+ellenőrzés</a> alapja. A mátrixos csomóponti alak komplex számokkal
+váltakozó áramra is kiterjeszthető (<a href="el034.html">Váltakozó áramú
+hálózatszámítás és teljesítmény</a>), a vezérelt forrás bélyege pedig az
+<a href="el044.html">Erősítő alapkapcsolások és a kisjelű modell</a> és
+a műveleti erősítő modelljéhez kell. A lineáris egyenletrendszerekről
+bővebben a gyűjtemény <em>Lineáris algebra kezdőknek</em> könyve
+szól.</p>
+<h3 data-number="4.3.4"
+id="kézi-számpélda-a-három-csomópontos-hálózat"><span
+class="header-section-number">4.3.4</span> Kézi számpélda: a három
+csomópontos hálózat</h3>
+<p>Vezetések mS-ban:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">G_1 = 1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn></mrow><annotation encoding="application/x-tex">G_2 = 0{,}4545</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>3</mn></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn></mrow><annotation encoding="application/x-tex">G_3 = 0{,}2128</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>4</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">G_4 = 1</annotation></semantics></math>.
+A bélyegek összege:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>667</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>213</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>213</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>213</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>a</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>b</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>i</mi><mi>V</mi></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>12</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\begin{bmatrix}
+1 &amp; -1 &amp; 0 &amp; -1 \\
+-1 &amp; 1{,}667 &amp; -0{,}213 &amp; 0 \\
+0 &amp; -0{,}213 &amp; 1{,}213 &amp; 0 \\
+1 &amp; 0 &amp; 0 &amp; 0
+\end{bmatrix}
+\begin{bmatrix} u_{be} \\ u_a \\ u_b \\ i_V \end{bmatrix} =
+\begin{bmatrix} 0 \\ 0 \\ 1 \\ 12 \end{bmatrix}</annotation></semantics></math></p>
+<p><strong>1.</strong> Az utolsó sor azonnal adja:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">u_{be} = 12</annotation></semantics></math>
+V.</p>
+<p><strong>2.</strong> Ezt beírva az a és b sorba, 2×2-es rendszer
+marad:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6673</mn><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>a</mi></msub><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>b</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>12</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>a</mi></msub><mo>+</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>b</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>1</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+1{,}6673\, u_a - 0{,}2128\, u_b &amp;= 12 \\
+-0{,}2128\, u_a + 1{,}2128\, u_b &amp;= 1
+\end{aligned}</annotation></semantics></math></p>
+<p><strong>3.</strong> Elimináció: az első sor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6673</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1276</mn></mrow><annotation encoding="application/x-tex">0{,}2128/1{,}6673 = 0{,}1276</annotation></semantics></math>-szorosát
+a másodikhoz adjuk:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1276</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>b</mi></msub><mo>=</mo><mn>1</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1276</mn><mo>⋅</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">(1{,}2128 - 0{,}1276 \cdot 0{,}2128)\,u_b = 1 + 0{,}1276 \cdot 12</annotation></semantics></math>,
+azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>1856</mn><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>b</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>531</mn></mrow><annotation encoding="application/x-tex">1{,}1856\, u_b = 2{,}531</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>b</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>135</mn></mrow><annotation encoding="application/x-tex">u_b = 2{,}135</annotation></semantics></math>
+V. Visszahelyettesítve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>a</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>12</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn><mo>⋅</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>135</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6673</mn><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>470</mn></mrow><annotation encoding="application/x-tex">u_a = (12 + 0{,}2128 \cdot 2{,}135)/1{,}6673 = 7{,}470</annotation></semantics></math>
+V.</p>
+<p><strong>4.</strong> Az első sorból
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mi>V</mi></msub><mo>=</mo><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>u</mi><mi>a</mi></msub><mo>=</mo><mn>12</mn><mo>−</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>470</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>530</mn></mrow><annotation encoding="application/x-tex">i_V = u_{be} - u_a = 12 - 7{,}470 = 4{,}530</annotation></semantics></math>
+mA.</p>
+<p><strong>5. Ellenőrzés.</strong> Az a csomópontba az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>-en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>530</mn></mrow><annotation encoding="application/x-tex">4{,}530</annotation></semantics></math>
+mA jön, elmegy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>-n
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>470</mn><mi>/</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>395</mn></mrow><annotation encoding="application/x-tex">7{,}470/2{,}2 = 3{,}395</annotation></semantics></math>
+mA és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>3</mn></msub><annotation encoding="application/x-tex">R_3</annotation></semantics></math>-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>470</mn><mo>−</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>135</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>135</mn></mrow><annotation encoding="application/x-tex">(7{,}470 - 2{,}135)/4{,}7 = 1{,}135</annotation></semantics></math>
+mA; a különbség nulla. A b csomópontba
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>135</mn><mo>+</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>000</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>135</mn></mrow><annotation encoding="application/x-tex">1{,}135 + 1{,}000 = 2{,}135</annotation></semantics></math>
+mA érkezik, és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>4</mn></msub><annotation encoding="application/x-tex">R_4</annotation></semantics></math>-en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>135</mn><mi>/</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">2{,}135/1</annotation></semantics></math>
+mA megy el. <strong>A KCL-maradék</strong> (a csomópontba be- és kimenő
+áramok különbsége) tehát nulla.</p>
+<figure id="fig-el011-mna-belyeg">
+<div class="fig-interactive"><iframe src="figures/html/el011-mna-belyeg.html" title="Hat táblázat: a 4 x 4-es mátrix és a jobb oldal U1, R1, R2, R3, R4 és I1 bélyegzése után; az új vagy megváltozott cellák színezve" loading="lazy" style="width:100%;border:0;height:630px"></iframe><noscript><img src="figures/img/el011-mna-belyeg.png" style="width:100.0%"
+alt="Hat táblázat: a 4 x 4-es mátrix és a jobb oldal U1, R1, R2, R3, R4 és I1 bélyegzése után; az új vagy megváltozott cellák színezve" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el011-mna-belyeg.png" style="width:100.0%"
+alt="Hat táblázat: a 4 x 4-es mátrix és a jobb oldal U1, R1, R2, R3, R4 és I1 bélyegzése után; az új vagy megváltozott cellák színezve" /></details></div>
+<figcaption>Az MNA-mátrix elemenkénti felépülése</figcaption>
+</figure>
+<h3 data-number="4.3.5" id="kód"><span
+class="header-section-number">4.3.5</span> Kód</h3>
+<p>Először egy saját, néhány soros MNA-megoldót írunk, hogy lásd: nincs
+benne varázslat.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>netlista <span class="op">=</span> [(<span class="st">&quot;V&quot;</span>, <span class="st">&quot;U1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">12.0</span>), (<span class="st">&quot;R&quot;</span>, <span class="st">&quot;R1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="fl">1e3</span>),</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>            (<span class="st">&quot;R&quot;</span>, <span class="st">&quot;R2&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">2.2e3</span>), (<span class="st">&quot;R&quot;</span>, <span class="st">&quot;R3&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>, <span class="fl">4.7e3</span>),</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>            (<span class="st">&quot;R&quot;</span>, <span class="st">&quot;R4&quot;</span>, <span class="st">&quot;b&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1e3</span>), (<span class="st">&quot;I&quot;</span>, <span class="st">&quot;I1&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="st">&quot;b&quot;</span>, <span class="fl">1e-3</span>)]</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mini_mna(netlista):</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    csomo <span class="op">=</span> []</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _, _, p, m, _ <span class="kw">in</span> netlista:</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        csomo <span class="op">+=</span> [n <span class="cf">for</span> n <span class="kw">in</span> (p, m) <span class="cf">if</span> n <span class="op">!=</span> <span class="st">&quot;0&quot;</span> <span class="kw">and</span> n <span class="kw">not</span> <span class="kw">in</span> csomo]</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    forrasok <span class="op">=</span> [nev <span class="cf">for</span> t, nev, <span class="op">*</span>_ <span class="kw">in</span> netlista <span class="cf">if</span> t <span class="op">==</span> <span class="st">&quot;V&quot;</span>]</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    ix <span class="op">=</span> {n: k <span class="cf">for</span> k, n <span class="kw">in</span> <span class="bu">enumerate</span>(csomo <span class="op">+</span> forrasok)}</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    A, b <span class="op">=</span> np.zeros((<span class="bu">len</span>(ix), <span class="bu">len</span>(ix))), np.zeros(<span class="bu">len</span>(ix))</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> add(sor, oszlop, ertek):</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> sor <span class="kw">in</span> ix <span class="kw">and</span> oszlop <span class="kw">in</span> ix:             <span class="co"># a föld sora/oszlopa kimarad</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>            A[ix[sor], ix[oszlop]] <span class="op">+=</span> ertek</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t, nev, p, m, v <span class="kw">in</span> netlista:</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> t <span class="op">==</span> <span class="st">&quot;R&quot;</span>:</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>            g <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> v</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>            add(p, p, g)<span class="op">;</span> add(m, m, g)<span class="op">;</span> add(p, m, <span class="op">-</span>g)<span class="op">;</span> add(m, p, <span class="op">-</span>g)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">elif</span> t <span class="op">==</span> <span class="st">&quot;I&quot;</span>:</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> n, s <span class="kw">in</span> ((p, <span class="op">-</span><span class="dv">1</span>), (m, <span class="dv">1</span>)):</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> n <span class="kw">in</span> ix:</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>                    b[ix[n]] <span class="op">+=</span> s <span class="op">*</span> v</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>            add(p, nev, <span class="op">-</span><span class="dv">1</span>)<span class="op">;</span> add(m, nev, <span class="dv">1</span>)<span class="op">;</span> add(nev, p, <span class="dv">1</span>)<span class="op">;</span> add(nev, m, <span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>            b[ix[nev]] <span class="op">=</span> v</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">list</span>(ix), np.linalg.solve(A, b)</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>nevek, x <span class="op">=</span> mini_mna(netlista)</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> nev, ertek <span class="kw">in</span> <span class="bu">zip</span>(nevek, x):</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>nev<span class="sc">:&gt;3}</span><span class="ss">: </span><span class="sc">{</span>ertek<span class="sc">:.5g}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code> be: 12
+  a: 7.4697
+  b: 2.135
+ U1: 0.0045303</code></pre>
+<p>Ugyanez az <code>elkit.dc</code> osztályával, amely az elemáramokat,
+a teljesítményeket és a Thévenin-adatokat is megadja:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> units</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit.dc <span class="im">import</span> Circuit, thevenin</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>c <span class="op">=</span> Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">12.0</span>).add_resistor(<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="fl">1e3</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>c.add_resistor(<span class="st">&quot;R2&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">2.2e3</span>).add_resistor(<span class="st">&quot;R3&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>, <span class="fl">4.7e3</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>c.add_resistor(<span class="st">&quot;R4&quot;</span>, <span class="st">&quot;b&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1e3</span>).add_isource(<span class="st">&quot;I1&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="st">&quot;b&quot;</span>, <span class="fl">1e-3</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>A, rhs, csomopontok, agak <span class="op">=</span> c.matrices()</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;ismeretlenek:&quot;</span>, csomopontok, agak)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>s <span class="op">=</span> c.solve()</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n <span class="kw">in</span> csomopontok:</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;u_</span><span class="sc">{</span>n<span class="sc">}</span><span class="ss"> = </span><span class="sc">{</span>s<span class="sc">.</span>v(n)<span class="sc">:.4f}</span><span class="ss"> V&quot;</span>)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;i(U1) =&quot;</span>, units.fmt(s.i(<span class="st">&quot;U1&quot;</span>), <span class="st">&quot;A&quot;</span>, digits<span class="op">=</span><span class="dv">4</span>))</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> nev <span class="kw">in</span> (<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;R2&quot;</span>, <span class="st">&quot;R3&quot;</span>, <span class="st">&quot;R4&quot;</span>, <span class="st">&quot;I1&quot;</span>, <span class="st">&quot;U1&quot;</span>):</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;P(</span><span class="sc">{</span>nev<span class="sc">}</span><span class="ss">) = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(s.power(nev), <span class="st">&#39;W&#39;</span>)<span class="sc">:&gt;9}</span><span class="ss">&quot;</span>)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>osszeg <span class="op">=</span> <span class="bu">sum</span>(s.power(e.name) <span class="cf">for</span> e <span class="kw">in</span> c.elements)</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;teljesítménymérleg nulla:&quot;</span>, <span class="bu">abs</span>(osszeg) <span class="op">&lt;</span> <span class="fl">1e-12</span>)</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>maradek <span class="op">=</span> s.i(<span class="st">&quot;R1&quot;</span>) <span class="op">-</span> s.i(<span class="st">&quot;R2&quot;</span>) <span class="op">-</span> s.i(<span class="st">&quot;R3&quot;</span>)</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;KCL-maradék az a csomópontban nulla:&quot;</span>, <span class="bu">abs</span>(maradek) <span class="op">&lt;</span> <span class="fl">1e-12</span>)</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>u_th, r_th <span class="op">=</span> thevenin(c, <span class="st">&quot;b&quot;</span>)</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Thévenin a b-n:&quot;</span>, units.fmt(u_th, <span class="st">&quot;V&quot;</span>, digits<span class="op">=</span><span class="dv">4</span>), units.fmt(r_th, <span class="st">&quot;Ω&quot;</span>, digits<span class="op">=</span><span class="dv">4</span>))</span></code></pre></div>
+<pre class="text"><code>ismeretlenek: [&#39;be&#39;, &#39;a&#39;, &#39;b&#39;] [&#39;U1&#39;]
+u_be = 12.0000 V
+u_a = 7.4697 V
+u_b = 2.1350 V
+i(U1) = 4.53 mA
+P(R1) =   20.5 mW
+P(R2) =   25.4 mW
+P(R3) =   6.05 mW
+P(R4) =   4.56 mW
+P(I1) =  -2.14 mW
+P(U1) =  -54.4 mW
+teljesítménymérleg nulla: True
+KCL-maradék az a csomópontban nulla: True
+Thévenin a b-n: 2.135 V 843.4 Ω</code></pre>
+<p>A negatív teljesítmény leadott teljesítményt jelent: mindkét forrás
+ad energiát, és az összes teljesítmény összege (a kerekítési hibától
+eltekintve) nulla. Végül két hibás hálózat:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>lebego <span class="op">=</span> Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;in&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">5.0</span>).add_resistor(<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;in&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="fl">1e3</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>lebego.add_resistor(<span class="st">&quot;R2&quot;</span>, <span class="st">&quot;x&quot;</span>, <span class="st">&quot;y&quot;</span>, <span class="fl">1e3</span>)                  <span class="co"># az x–y ág nincs a földhöz kötve</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>parhuzamos <span class="op">=</span> Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">5.0</span>).add_vsource(<span class="st">&quot;U2&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">3.3</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> nev, halo <span class="kw">in</span> ((<span class="st">&quot;lebegő ág&quot;</span>, lebego), (<span class="st">&quot;párhuzamos források&quot;</span>, parhuzamos)):</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        halo.solve()</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span> <span class="im">as</span> hiba:</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>nev<span class="sc">}</span><span class="ss">:&quot;</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;  &quot;</span> <span class="op">+</span> <span class="bu">str</span>(hiba)[:<span class="dv">46</span>])</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;  &quot;</span> <span class="op">+</span> <span class="bu">str</span>(hiba)[<span class="dv">46</span>:])</span></code></pre></div>
+<pre class="text"><code>lebegő ág:
+  a hálózat nem oldható meg egyértelműen: lebegő
+   csomópont (nincs út a földhöz) vagy párhuzamos feszültségforrások?
+párhuzamos források:
+  a hálózat nem oldható meg egyértelműen: lebegő
+   csomópont (nincs út a földhöz) vagy párhuzamos feszültségforrások?</code></pre>
+<p>Az üzenet mindkét esetben ugyanaz, mert a gép csak azt látja, hogy a
+mátrix szinguláris; az okot neked kell megkeresni a netlistában.</p>
+<h3 data-number="4.3.6" id="próbáld-ki"><span
+class="header-section-number">4.3.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>Lépkedés.</strong> Menj végig a hat lépésen. A 3. lépés után
+a rendszer szinguláris: melyik sor üres? A kulcs: a b csomópontnak még
+nincs útja a földhöz.</li>
+<li><strong>Szimmetria.</strong> Figyeld meg a 4. lépést: egy ellenállás
+pontosan négy cellát módosít (ha egyik vége sem föld). Miért csak egyet,
+ha az egyik vége a föld?</li>
+<li><strong>Jóslás.</strong> Mielőtt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mn>1</mn></msub><annotation encoding="application/x-tex">I_1</annotation></semantics></math>-et
+0-ra állítod, tippeld meg, melyik cella változik. Csak a jobb oldal b
+sora; a mátrix nem.</li>
+<li><strong>Negatív áram.</strong> Állítsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mn>1</mn></msub><annotation encoding="application/x-tex">I_1</annotation></semantics></math>-et
+−5 mA-re, és olvasd le
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>b</mi></msub><annotation encoding="application/x-tex">u_b</annotation></semantics></math>-t.
+Miért lehet egy ellenállásokkal a földre kötött csomópont negatív?</li>
+</ol>
+<h3 data-number="4.3.7" id="tipikus-hibák"><span
+class="header-section-number">4.3.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Előjelhiba az áramforrásnál.</strong> <em>Tünet:</em> a
+feszültség rossz előjelű vagy irreális. <em>Ok:</em> a befolyó áram a
+jobb oldalon pozitív, a kifolyó negatív. <em>Javítás:</em> rajzold be a
+nyilat, és ellenőrizd a bélyeg táblázatát.</li>
+<li><strong>Vegyes egységek.</strong> <em>Tünet:</em> ezerszeres
+eltérés. <em>Ok:</em> mS-os mátrix, amperben megadott forrásáram.
+<em>Javítás:</em> vagy minden SI-alapegységben, vagy következetesen
+mS–mA–V.</li>
+<li><strong>Lebegő csomópont.</strong> <em>Tünet:</em> szinguláris
+mátrix hibaüzenet. <em>Ok:</em> elfelejtett földelés, szakadt vezeték,
+vagy olyan ág, amelyet egyenáramon csak kondenzátor köt a többihez.
+<em>Javítás:</em> keresd meg azt a csomópontot, amelyből nem vezet
+ellenálláson vagy forráson át út a földre.</li>
+<li><strong>Párhuzamos feszültségforrások.</strong> <em>Tünet:</em>
+szinguláris mátrix. <em>Ok:</em> két ideális forrás ellentmondó
+feszültséget ír elő. <em>Javítás:</em> modellezz belső ellenállást
+is.</li>
+<li><strong>A forrásáram előjelének félreértése.</strong>
+<em>Tünet:</em> „negatív” tápáram. <em>Ok:</em> a szimulátorok eltérő
+konvenciót használnak. <em>Javítás:</em> ellenőrizd a modul
+dokumentációját; az <code>elkit.dc</code>-ben a pozitív kapcson kifelé
+folyó áram pozitív.</li>
+</ul>
+<h3 data-number="4.3.8" id="önellenőrzés"><span
+class="header-section-number">4.3.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Miért nem írunk fel egyenletet a referenciacsomópontra?</li>
+<li>Mi áll a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>
+mátrix főátlójában?</li>
+<li>Miért kell a feszültségforráshoz új ismeretlen?</li>
+<li>Mit jelent villamosan, ha a mátrix szinguláris?</li>
+<li>Egy ellenállás egyik vége a föld. Hány cellát módosít a
+bélyege?</li>
+</ol>
+<h3 data-number="4.3.9" id="feladatok"><span
+class="header-section-number">4.3.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> 3 mA folyik be az A csomópontba;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+= 2,2 kΩ A–föld,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+= 1 kΩ A–B,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>3</mn></msub><annotation encoding="application/x-tex">R_3</annotation></semantics></math>
+= 4,7 kΩ B–föld. Írd fel a mátrixos alakot, és oldd meg.</li>
+<li><strong>(A)</strong> 5 V-os forrás az x csomópontban,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+= 1 kΩ x–y,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+= 1 kΩ y–föld. Írd fel a teljes MNA-rendszert, és oldd meg.</li>
+<li><strong>(B)</strong> Wheatstone-híd a +3V3 sínről:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">R_1 = R_2 = 10</annotation></semantics></math>
+kΩ (m1 középpont),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>3</mn></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">R_3 = 10</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>4</mn></msub><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">R_4 = 12</annotation></semantics></math>
+kΩ (m2), és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>5</mn></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">R_5 = 100</annotation></semantics></math>
+kΩ m1 és m2 között. Számold ki
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>u</mi><mrow><mi>m</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">u_{m1} - u_{m2}</annotation></semantics></math>-t,
+és vesd össze a <a href="el009.html">Valós források, Thévenin és
+Norton</a> hídfeladatával.</li>
+<li><strong>(B)</strong> A példahálózatban mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>4</mn></msub><annotation encoding="application/x-tex">R_4</annotation></semantics></math>
+adna
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>b</mi></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">u_b = 3</annotation></semantics></math>
+V-ot? Használd a b kapocs Thévenin-helyettesítőjét
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>4</mn></msub><annotation encoding="application/x-tex">R_4</annotation></semantics></math>
+nélkül.</li>
+<li><strong>(B)</strong> Neminvertáló erősítő modellje:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>p</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">u_p = 0{,}1</annotation></semantics></math>
+V forrás, vezérelt forrás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mi>p</mi></msub><mo>−</mo><msub><mi>u</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u_{ki} = A(u_p - u_n)</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><msup><mn>10</mn><mn>5</mn></msup></mrow><annotation encoding="application/x-tex">A = 10^5</annotation></semantics></math>
+erősítéssel,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>f</mi></msub><annotation encoding="application/x-tex">R_f</annotation></semantics></math>
+= 10 kΩ a kimenet és az n pont között,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>
+= 1 kΩ az n pontból a földre. Oldd meg az <code>elkit</code>-tel, és
+hasonlítsd össze az 1,1 V-tal.</li>
+<li><strong>(C, programozás)</strong> Egészítsd ki a
+<code>mini_mna</code> függvényt feszültségvezérelt áramforrással (típus
+<code>"G"</code>, a netlistában két további vezérlő csomóponttal).
+Próbáld ki: +5 V sínről 1 kΩ a ki csomópontba, onnan a földre egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">g = 2</annotation></semantics></math>
+mS-os forrás, amelyet az be csomópont 1 V-ja vezérel.</li>
+</ol>
+<h3 data-number="4.3.10" id="rövid-összefoglaló"><span
+class="header-section-number">4.3.10</span> Rövid összefoglaló</h3>
+<p>A csomóponti potenciálok módszere minden nem föld csomópontra KCL-t
+ír fel a csomóponti feszültségekkel:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mi>𝐮</mi><mo>=</mo><mi>𝐢</mi></mrow><annotation encoding="application/x-tex">G\mathbf u = \mathbf i</annotation></semantics></math>.
+A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>
+főátlójában a csomópontra kötött vezetések összege, azon kívül a közös
+vezetés mínusz előjellel, jobb oldalon a befolyó forrásáramok állnak. A
+feszültségforrás új ismeretlent (forrásáram) és egy egyenletet
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>p</mi></msub><mo>−</mo><msub><mi>u</mi><mi>m</mi></msub><mo>=</mo><mi>U</mi></mrow><annotation encoding="application/x-tex">u_p - u_m = U</annotation></semantics></math>)
+ad: ez az MNA. A mátrixot elemenként bélyegezzük, a rendszert
+Gauss-eliminációval vagy <code>numpy.linalg.solve</code>-val oldjuk meg,
+a KCL-maradékkal ellenőrzünk. Szinguláris mátrix: lebegő csomópont vagy
+ellentmondó források. A vezérelt forrás bélyege a vezérlő csomópontok
+oszlopába ír.</p>
+<h3 data-number="4.3.11" id="megoldások"><span
+class="header-section-number">4.3.11</span> Megoldások</h3>
+<h4 data-number="4.3.11.1" id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">4.3.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>Mert a többi csomópont egyenletéből következik (az áramok összege az
+egész hálózatban nulla), és a feszültsége definíció szerint 0.</li>
+<li>Az adott csomóponthoz kapcsolódó összes vezetés összege.</li>
+<li>Mert az árama nem fejezhető ki a feszültségéből; cserébe ismert a
+két kapocs feszültségkülönbsége.</li>
+<li>Az egyenleteknek nincs egyértelmű megoldása: lebegő csomópont vagy
+ellentmondó, illetve felesleges feszültségforrás.</li>
+<li>Egyet: a másik vége oszlopát és sorát kihagyjuk, csak a nem föld
+csomópont átlóeleme nő.</li>
+</ol>
+<h4 data-number="4.3.11.2" id="a-feladatok-megoldásai"><span
+class="header-section-number">4.3.11.2</span> A feladatok
+megoldásai</h4>
+<p><strong>1.</strong> mS-ban
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn></mrow><annotation encoding="application/x-tex">G_1 = 0{,}4545</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">G_2 = 1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>3</mn></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn></mrow><annotation encoding="application/x-tex">G_3 = 0{,}2128</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>A</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>B</mi></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>3</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\begin{bmatrix} 1{,}4545 &amp; -1 \\ -1 &amp; 1{,}2128 \end{bmatrix}
+\begin{bmatrix} u_A \\ u_B \end{bmatrix} = \begin{bmatrix} 3 \\ 0 \end{bmatrix}</annotation></semantics></math></p>
+<p>A determináns (2×2-nél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mi>d</mi><mo>−</mo><mi>b</mi><mi>c</mi></mrow><annotation encoding="application/x-tex">ad - bc</annotation></semantics></math>)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>7640</mn><mo>−</mo><mn>1</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>7640</mn></mrow><annotation encoding="application/x-tex">1{,}7640 - 1 = 0{,}7640</annotation></semantics></math>,
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>A</mi></msub><mo>=</mo><mn>3</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2128</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>7640</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>76</mn></mrow><annotation encoding="application/x-tex">u_A = 3 \cdot 1{,}2128/0{,}7640 = 4{,}76</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>B</mi></msub><mo>=</mo><mn>3</mn><mo>⋅</mo><mn>1</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>7640</mn><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>93</mn></mrow><annotation encoding="application/x-tex">u_B = 3 \cdot 1/0{,}7640 = 3{,}93</annotation></semantics></math>
+V. Ellenőrzés:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>B</mi></msub><mo>=</mo><msub><mi>u</mi><mi>A</mi></msub><mo>⋅</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mi>/</mi><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">u_B = u_A \cdot 4{,}7/5{,}7</annotation></semantics></math>.</p>
+<p><strong>2.</strong> Ismeretlenek
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>x</mi></msub><mo>,</mo><msub><mi>u</mi><mi>y</mi></msub><mo>,</mo><msub><mi>i</mi><mi>V</mi></msub></mrow><annotation encoding="application/x-tex">u_x, u_y, i_V</annotation></semantics></math>
+(mS, mA):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>x</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>y</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>i</mi><mi>V</mi></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>5</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\begin{bmatrix} 1 &amp; -1 &amp; -1 \\ -1 &amp; 2 &amp; 0 \\ 1 &amp; 0 &amp; 0 \end{bmatrix}
+\begin{bmatrix} u_x \\ u_y \\ i_V \end{bmatrix} = \begin{bmatrix} 0 \\ 0 \\ 5 \end{bmatrix}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>x</mi></msub><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">u_x = 5</annotation></semantics></math>
+V, a második sorból
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>y</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">u_y = 2{,}5</annotation></semantics></math>
+V, az elsőből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mi>V</mi></msub><mo>=</mo><msub><mi>u</mi><mi>x</mi></msub><mo>−</mo><msub><mi>u</mi><mi>y</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">i_V = u_x - u_y = 2{,}5</annotation></semantics></math>
+mA.</p>
+<p><strong>3.</strong> A sín ismert (3,3 V), ezért elég az m1 és m2
+egyenlete, mS-ban:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>=</mo><msub><mi>G</mi><mn>2</mn></msub><mo>=</mo><msub><mi>G</mi><mn>3</mn></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">G_1 = G_2 = G_3 = 0{,}1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>4</mn></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0833</mn></mrow><annotation encoding="application/x-tex">G_4 = 0{,}0833</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>5</mn></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>01</mn></mrow><annotation encoding="application/x-tex">G_5 = 0{,}01</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>21</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>01</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>01</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1933</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mrow><mi>m</mi><mn>1</mn></mrow></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mrow><mi>m</mi><mn>2</mn></mrow></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>33</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>33</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\begin{bmatrix} 0{,}21 &amp; -0{,}01 \\ -0{,}01 &amp; 0{,}1933 \end{bmatrix}
+\begin{bmatrix} u_{m1} \\ u_{m2} \end{bmatrix} = \begin{bmatrix} 0{,}33 \\ 0{,}33 \end{bmatrix}</annotation></semantics></math></p>
+<p>A determináns
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0405</mn></mrow><annotation encoding="application/x-tex">0{,}0405</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mn>1</mn></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>657</mn></mrow><annotation encoding="application/x-tex">u_{m1} = 1{,}657</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mn>2</mn></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>793</mn></mrow><annotation encoding="application/x-tex">u_{m2} = 1{,}793</annotation></semantics></math>
+V, a különbség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>136</mn></mrow><annotation encoding="application/x-tex">-0{,}136</annotation></semantics></math>
+V, pontosan a Thévenin-módszerrel kapott érték.</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>4</mn></msub><annotation encoding="application/x-tex">R_4</annotation></semantics></math>
+nélkül az 1 mA az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>3</mn></msub><annotation encoding="application/x-tex">R_3</annotation></semantics></math>-on
+a b-ből az a felé folyik:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>a</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>12</mn><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4545</mn><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>94</mn></mrow><annotation encoding="application/x-tex">u_a = (12 + 1)/1{,}4545 = 8{,}94</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>b</mi></msub><mo>=</mo><msub><mi>u</mi><mi>a</mi></msub><mo>+</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>=</mo><mn>13</mn><mtext mathvariant="normal">,</mtext><mn>64</mn></mrow><annotation encoding="application/x-tex">u_b = u_a + 4{,}7 = 13{,}64</annotation></semantics></math>
+V
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">= U_{th}</annotation></semantics></math>.
+Kikapcsolt forrásokkal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>+</mo><mn>1</mn><mo>∥</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>=</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>39</mn></mrow><annotation encoding="application/x-tex">R_{th} = 4{,}7 + 1 \parallel 2{,}2 = 5{,}39</annotation></semantics></math>
+kΩ. Az osztó:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>=</mo><mn>13</mn><mtext mathvariant="normal">,</mtext><mn>64</mn><msub><mi>R</mi><mn>4</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>39</mn><mo>+</mo><msub><mi>R</mi><mn>4</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">3 = 13{,}64 R_4/(5{,}39 + R_4)</annotation></semantics></math>,
+innen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>4</mn></msub><mo>=</mo><mn>3</mn><mo>⋅</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>39</mn><mi>/</mi><mn>10</mn><mtext mathvariant="normal">,</mtext><mn>64</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>52</mn></mrow><annotation encoding="application/x-tex">R_4 = 3 \cdot 5{,}39/10{,}64 = 1{,}52</annotation></semantics></math>
+kΩ (E24-ből 1,5 kΩ).</p>
+<p><strong>5.</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>c <span class="op">=</span> Circuit().add_vsource(<span class="st">&quot;Up&quot;</span>, <span class="st">&quot;p&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">0.1</span>).add_vcvs(<span class="st">&quot;E1&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="st">&quot;p&quot;</span>, <span class="st">&quot;n&quot;</span>, <span class="fl">1e5</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>c.add_resistor(<span class="st">&quot;Rf&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="st">&quot;n&quot;</span>, <span class="fl">10e3</span>).add_resistor(<span class="st">&quot;Rg&quot;</span>, <span class="st">&quot;n&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1e3</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>s <span class="op">=</span> c.solve()</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;u_ki = </span><span class="sc">{</span>s<span class="sc">.</span>v(<span class="st">&#39;ki&#39;</span>)<span class="sc">:.5f}</span><span class="ss"> V, u_n = </span><span class="sc">{</span>s<span class="sc">.</span>v(<span class="st">&#39;n&#39;</span>)<span class="sc">:.6f}</span><span class="ss"> V&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>u_ki = 1.09988 V, u_n = 0.099989 V</code></pre>
+<p>Az eredmény 0,01 %-kal kisebb az 1,1 V-nál, és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>n</mi></msub><annotation encoding="application/x-tex">u_n</annotation></semantics></math>
+szinte pontosan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>p</mi></msub><annotation encoding="application/x-tex">u_p</annotation></semantics></math>:
+a nagy erősítés a két bemenet különbségét kicsire szorítja (részletesen
+<a href="el049.html">Az ideális műveleti erősítő és a negatív
+visszacsatolás</a>).</p>
+<p><strong>6.</strong> A vezérelt forrás értéke helyén egy hármast adunk
+meg: <code>(g, cp, cm)</code>. A függvény csak egy új ággal bővül, a
+bélyeg táblázata szerint:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mini_mna_g(netlista):</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    csomo <span class="op">=</span> []</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _, _, p, m, _ <span class="kw">in</span> netlista:</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        csomo <span class="op">+=</span> [n <span class="cf">for</span> n <span class="kw">in</span> (p, m) <span class="cf">if</span> n <span class="op">!=</span> <span class="st">&quot;0&quot;</span> <span class="kw">and</span> n <span class="kw">not</span> <span class="kw">in</span> csomo]</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    forrasok <span class="op">=</span> [nev <span class="cf">for</span> t, nev, <span class="op">*</span>_ <span class="kw">in</span> netlista <span class="cf">if</span> t <span class="op">==</span> <span class="st">&quot;V&quot;</span>]</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    ix <span class="op">=</span> {n: k <span class="cf">for</span> k, n <span class="kw">in</span> <span class="bu">enumerate</span>(csomo <span class="op">+</span> forrasok)}</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    A, b <span class="op">=</span> np.zeros((<span class="bu">len</span>(ix), <span class="bu">len</span>(ix))), np.zeros(<span class="bu">len</span>(ix))</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> add(sor, oszlop, ertek):</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> sor <span class="kw">in</span> ix <span class="kw">and</span> oszlop <span class="kw">in</span> ix:</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>            A[ix[sor], ix[oszlop]] <span class="op">+=</span> ertek</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t, nev, p, m, v <span class="kw">in</span> netlista:</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> t <span class="op">==</span> <span class="st">&quot;R&quot;</span>:</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>            add(p, p, <span class="dv">1</span> <span class="op">/</span> v)<span class="op">;</span> add(m, m, <span class="dv">1</span> <span class="op">/</span> v)<span class="op">;</span> add(p, m, <span class="op">-</span><span class="dv">1</span> <span class="op">/</span> v)<span class="op">;</span> add(m, p, <span class="op">-</span><span class="dv">1</span> <span class="op">/</span> v)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">elif</span> t <span class="op">==</span> <span class="st">&quot;V&quot;</span>:</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>            add(p, nev, <span class="op">-</span><span class="dv">1</span>)<span class="op">;</span> add(m, nev, <span class="dv">1</span>)<span class="op">;</span> add(nev, p, <span class="dv">1</span>)<span class="op">;</span> add(nev, m, <span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>            b[ix[nev]] <span class="op">=</span> v</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">elif</span> t <span class="op">==</span> <span class="st">&quot;G&quot;</span>:                                      <span class="co"># vezérelt áramforrás</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>            g, cp, cm <span class="op">=</span> v</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>            add(p, cp, g)<span class="op">;</span> add(p, cm, <span class="op">-</span>g)<span class="op">;</span> add(m, cp, <span class="op">-</span>g)<span class="op">;</span> add(m, cm, g)</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">dict</span>(<span class="bu">zip</span>(ix, np.linalg.solve(A, b)))</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>eredmeny <span class="op">=</span> mini_mna_g([(<span class="st">&quot;V&quot;</span>, <span class="st">&quot;U5&quot;</span>, <span class="st">&quot;p5&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">5.0</span>), (<span class="st">&quot;V&quot;</span>, <span class="st">&quot;Ube&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1.0</span>),</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>                       (<span class="st">&quot;R&quot;</span>, <span class="st">&quot;RC&quot;</span>, <span class="st">&quot;p5&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="fl">1e3</span>), (<span class="st">&quot;G&quot;</span>, <span class="st">&quot;G1&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="st">&quot;0&quot;</span>, (<span class="fl">2e-3</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;0&quot;</span>))])</span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;u_ki = </span><span class="sc">{</span>eredmeny[<span class="st">&#39;ki&#39;</span>]<span class="sc">:.4f}</span><span class="ss"> V&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>u_ki = 3.0000 V</code></pre>
+<p>A 2 mS · 1 V = 2 mA az 1 kΩ-on 2 V-ot ejt, tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><mn>5</mn><mo>−</mo><mn>2</mn><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">u_{ki} = 5 - 2 = 3</annotation></semantics></math>
+V. A vezérlő csomópontoknak (itt <code>be</code>) legalább egy másik
+elem kivezetéseként is szerepelniük kell, különben a feszültségük nem
+volna meghatározott.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el010.html">← 4.2 Szuperpozíció és forrásátalakítás</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el012.html">4.4 Nemlineáris elemek és a munkapont →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

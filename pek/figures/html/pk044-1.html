@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Szárazanyagmérleg: tej és tejpor, dagasztóvíz</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(120px,190px) 1fr minmax(70px,120px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%}select,button{font:inherit;padding:2px 8px}
+#st{margin:8px 0;min-height:4em}.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif;fill:var(--fg)}
+table{border-collapse:collapse}td,th{border:1px solid var(--grid);padding:2px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+.small{font-size:12px;color:var(--muted)}</style></head><body>
+<div class="row"><label for="mt">folyékony tej (kg)</label><input id="mt" type="range" min="5" max="100" step="1" value="25" aria-label="folyékony tej (kg)"><output id="mt_o" for="mt"></output></div><div class="row"><label for="wt">tej szárazanyaga (m/m %)</label><input id="wt" type="range" min="8" max="13" step="0.1" value="9" aria-label="tej szárazanyaga (m/m %)"><output id="wt_o" for="wt"></output></div><div class="row"><label for="wp">tejpor szárazanyaga (m/m %)</label><input id="wp" type="range" min="90" max="98" step="0.5" value="96" aria-label="tejpor szárazanyaga (m/m %)"><output id="wp_o" for="wp"></output></div><div class="row"><label for="fl">liszt a tésztában (kg)</label><input id="fl" type="range" min="10" max="100" step="1" value="100" aria-label="liszt a tésztában (kg)"><output id="fl_o" for="fl"></output></div><div class="row"><label for="pp">tejpor a lisztre vetítve (%)</label><input id="pp" type="range" min="0" max="8" step="0.5" value="4" aria-label="tejpor a lisztre vetítve (%)"><output id="pp_o" for="pp"></output></div><div class="row"><label for="av">alapvíz tej nélkül (kg / 100 kg liszt)</label><input id="av" type="range" min="45" max="70" step="1" value="60" aria-label="alapvíz tej nélkül (kg / 100 kg liszt)"><output id="av_o" for="av"></output></div><div class="row"><label for="mode">eljárás</label><select id="mode"><option value="1">közvetlen (száraz tejpor a liszthez)</option><option value="2">visszaoldott tejpor</option></select><span></span></div><div id="st" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 160" role="img" aria-label="Oszlopok: a tej-egyenérték tejpor és víz része, valamint az alapvíz és a vízmegkötés a tésztában."></svg>
+<p class="small">Tanulási értékek (ellenőrizendő: gyártói adatlap és próbadagasztás). A tejpor vízmegkötése itt a tejpor tömegével egyenlő; a tészta állagát mindig a próba dönti el.</p>
+<script>function draw(){S.innerHTML="";
+const mt=V("mt"),wt=V("wt")/100,wp=V("wp")/100,fl=V("fl"),pp=V("pp"),av=V("av"),mode=V("mode");
+document.getElementById("mt_o").textContent=mt+" kg";document.getElementById("wt_o").textContent=fmt(wt*100,1)+" %";document.getElementById("wp_o").textContent=fmt(wp*100,1)+" %";document.getElementById("fl_o").textContent=fl+" kg";document.getElementById("pp_o").textContent=fmt(pp,1)+" %";document.getElementById("av_o").textContent=av+" kg";
+const mp=mt*wt/wp, mv=mt-mp;
+const P=fl*pp/100, base=fl*av/100, bind=P, total=base+bind;
+let s="<b>Tej–tejpor átszámítás:</b> "+fmt(mt,1)+" kg tej = <b>"+fmt(mp,3)+" kg</b> tejpor + <b>"+fmt(mv,3)+" kg</b> víz (ellenőrzés: szárazanyag "+fmt(mt*wt,3)+" = "+fmt(mp*wp,3)+" kg)";
+s+="<br><b>Tésztában:</b> "+fmt(P,2)+" kg tejpor, alapvíz "+fmt(base,1)+" kg + vízmegkötés (tejpor tömege, tanulási érték) "+fmt(bind,1)+" kg = <b>"+fmt(total,1)+" kg folyadék</b>, TA ≈ "+fmt((fl+total)/fl*100,0);
+if(mode==2){const tej=P*wp/wt, ov=tej-P;s+="<br>Visszaoldva: "+fmt(P,2)+" kg por + "+fmt(ov,1)+" kg visszaoldó víz ("+fmt(tej,1)+" kg tej-egyenérték); a visszaoldó víz a "+fmt(total,1)+" kg része, tiszta dagasztóvíz: <b>"+fmt(total-ov,1)+" kg</b>."+'<br><span class="bad">Hiba: ha az '+fmt(ov,1)+' kg-ot még hozzáadod, '+fmt(total+ov,1)+' kg folyadék lenne.</span>';}
+ST.innerHTML=s;
+bars([["tejpor",mp,"--hl2"],["víz",mv,"--hl"]],20,10,420,60,mt,"kg",2);
+bars([["alapvíz",base,"--hl"],["vízmegkötés",bind,"--ok"]],20,85,420,60,Math.max(total,1),"kg",1);
+}</script>
+<script>
+const NS="http://www.w3.org/2000/svg",S=document.getElementById("v"),ST=document.getElementById("st");
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(t,a,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;S.appendChild(e);return e;}
+function fmt(x,d){return x.toLocaleString("hu-HU",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function V(id){return parseFloat(document.getElementById(id).value);}
+function bars(items,x0,y0,w,h,maxv,unit,d){ // horizontal bars: [label,value,colorvar]
+  const bh=h/items.length;items.forEach((it,i)=>{const bw=Math.max(1,it[1]/maxv*w);
+  el("rect",{x:x0,y:y0+i*bh+4,width:bw,height:bh-10,fill:css(it[2]||"--hl"),"fill-opacity":0.55,stroke:css("--line")});
+  el("text",{x:x0+4,y:y0+i*bh+bh/2+3,"font-size":12},it[0]+": "+fmt(it[1],d===undefined?2:d)+" "+unit);});}
+document.querySelectorAll("input,select").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script><script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body></html>

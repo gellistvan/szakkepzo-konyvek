@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tojás-egyenérték: héj, tojáslé, tojáspor és víz</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(120px,190px) 1fr minmax(70px,120px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%}select,button{font:inherit;padding:2px 8px}
+#st{margin:8px 0;min-height:4em}.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif;fill:var(--fg)}
+table{border-collapse:collapse}td,th{border:1px solid var(--grid);padding:2px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+.small{font-size:12px;color:var(--muted)}</style></head><body>
+<div class="row"><label for="m">héjas tojás (kg)</label><input id="m" type="range" min="1" max="10" step="0.1" value="3" aria-label="héjas tojás (kg)"><output id="m_o" for="m"></output></div><div class="row"><label for="h">héj aránya (%)</label><input id="h" type="range" min="9" max="14" step="0.5" value="12" aria-label="héj aránya (%)"><output id="h_o" for="h"></output></div><div class="row"><label for="al">tojáslé szárazanyaga (%)</label><input id="al" type="range" min="22" max="27" step="0.5" value="24" aria-label="tojáslé szárazanyaga (%)"><output id="al_o" for="al"></output></div><div class="row"><label for="ap">tojáspor szárazanyaga (%)</label><input id="ap" type="range" min="94" max="98" step="0.5" value="96" aria-label="tojáspor szárazanyaga (%)"><output id="ap_o" for="ap"></output></div><div class="row"><label for="lt">szükséges tojáslé (kg)</label><input id="lt" type="range" min="1" max="20" step="0.5" value="7.5" aria-label="szükséges tojáslé (kg)"><output id="lt_o" for="lt"></output></div><div id="st" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 160" role="img" aria-label="Oszlopok: a tojáspor és víz, illetve a héjas tojás és tojáslé tömege."></svg>
+<p class="small">Tanulási értékek (ellenőrizendő: gyártói adatlap, átvételi minta). A mérleg a szárazanyagot őrzi meg: m_por = m_lé · a_lé / a_por.</p>
+<script>function draw(){S.innerHTML="";
+const m=V("m"),h=V("h"),al=V("al")/100,ap=V("ap")/100,lt=V("lt");
+document.getElementById("m_o").textContent=fmt(m,1)+" kg";document.getElementById("h_o").textContent=fmt(h,1)+" %";document.getElementById("al_o").textContent=fmt(al*100,1)+" %";document.getElementById("ap_o").textContent=fmt(ap*100,1)+" %";document.getElementById("lt_o").textContent=fmt(lt,1)+" kg";
+const k=1-h/100, le=m*k, por=lt*al/ap, viz=lt-por;
+ST.innerHTML="<b>1. Héjas tojás → tojáslé:</b> "+fmt(m,2)+" kg · "+fmt(k,2)+" = <b>"+fmt(le,2)+" kg</b> tojáslé (a héj "+fmt(m-le,2)+" kg)"+
+'<br><span class="bad">Hiba: ha a héjas tojás tömegét tojáslének veszed, '+fmt((1/k-1)*100,0)+' %-kal több tojás kerül a tésztába.</span>'+
+"<br><b>2. Tojáslé → por + víz:</b> "+fmt(lt,1)+" kg tojáslé = <b>"+fmt(por,3)+" kg</b> tojáspor + <b>"+fmt(viz,3)+" kg</b> víz (a por aránya "+fmt(por/lt,3)+")"+
+'<br><span class="bad">Hiba: 1 kg tojáslé helyett 1 kg por víz nélkül = '+fmt(ap/al,1)+' kg tojáslé szárazanyaga ('+fmt(ap/al,1)+'-szoros).</span>';
+bars([["tojáspor",por,"--hl2"],["víz",viz,"--hl"]],20,10,420,60,lt,"kg",3);
+bars([["héjas tojás",m,"--hl"],["tojáslé",le,"--ok"]],20,85,420,60,m,"kg",2);
+}</script>
+<script>
+const NS="http://www.w3.org/2000/svg",S=document.getElementById("v"),ST=document.getElementById("st");
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(t,a,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;S.appendChild(e);return e;}
+function fmt(x,d){return x.toLocaleString("hu-HU",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function V(id){return parseFloat(document.getElementById(id).value);}
+function bars(items,x0,y0,w,h,maxv,unit,d){ // horizontal bars: [label,value,colorvar]
+  const bh=h/items.length;items.forEach((it,i)=>{const bw=Math.max(1,it[1]/maxv*w);
+  el("rect",{x:x0,y:y0+i*bh+4,width:bw,height:bh-10,fill:css(it[2]||"--hl"),"fill-opacity":0.55,stroke:css("--line")});
+  el("text",{x:x0+4,y:y0+i*bh+bh/2+3,"font-size":12},it[0]+": "+fmt(it[1],d===undefined?2:d)+" "+unit);});}
+document.querySelectorAll("input,select").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script><script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body></html>

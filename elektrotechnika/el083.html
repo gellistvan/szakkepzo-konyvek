@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>26.2 2. záróprojekt: érzékelő-illesztő és mérőlánc –
+Elektronika és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz8">VIII. RÉSZ – A tervezési folyamat és záróprojektek</a> › <a href="index.html#elch25">26 Záróprojektek és vizsgafeladatsor</a></p>
+<div class="links"><a class="prev" rel="prev" href="el082.html">← 26.1 1. záróprojekt: védett tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el084.html">26.3 3. záróprojekt: MOSFET-es meghajtó induktív terheléshez →</a></div>
+</nav>
+<h2 data-number="26.2" id="el083"><span
+class="header-section-number">26.2</span> 2. záróprojekt:
+érzékelő-illesztő és mérőlánc</h2>
+<p>A második záróprojektben a szenzormodul <strong>mérőláncát</strong>
+tervezed meg: a terhelőáramot, az NTC hőmérsékletét és a bemeneti
+feszültséget kell a mikrovezérlő ADC-jéig eljuttatni, adott
+pontossággal. A végére:</p>
+<ul>
+<li><strong>hibaköltségvetéssel</strong> (legrosszabb eset, négyzetes
+összeg, Monte Carlo) igazolod a pontossági célokat;</li>
+<li>méretezed az <strong>antialiasing szűrőt</strong> és az ADC
+meghajtását, szimulációval ellenőrzöd a beállást;</li>
+<li><strong>bemenetvédelmet</strong> teszel a láncra, és kiszámolod,
+mennyit ront a pontosságon.</li>
+</ul>
+<p>A tápot az <a href="el082.html">1. záróprojekt: védett tápegység 12
+V-ról 5 V-ra és 3,3 V-ra</a> adja (+12V, +5V, +3V3, +3V3A). Építünk az
+<a href="el064.html">Érzékelők illesztése és a jelút
+hibaköltségvetése</a>, a <a href="el061.html">Mintavétel, kvantálás és
+ADC</a>, a <a href="el062.html">DAC, PWM, feszültségreferenciák és
+ratiometrikus mérés</a>, a <a href="el052.html">Komparátor, hiszterézis
+és aktív szűrők</a>, a <a href="el051.html">Valós paraméterek: offset,
+zaj, sávszélesség, slew rate, stabilitás</a> és az <a
+href="el074.html">ESD- és túlfeszültség-védelem az áramkörben</a>
+eredményeire. Minden adat <strong>mintaadat</strong>.</p>
+<h3 data-number="26.2.1" id="motiváció"><span
+class="header-section-number">26.2.1</span> Motiváció</h3>
+<p>A <a href="el081.html">Tervezési átvizsgálás és átadás a
+NYÁK-tervezésnek</a> egyetlen nyitott „fontos” tétellel zárult: az
+árammérés hibája 2 A-nél 5,6 %, a követelmény 5 %. A megoldás egy
+pontosabb referenciának tűnik. Csakhogy a referencia a mérőlánc
+<strong>közös alapja</strong>: ha lecseréled, megváltozik a
+méréstartomány, az NTC-ág, a bekapcsolási sorrend. Ebben a projektben
+egy változtatás következményeit követed végig, amíg minden csatorna újra
+rendben lesz.</p>
+<h3 data-number="26.2.2" id="szemlélet"><span
+class="header-section-number">26.2.2</span> Szemlélet</h3>
+<figure id="fig-el083-merolanc-blokk">
+<img src="figures/img/el083-merolanc-blokk.png" style="width:100.0%"
+alt="Felül blokkvázlat három csatornával, amelyek a 3 voltos referenciájú ADC-be futnak; alatta rajzok: sönt védő ellenállásokkal és árammérő erősítővel, Sallen–Key szűrő 470 ohmos ADC-meghajtással, referencia 10 kiloohmos NTC-osztóval, TVS-sel és szűrővel, valamint 130 és 27 kiloohmos bemeneti osztó" />
+<figcaption>A mérőlánc blokkvázlata és kapcsolási rajza: áramcsatorna,
+referencia és NTC, bemenetfeszültség (mintaadat)</figcaption>
+</figure>
+<p>Három jel, három eltérő természet:</p>
+<ul>
+<li>az <strong>árammérés</strong> abszolút: a sönt feszültsége
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">I R_{sh}</annotation></semantics></math>)
+a referenciához mérődik, tehát a referencia minden hibája az eredmény
+hibája;</li>
+<li>az <strong>NTC-mérés</strong> ratiometrikus: az osztót ugyanaz a
+referencia táplálja, mint amely az ADC-t, így a referencia hibája kiesik
+(<a href="el062.html">DAC, PWM, feszültségreferenciák és ratiometrikus
+mérés</a>);</li>
+<li>a <strong>bemeneti feszültség</strong> mérése abszolút, de csak ±5 %
+kell, viszont a 30 V-os tesztimpulzust is el kell viselnie.</li>
+</ul>
+<p>Az analóg elemek földje az AGND, amely az NT1 csillagpontban (J1.2)
+kapcsolódik a többi földhöz (<a href="el072.html">Földelési stratégiák
+és visszatérő áramutak</a>).</p>
+<h3 data-number="26.2.3" id="formalizmus-a-lánc-tervezése"><span
+class="header-section-number">26.2.3</span> Formalizmus: a lánc
+tervezése</h3>
+<h4 data-number="26.2.3.1" id="követelmények"><span
+class="header-section-number">26.2.3.1</span> 1. Követelmények</h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Jel</th>
+<th>Mit kér</th>
+<th>Elfogadási feltétel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K-01</td>
+<td>NTC-hőmérséklet</td>
+<td>−20…85 °C: legfeljebb ±2 K, kalibrálás nélkül</td>
+</tr>
+<tr>
+<td>K-09</td>
+<td>terhelőáram</td>
+<td>0…2 A: ±100 mA (±5 %), −20…60 °C, kalibrálás nélkül</td>
+</tr>
+<tr>
+<td>K-10</td>
+<td>bemeneti feszültség</td>
+<td>9…16 V: ±5 %, sávszélesség ≥ 10 Hz</td>
+</tr>
+<tr>
+<td>K-06</td>
+<td>tesztimpulzus</td>
+<td>a mikrovezérlő lábába legfeljebb 1 mA (láb ≤ 3,6 V)</td>
+</tr>
+<tr>
+<td>ML-01</td>
+<td>áramjel szűrése</td>
+<td>1 kHz: ≤ 1 dB; 20 kHz: ≥ 40 dB</td>
+</tr>
+<tr>
+<td>ML-02</td>
+<td>mintavétel</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>≥</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">f_s \ge 50</annotation></semantics></math>
+kS/s az áramcsatornán, a 20 kHz-es PWM ne hajtódjon vissza</td>
+</tr>
+<tr>
+<td>ML-03</td>
+<td>ADC-beállás</td>
+<td>1 µs mintavételi idő alatt ≤ 0,5 LSB hiba</td>
+</tr>
+<tr>
+<td>ML-04</td>
+<td>az árammérő erősítő gyorsasága</td>
+<td>nagy áramugrásra a komparátor billenési szintjéig ≤ 1 µs (a
+komparátor a 3. záróprojektben jön, <a href="el084.html">3. záróprojekt:
+MOSFET-es meghajtó induktív terheléshez</a>; a <a href="el083.html">2.
+záróprojekt: érzékelő-illesztő és mérőlánc</a> nem függ tőle)</td>
+</tr>
+</tbody>
+</table>
+<p>(A kS/s ezer minta másodpercenként.)</p>
+<h4 data-number="26.2.3.2" id="a-referencia-és-ami-vele-jár"><span
+class="header-section-number">26.2.3.2</span> 2. A referencia, és ami
+vele jár</h4>
+<p>Az <a href="el064.html">Érzékelők illesztése és a jelút
+hibaköltségvetése</a> megmutatta, hogy az árammérés domináns tagja a 3,3
+V-os sín mint referencia (±2 %). <strong>ML-D1:</strong> külön
+referencia, a fiktív U3 „XR3030”: 3,0 V ±0,5 %, 50 ppm/K, az +5V-ról. Az
+ADC referencialába és az NTC-osztó is erről megy. Az árammérés jele
+változatlan (2 A → 2,0 V), a 3,0 V-os méréstartomány tehát elég.</p>
+<p>A változtatásnak két mellékhatása van, és mindkettőt meg kell
+fogni:</p>
+<ol type="1">
+<li><strong>Bemeneti feszültség.</strong> A 130 kΩ/30 kΩ osztó 16 V-nál
+3,0 V-ot ad, ami a legrosszabb esetben 3,08 V: a referencia legkisebb
+értéke (2,978 V) fölött, az ADC <strong>levágna</strong>.
+<strong>ML-D3:</strong> R10 = 27 kΩ. Ez felülírja a <a
+href="el080.html">Szimuláció és ellenőrzés</a> 130 kΩ/30 kΩ-os (D-05)
+osztóját, amely még a 3,3 V-os referenciához készült; a 470 nF-os
+kondenzátor marad.</li>
+<li><strong>Indulási sorrend.</strong> Az ADC referencialába nem mehet a
+saját analóg tápja fölé. Az U3 az +5V-ról hamarabb felállna, mint a
++3V3. <strong>ML-D4:</strong> az U3 engedélyező (EN) lába a +3V3-ról kap
+jelet, így a referencia csak a tápja után jelenik meg (a pontos feltétel
+a mikrovezérlő adatlapjából, ellenőrizendő).</li>
+</ol>
+<h4 data-number="26.2.3.3" id="az-áramcsatorna"><span
+class="header-section-number">26.2.3.3</span> 3. Az áramcsatorna</h4>
+<p>A sönt a terhelés <strong>pozitív</strong> ágában van (D-03), a
+szabadonfutó dióda katódja előtte: így a sönt a szabadonfutás alatt is
+méri az áramot, a közös módusú feszültsége pedig nem ugrál a PWM-mel. A
+SONT_N hálózat kivezetésre (J4) megy, ezért mindkét érzékelő vezetékbe
+R2, R3 = 10 Ω kerül, közéjük C1 = 1 nF a nagyfrekvenciás zavar ellen. Az
+U1 árammérő erősítő bemeneti árama
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>B</mi></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">I_B = 10</annotation></semantics></math>
+µA) ezeken feszültséget ejt; mivel mindkét oldalon van ellenállás, csak
+a különbségük számít:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>=</mo><msub><mi>I</mi><mi>B</mi></msub><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>R</mi><mo>+</mo><msub><mi>I</mi><mrow><mi>O</mi><mi>S</mi></mrow></msub><mspace width="0.167em"></mspace><mi>R</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">\Delta U = I_B\,\Delta R + I_{OS}\,R.</annotation></semantics></math></p>
+<p>Itt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">\Delta R</annotation></semantics></math>
+a két ellenállás eltérése (1 %-osoknál legfeljebb 0,2 Ω),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>O</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">I_{OS} = 1</annotation></semantics></math>
+µA a bemeneti áramok különbsége: 12 µV, a söntön 0,24 mA. A védelem
+tehát gyakorlatilag ingyen van – ha az ellenállások kicsik és
+egyformák.</p>
+<p>Az U1 kimenetét (AMP_OUT) nemcsak a mérőlánc használja: a későbbi <a
+href="el084.html">3. záróprojekt: MOSFET-es meghajtó induktív
+terheléshez</a> komparátora is ezt fogja figyelni, a szűrő
+<strong>előtt</strong> (a <a href="el084.html">3. záróprojekt: MOSFET-es
+meghajtó induktív terheléshez</a> majd pontosan ezt az 1 µs-os
+követelményt használja küszöbadatnak, és a <a href="el083.html">2.
+záróprojekt: érzékelő-illesztő és mérőlánc</a> ezért nem függ tőle).
+Ezért az erősítővel szemben egy gyorsasági követelmény is áll
+(<strong>ML-04</strong>): nagy áramugrásnál a kimenet legfeljebb 1 µs
+alatt érje el a billenési szintet. Ezt az átvizsgálás az adatlap
+sávszélesség- és slew rate-adatai (<a href="el051.html">Valós
+paraméterek: offset, zaj, sávszélesség, slew rate, stabilitás</a>)
+alapján ellenőrzi; mintaadatként 400 kHz sávszélességet veszünk, ami
+elsőrendű modellben kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>400</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">1/(2\pi\cdot 400\,\mathrm{kHz}) \approx 0{,}4</annotation></semantics></math>
+µs késést jelent.</p>
+<p>A szűrő a <a href="el052.html">Komparátor, hiszterézis és aktív
+szűrők</a> Sallen–Key-e
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>98</mn></mrow><annotation encoding="application/x-tex">R = 6{,}98</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>2</mn></msub><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">C_2 = 20</annotation></semantics></math>
+nF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>3</mn></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">C_3 = 10</annotation></semantics></math>
+nF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>61</mn></mrow><annotation encoding="application/x-tex">f_0 = 1{,}61</annotation></semantics></math>
+kHz), utána R6 = 470 Ω és C4 = 220 pF az ADC lábánál (<a
+href="el061.html">Mintavétel, kvantálás és ADC</a>). A mintavételi
+frekvencia <strong>ML-D5:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">f_s = 50</annotation></semantics></math>
+kS/s.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">f_s = 10</annotation></semantics></math>
+kS/s mellett a 20 kHz-es PWM-zavar éppen <strong>0 Hz-re</strong>
+hajtódna vissza
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mn>20</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>−</mo><mn>2</mn><mo>⋅</mo><mn>10</mn><mspace width="0.167em"></mspace><mn>000</mn><mo stretchy="false" form="prefix">|</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">|20\,000 - 2 \cdot 10\,000| = 0</annotation></semantics></math>),
+vagyis állandó mérési hibaként látszana, amelyet semmilyen szoftveres
+szűrés nem vesz le.</p>
+<figure id="fig-el083-szuro-beallas">
+<img src="figures/img/el083-szuro-beallas.png" style="width:95.0%"
+alt="Bal oldalon Bode-amplitúdó: 1 kilohertzen 0,6 decibel, 20 kilohertzen 44 decibel csillapítás, valós erősítővel 60 kilohertz fölött a csillapítás visszaromlik; jobb oldalon a mintavételi hiba 0,66 mikroszekundum alatt esik fél LSB alá" />
+<figcaption>Az antialiasing szűrő amplitúdómenete (ideális és 1 MHz-es
+erősítővel), és az ADC-bemenet beállása (számított)</figcaption>
+</figure>
+<p>A valós, 1 MHz-es erősítővel 60 kHz fölött a csillapítás visszaromlik
+(1 MHz-en kb. 40 dB); a buck 500 kHz-es zavarára nézve ez még rendben
+van, de nem szabad „végtelen” szűrőre számítani.</p>
+<h4 data-number="26.2.3.4" id="az-ntc-csatorna-a-védelemmel"><span
+class="header-section-number">26.2.3.4</span> 4. Az NTC-csatorna a
+védelemmel</h4>
+<figure>
+<img src="assets/el083-diagram-1.png"
+alt="NTC-ág a szivárgási utakkal - a szaggatott áramok a D1 TVS és az ADC-láb szivárgása" />
+<figcaption aria-hidden="true">NTC-ág a szivárgási utakkal - a
+szaggatott áramok a D1 TVS és az ADC-láb szivárgása</figcaption>
+</figure>
+<p>A védelem az <a href="el074.html">ESD- és túlfeszültség-védelem az
+áramkörben</a> elrendezése: D1 a csatlakozónál, R8 = 1 kΩ és C7 = 100 nF
+az ADC felé (25 °C-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>265</mn></mrow><annotation encoding="application/x-tex">f_c = 265</annotation></semantics></math>
+Hz). Az R7 a mérő csomópont oldalán marad, R8 nincs a mérőágban. A
+szivárgóáramok viszont <strong>ellenállásokon folynak át</strong>, és
+feszültséghibát okoznak, amelyet az érzékenységgel
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mo stretchy="false" form="prefix">|</mo><mi mathvariant="normal">d</mi><mi>U</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>T</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">S = |\mathrm{d}U/\mathrm{d}T|</annotation></semantics></math>)
+lehet kelvinbe átváltani:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mi>T</mi><mtext mathvariant="normal">sziv</mtext></msub><mo>=</mo><mfrac><mrow><msub><mi>I</mi><mrow><mi>T</mi><mi>V</mi><mi>S</mi></mrow></msub><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mn>8</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><mi>S</mi></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>R</mi><mn>7</mn></msub><msub><mi>R</mi><mi>T</mi></msub></mrow><mrow><msub><mi>R</mi><mn>7</mn></msub><mo>+</mo><msub><mi>R</mi><mi>T</mi></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\Delta T_{\text{sziv}} = \frac{I_{TVS} R_{th} + I_{ADC}\,(R_{th} + R_8)}{S}, \qquad R_{th} = \frac{R_7 R_T}{R_7 + R_T}.</annotation></semantics></math></p>
+<p>Mértékegység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">A</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">Ω</mi><mi mathvariant="normal">/</mi><mo stretchy="false" form="prefix" mathvariant="normal">(</mo><mi mathvariant="normal">V</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">K</mi><mo stretchy="false" form="postfix" mathvariant="normal">)</mo><mo mathvariant="normal">=</mo><mi mathvariant="normal">K</mi></mrow><annotation encoding="application/x-tex">\mathrm{A \cdot \Omega / (V/K) = K}</annotation></semantics></math>.
+A mintaadat:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>T</mi><mi>V</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">I_{TVS} = I_{ADC} = 0{,}5</annotation></semantics></math>
+µA. A teljes hibaösszeg négy tételből áll: (1) <strong>alkatrész +
+ADC</strong>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>25</mn></msub><annotation encoding="application/x-tex">R_{25}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+±1 %, R7 tűrése a hőfoktényezővel, ADC ±4 LSB, a sarkok legrosszabb
+kombinációja (<code>budget.wca</code>); (2) szivárgás; (3) önmelegedés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>/</mi><mi>δ</mi></mrow><annotation encoding="application/x-tex">P/\delta</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\delta = 2</annotation></semantics></math>
+mW/K; (4) a hőmérsékletszámítás modellhibája,
+Steinhart–Hart-illesztéssel kb. 0,1 K (<a href="el064.html">Érzékelők
+illesztése és a jelút hibaköltségvetése</a>; a puszta B-modell hibája
+ennél nagyobb).</p>
+<p><strong>Gondolkodj előre:</strong> a 85 °C-os tartomány végén melyik
+tag a legnagyobb, és a hidegben melyik nő meg?</p>
+<figure id="fig-el083-ntc-hiba">
+<img src="figures/img/el083-ntc-hiba.png" style="width:90.0%"
+alt="Rétegezett területdiagram: az alkatrész- és ADC-hiba a legnagyobb tag, melegben nő; a szivárgás hidegben nagy; az összeg 0,1 százalékos ellenállással 2 kelvin alatt marad, 1 százalékossal 70 fok fölött átlépi" />
+<figcaption>Az NTC-csatorna legrosszabb esetű hibája a hőmérséklet
+függvényében, 1 %-os és 0,1 %-os R7-tel</figcaption>
+</figure>
+<p>A válasz: melegben az alkatrész- és ADC-tag nő meg (kicsi az
+érzékenység), hidegben a szivárgás (nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">R_{th}</annotation></semantics></math>:
+8,9 kΩ). Az 1 %-os, 100 ppm/K-es R7-tel a hiba 85 °C-on 2,33 K:
+<strong>sérül</strong>. <strong>ML-D2:</strong> R7 = 10 kΩ 0,1 %, 25
+ppm/K, ekkor 1,87 K.</p>
+<h4 data-number="26.2.3.5" id="a-bemenetfeszültség-csatorna"><span
+class="header-section-number">26.2.3.5</span> 5. A
+bemenetfeszültség-csatorna</h4>
+<p>R9 = 130 kΩ, R10 = 27 kΩ, C8 = 470 nF a VIN (J1.1) és az AGND között.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>=</mo><mn>130</mn><mo>∥</mo><mn>27</mn><mo>=</mo><mn>22</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">R_{th} = 130 \parallel 27 = 22{,}4</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>15</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">f_c = 15{,}1</annotation></semantics></math>
+Hz. A legrosszabb eset a <a href="el066.html">Derating, tűrésanalízis és
+megbízhatóság</a> módján: 1 %-os, 100 ppm/K-es ellenállások, a
+referencia tűrése és driftje, ±0,5 µA lábszivárgás. A nagy
+ellenállásértékek miatt fordított polaritásnál (−16 V) is csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mi>/</mi><mn>130</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>12</mn></mrow><annotation encoding="application/x-tex">16/130\,000 \approx 0{,}12</annotation></semantics></math>
+mA folyik a láb alsó védődiódáján.</p>
+<h4 data-number="26.2.3.6" id="hibaköltségvetés-és-monte-carlo"><span
+class="header-section-number">26.2.3.6</span> 6. Hibaköltségvetés és
+Monte Carlo</h4>
+<figure id="fig-el083-hibakoltsegvetes">
+<div class="fig-interactive"><iframe src="figures/html/el083-hibakoltsegvetes.html" title="Bal oldalon oszlopok: sönt 20 mA, referencia, erősítéshiba és offset 10-10 mA, közös módus 8 mA, a többi kisebb; jobb oldalon a legrosszabb eset a határ százalékában: árammérés 3,3 voltos referenciával 114, külsővel 79 százalék, NTC 117 illetve 93 százalék, bemeneti feszültség 78 százalék" loading="lazy" style="width:100%;border:0;height:570px"></iframe><noscript><img src="figures/img/el083-hibakoltsegvetes.png" style="width:100.0%"
+alt="Bal oldalon oszlopok: sönt 20 mA, referencia, erősítéshiba és offset 10-10 mA, közös módus 8 mA, a többi kisebb; jobb oldalon a legrosszabb eset a határ százalékában: árammérés 3,3 voltos referenciával 114, külsővel 79 százalék, NTC 117 illetve 93 százalék, bemeneti feszültség 78 százalék" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el083-hibakoltsegvetes.png" style="width:100.0%"
+alt="Bal oldalon oszlopok: sönt 20 mA, referencia, erősítéshiba és offset 10-10 mA, közös módus 8 mA, a többi kisebb; jobb oldalon a legrosszabb eset a határ százalékában: árammérés 3,3 voltos referenciával 114, külsővel 79 százalék, NTC 117 illetve 93 százalék, bemeneti feszültség 78 százalék" /></details></div>
+<figcaption>Az árammérés hibatételei, és a három csatorna legrosszabb
+esete a követelményhez képest (számított)</figcaption>
+</figure>
+<p>Az áramcsatorna 3,3 V-os referenciával 113,5 mA (5,7 %; az <a
+href="el064.html">Érzékelők illesztése és a jelút hibaköltségvetése</a>
+112 mA-ét a védelem, a szűrő és a szivárgás tételei növelik), XR3030-cal
+<strong>78,7 mA (3,9 %)</strong>. A domináns tag innen a <strong>sönt
+tűrése</strong> (20 mA). A Monte Carlo (mag 83, 20 000 minta, minden
+tétel egyenletes eloszlású) szórása 16,7 mA, a hibák 99,9 %-a kb. 48
+mA-en belül marad. A legrosszabb eset garantál; a Monte Carlo
+megmutatja, hogy a tipikus példány jóval pontosabb. Az elfogadási
+feltétel itt mégis a <strong>legrosszabb eset</strong>: a K-09 minden
+példányra, kalibrálás nélkül kéri a pontosságot.</p>
+<h4 data-number="26.2.3.7" id="kényszerek-átvizsgálás-átadás"><span
+class="header-section-number">26.2.3.7</span> 7. Kényszerek,
+átvizsgálás, átadás</h4>
+<p>A kényszerlista új sora a referencia (VREF): hidegítés az ADC
+lábánál, U3 az ADC mellett. A MERES sor kiegészül: a SONT-vezetékek
+<strong>Kelvin-bekötéssel</strong>, párban, az R2, R3, C1 az U1 mellett.
+Az átvizsgálás megállapításai a lenti kódban vannak; egyetlen nyitott
+kérdés érint valódi kockázatot: a J2 kábelen egy 12 V-os rövidzár
+túlterhelné az ADC lábát. Ez nem szerepel a követelményekben, ezért a
+döntés a megrendelőé (NY-M1, nem blokkoló).</p>
+<p><strong>Továbbvitt eredmény.</strong> A mérőlánc mintája: közös
+referencia (3,0 V) az ADC-nek és a ratiometrikus NTC-osztónak; high-side
+sönt kis, egyforma védő ellenállásokkal, Sallen–Key és R6/C4 meghajtás,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">f_s = 50</annotation></semantics></math>
+kS/s; a védelem szivárgása a hibaköltségvetés tétele. A <a
+href="el085.html">Vegyes vizsgafeladatsor</a> erre épít.</p>
+<p><strong>Továbbvitt eredmény.</strong> Ha a referenciát, egy osztót
+vagy egy védőelemet módosítasz, <strong>minden</strong> csatorna
+méréstartományát, hibaösszegét és indulási sorrendjét újra kell
+ellenőrizni.</p>
+<h3 data-number="26.2.4"
+id="kézi-számpélda-a-három-csatorna-legrosszabb-esete"><span
+class="header-section-number">26.2.4</span> Kézi számpélda: a három
+csatorna legrosszabb esete</h3>
+<p><strong>1. Áram, 2 A-nél.</strong> Nagyság szerint: sönt 20;
+referencia, erősítéshiba, offset 10-10-10; közös módus 8;
+referenciadrift, sönt-TCR, offsetdrift 4,5-4,5-4,5; erősítésdrift 2,25;
+ADC offset 1,46, INL 1,10, kvantálás 0,37; sönt önmelegedés 1,0; szűrő
+offset és driftje 0,50 + 0,09; bemeneti ellenállások és ADC-szivárgás
+0,24 + 0,24. Összeg: <strong>78,7 mA</strong> ≤ 100 mA. Egy LSB 3,0
+V/4096 = 0,732 mV, azaz 0,732 mA.</p>
+<p><strong>2. NTC, 85 °C.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>T</mi></msub><mo>=</mo><mn>1451</mn></mrow><annotation encoding="application/x-tex">R_T = 1451</annotation></semantics></math>
+Ω,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>=</mo><mn>1267</mn></mrow><annotation encoding="application/x-tex">R_{th} = 1267</annotation></semantics></math>
+Ω,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>89</mn></mrow><annotation encoding="application/x-tex">S = 8{,}89</annotation></semantics></math>
+mV/K (3,0 V-on). Szivárgás:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>267</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>267</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>77</mn></mrow><annotation encoding="application/x-tex">0{,}5 \cdot 1{,}267 + 0{,}5 \cdot 2{,}267 = 1{,}77</annotation></semantics></math>
+mV → 0,20 K. Önmelegedés:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>⋅</mo><mn>1451</mn><mi>/</mi><mn>11</mn><mspace width="0.167em"></mspace><mn>451</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mi>/</mi><mn>1451</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>10</mn></mrow><annotation encoding="application/x-tex">P = (3{,}0 \cdot 1451/11\,451)^2/1451 = 0{,}10</annotation></semantics></math>
+mW → 0,05 K. Alkatrész + ADC (sarkok): 1,52 K. Összeg:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>52</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>20</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>05</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>10</mn><mo>=</mo></mrow><annotation encoding="application/x-tex">1{,}52 + 0{,}20 + 0{,}05 + 0{,}10 =</annotation></semantics></math>
+<strong>1,87 K</strong> ≤ 2 K.</p>
+<p><strong>3. Bemeneti feszültség, 16 V.</strong> A láb legrosszabb
+esete 2,83 V &lt; 2,978 V: nincs levágás. A 30 V-os, 1 ms-os impulzusnál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>0</mn></msub><mo>=</mo><mn>16</mn><mo>⋅</mo><mn>27</mn><mi>/</mi><mn>157</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>75</mn></mrow><annotation encoding="application/x-tex">U_0 = 16 \cdot 27/157 = 2{,}75</annotation></semantics></math>
+V, a végérték 5,16 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>22</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>⋅</mo><mn>470</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>10</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\tau = 22{,}4\,\mathrm{k\Omega} \cdot 470\,\mathrm{nF} = 10{,}5</annotation></semantics></math>
+ms, a csúcs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mo>+</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>41</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>10</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>97</mn></mrow><annotation encoding="application/x-tex">2{,}75 + 2{,}41\,(1 - e^{-1/10{,}5}) = 2{,}97</annotation></semantics></math>
+V ≤ 3,6 V. A legnagyobb relatív hiba 9 V-on 3,9 %.</p>
+<p><strong>4. Zavar a szűrő után.</strong> A szolenoid árama 16 V-on, 50
+%-os kitöltésnél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>I</mi><mo>=</mo><mi>U</mi><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>L</mi><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>16</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>02</mn><mo>⋅</mo><mn>20</mn><mspace width="0.167em"></mspace><mn>000</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">\Delta I = U D(1-D)/(Lf) = 16 \cdot 0{,}25/(0{,}02 \cdot 20\,000) = 10</annotation></semantics></math>
+mA csúcstól csúcsig; az alapharmonikus amplitúdója kb. 4 mA, 43,8 dB
+csillapítás után 26 µA. Józanész: elhanyagolható – a szűrő igazi
+ellenfele a kapcsolási élek tüskéi.</p>
+<h3 data-number="26.2.5" id="kód-költségvetés-szimuláció-átadás"><span
+class="header-section-number">26.2.5</span> Kód: költségvetés,
+szimuláció, átadás</h3>
+<p>Az árammérés a három referenciával:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch25a <span class="im">as</span> p</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ref <span class="kw">in</span> (<span class="st">&quot;3v3&quot;</span>, <span class="st">&quot;xr&quot;</span>, <span class="st">&quot;prec&quot;</span>):</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    b <span class="op">=</span> p.current_budget(ref<span class="op">=</span>ref)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>p<span class="sc">.</span>REFS[ref][<span class="st">&#39;label&#39;</span>]<span class="sc">:26s}</span><span class="ss"> WCA </span><span class="sc">{</span>b<span class="sc">.</span>worst()<span class="sc">:6.1f}</span><span class="ss"> mA, RSS </span><span class="sc">{</span>b<span class="sc">.</span>rss()<span class="sc">:5.1f}</span><span class="ss"> mA, &quot;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;domináns: </span><span class="sc">{</span>b<span class="sc">.</span>dominant()<span class="sc">.</span>name<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>mc <span class="op">=</span> p.current_mc()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>q999 <span class="op">=</span> np.quantile(np.<span class="bu">abs</span>(mc.values), <span class="fl">0.999</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;MC (XR3030): szórás </span><span class="sc">{</span>mc<span class="sc">.</span>std<span class="sc">:.1f}</span><span class="ss"> mA, |hiba| 99,9 %-a ≤ </span><span class="sc">{</span>q999<span class="sc">:.1f}</span><span class="ss"> mA, mag </span><span class="sc">{</span>mc<span class="sc">.</span>seed<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>+3V3 sín (±2 %)            WCA  113.5 mA, RSS  49.0 mA, domináns: referencia kezdeti
+XR3030 (±0,5 %, 50 ppm/K)  WCA   78.7 mA, RSS  28.9 mA, domináns: sönt tűrése
+0,1 %, 10 ppm/K            WCA   67.1 mA, RSS  26.8 mA, domináns: sönt tűrése
+MC (XR3030): szórás 16.7 mA, |hiba| 99,9 %-a ≤ 48.1 mA, mag 83</code></pre>
+<p>Az NTC- és a VIN-csatorna:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> (<span class="op">-</span><span class="dv">20</span>, <span class="dv">25</span>, <span class="dv">60</span>, <span class="dv">85</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    regi <span class="op">=</span> p.ntc_worst(t, rs_tol<span class="op">=</span><span class="fl">0.01</span>, rs_tcr<span class="op">=</span><span class="fl">100e-6</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>t<span class="sc">:4d}</span><span class="ss"> °C: R7 1 %: </span><span class="sc">{</span>regi<span class="sc">:.2f}</span><span class="ss"> K, R7 0,1 %: </span><span class="sc">{</span>p<span class="sc">.</span>ntc_worst(t)<span class="sc">:.2f}</span><span class="ss"> K&quot;</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r2 <span class="kw">in</span> (<span class="fl">30e3</span>, <span class="fl">27e3</span>):</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    hiba, _ <span class="op">=</span> p.vin_error(<span class="fl">9.0</span>, r2<span class="op">=</span>r2)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    _, lab <span class="op">=</span> p.vin_error(<span class="fl">16.0</span>, r2<span class="op">=</span>r2)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;R10 = </span><span class="sc">{</span>r2 <span class="op">/</span> <span class="fl">1e3</span><span class="sc">:.0f}</span><span class="ss"> kΩ: hiba 9 V-on </span><span class="sc">{</span>hiba<span class="sc">:.2f}</span><span class="ss"> %, láb 16 V-on </span><span class="sc">{</span>lab<span class="sc">:.3f}</span><span class="ss"> V&quot;</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>t, u <span class="op">=</span> p.vin_pulse()</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;impulzuscsúcs a lábon: </span><span class="sc">{</span>u<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="ss"> V&quot;</span>)</span></code></pre></div>
+<pre class="text"><code> -20 °C: R7 1 %: 1.74 K, R7 0,1 %: 1.51 K
+  25 °C: R7 1 %: 1.14 K, R7 0,1 %: 0.82 K
+  60 °C: R7 1 %: 1.72 K, R7 0,1 %: 1.32 K
+  85 °C: R7 1 %: 2.33 K, R7 0,1 %: 1.87 K
+R10 = 30 kΩ: hiba 9 V-on 3.86 %, láb 16 V-on 3.084 V
+R10 = 27 kΩ: hiba 9 V-on 3.91 %, láb 16 V-on 2.830 V
+impulzuscsúcs a lábon: 2.97 V</code></pre>
+<p>A jegyzőkönyv és a nyomon követés:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch24 <span class="im">as</span> x</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>records <span class="op">=</span> p.chain_records()</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(p.format_records(records))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> jel, allapot <span class="kw">in</span> x.trace(p.chain_requirements(), records).items():</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> allapot <span class="op">!=</span> <span class="st">&quot;van bizonyíték&quot;</span>:</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(jel, <span class="st">&quot;→&quot;</span>, allapot)</span></code></pre></div>
+<pre class="text"><code>jel     mennyiség                             érték  határ      eredmény köv.
+SZM-M01 árammérés 2 A-nél, WCA               3.94 %  ≤ 5 %      rendben  K-09
+SZM-M02 NTC-hiba 85 °C-on                    1.87 K  ≤ 2 K      rendben  K-01
+SZM-M03 NTC-hiba −20 °C-on                   1.51 K  ≤ 2 K      rendben  K-01
+SZM-M04 VIN-hiba 9 V-on, WCA                 3.91 %  ≤ 5 %      rendben  K-10
+SZM-M05 VIN-láb 16 V-nál, WCA                2.83 V  ≤ 2.98 V   rendben  K-10
+SIM-M01 csillapítás 1 kHz-en               0.595 dB  ≤ 1 dB     rendben  ML-01
+SIM-M02 csillapítás 20 kHz-en               43.8 dB  ≥ 40 dB    rendben  ML-01
+SIM-M03 ADC-beállás 0,5 LSB-re               660 ns  ≤ 1 µs     rendben  ML-03
+SIM-M04 VIN-láb csúcsa az impulzusnál        2.97 V  ≤ 3.6 V    rendben  K-06
+SIM-M05 VIN-szűrő határfrekvenciája         15.1 Hz  ≥ 10 Hz    rendben  K-10
+SIM-M06 árammérés, MC 99,9 %                  2.4 %  ≤ 5 %      rendben  K-09
+ML-02 → nincs bizonyíték
+ML-04 → nincs bizonyíték</code></pre>
+<p>Az ML-02 és az ML-04 nem számítás kérdése: a mintavételi frekvenciát
+az átvizsgálás a firmware-specifikációban, az erősítő válaszidejét a
+választott típus adatlapján ellenőrzi (NY-M2). Az átvizsgálás és az
+átadási döntés:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> review</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>F <span class="op">=</span> review.Finding</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>findings <span class="op">=</span> [</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    F(<span class="st">&quot;K-09&quot;</span>, <span class="st">&quot;fontos&quot;</span>, <span class="st">&quot;AN-01&quot;</span>, <span class="st">&quot;árammérés 5,7 % a 3V3 referenciával&quot;</span>, <span class="st">&quot;javítva&quot;</span>, <span class="st">&quot;U3, ML-D1&quot;</span>),</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    F(<span class="st">&quot;R7&quot;</span>, <span class="st">&quot;fontos&quot;</span>, <span class="st">&quot;AN-01&quot;</span>, <span class="st">&quot;NTC 85 °C-on 2,33 K&quot;</span>, <span class="st">&quot;javítva&quot;</span>, <span class="st">&quot;0,1 %, ML-D2&quot;</span>),</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    F(<span class="st">&quot;R10&quot;</span>, <span class="st">&quot;kritikus&quot;</span>, <span class="st">&quot;AN-03&quot;</span>, <span class="st">&quot;3,0 V-os referenciánál levág a VIN&quot;</span>, <span class="st">&quot;javítva&quot;</span>, <span class="st">&quot;ML-D3&quot;</span>),</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    F(<span class="st">&quot;U3&quot;</span>, <span class="st">&quot;fontos&quot;</span>, <span class="st">&quot;TAP-06&quot;</span>, <span class="st">&quot;referencia a tápja előtt&quot;</span>, <span class="st">&quot;javítva&quot;</span>, <span class="st">&quot;EN a +3V3-ról&quot;</span>),</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    F(<span class="st">&quot;J2&quot;</span>, <span class="st">&quot;ajánlott&quot;</span>, <span class="st">&quot;IO-06&quot;</span>, <span class="st">&quot;12 V-os rövidzár a J2-n&quot;</span>, <span class="st">&quot;elfogadva&quot;</span>,</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>      <span class="st">&quot;nem követelmény; NY-M1&quot;</span>)]</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.format_findings(findings))</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>ok, reasons <span class="op">=</span> x.handover(findings, review.HANDOVER, p.ML_QUESTIONS)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;átadható:&quot;</span>, ok, reasons)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.format_constraints(p.chain_constraints()))</span></code></pre></div>
+<pre class="text"><code>kritikus R10    3,0 V-os referenciánál levág a VIN [javítva: ML-D3]
+fontos   K-09   árammérés 5,7 % a 3V3 referenciával [javítva: U3, ML-D1]
+fontos   R7     NTC 85 °C-on 2,33 K [javítva: 0,1 %, ML-D2]
+fontos   U3     referencia a tápja előtt [javítva: EN a +3V3-ról]
+ajánlott J2     12 V-os rövidzár a J2-n [elfogadva: nem követelmény; NY-M1]
+összesen: 1 kritikus, 3 fontos, 1 ajánlott
+átadható: True []
+3V3A [táp]: +3V3A
+  I_max = 0.005 A;  U_max = 3.366 V
+  hidegítés: FB600 a +3V3-ról; 1 µF; csillapítás: R_d = 1 Ω + C_d = 10 µF
+  elhelyezés: U1 és U2 tápja; az NTC-osztó és az ADC-referencia a VREF-re került (ML-D1)
+MERES [érzékeny]: SONT_P, SONT_N, NTC_ADC
+  U_max = 3.3 V
+  elhelyezés: Kelvin-bekötés a söntön; TVS a J2-nél, R_S = 1 kΩ + 100 nF; távol az SW és LOAD
+      hálózattól
+ANALOG [érzékeny]: I_ADC, VIN_ADC
+  U_max = 3.3 V
+  elhelyezés: szűrőkondenzátor az MCU lábánál, AGND felé; SW és LOAD mellett ne fusson
+REF [táp]: VREF
+  I_max = 0.005 A;  U_max = 3.015 V
+  hidegítés: 1 µF + 100 nF az ADC V_REF+ lábánál, AGND felé
+  elhelyezés: U3 az ADC mellett; EN a +3V3-ról (indulási sorrend)</code></pre>
+<p>A csomag átadható, a nyitott kérdéseknek (J2 rövidzár, a valós
+erősítő adatai, a lábszivárgás melegben) felelősük és határidejük van. A
+„átadható” nem „bizonyított”: a hibaköltségvetés mintaadatokon alapul, a
+valós alkatrészekkel újra le kell futtatni.</p>
+<h3 data-number="26.2.6" id="próbáld-ki"><span
+class="header-section-number">26.2.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>Referencia.</strong> Az „áram” csatornán váltogasd a három
+referenciát. Mennyit javít a 0,1 %-os? <em>Kulcs:</em> a domináns tag
+már a sönt, a drága referencia keveset hoz.</li>
+<li><strong>NTC.</strong> Válaszd az „NTC” csatornát, T = −20 °C, majd
+állítsd a TVS-szivárgást 5 µA-re. Teljesül-e még a K-01? <em>Kulcs:</em>
+hidegben nagy az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">R_{th}</annotation></semantics></math>.</li>
+<li><strong>VIN.</strong> Tedd vissza R10-et 30 kΩ-ra, és figyeld az
+alsó sort 16 V-nál. Miért nem látszik a hiba a ±5 %-os eredményen?</li>
+<li><strong>Kalibrálás.</strong> Kapcsold be az egypontos kalibrálást az
+áramcsatornán, 3V3 referenciával. Teljesülne-e a K-09, ha a követelmény
+engedné a kalibrálást?</li>
+</ol>
+<h3 data-number="26.2.7" id="tipikus-hibák"><span
+class="header-section-number">26.2.7</span> Tipikus hibák</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tünet</th>
+<th>Ok</th>
+<th>Javítás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Referenciacsere után a nagy bemenetek „megállnak”</td>
+<td>az osztó még a régi méréstartományra van méretezve</td>
+<td>minden csatorna tartományát ellenőrizd</td>
+</tr>
+<tr>
+<td>Hidegben nő a hőmérséklethiba</td>
+<td>a védőelem szivárgása a nagy forrásellenálláson</td>
+<td>kis szivárgású TVS, kisebb soros ellenállás, költségvetés</td>
+</tr>
+<tr>
+<td>Állandó áramhiba, amely a PWM kitöltésével változik</td>
+<td>a PWM a mintavételi frekvencia egész számú többszörösére esik</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>s</mi></msub><annotation encoding="application/x-tex">f_s</annotation></semantics></math>
+megválasztása, analóg szűrő</td>
+</tr>
+<tr>
+<td>Az ADC referenciája indulás közben hibás, a láb sérülhet</td>
+<td>a referencia a saját tápja előtt jelenik meg</td>
+<td>indulási sorrend (EN), adatlap</td>
+</tr>
+<tr>
+<td>A költségvetés rendben, a prototípus pontatlan</td>
+<td>a közös módus, a Kelvin-bekötés vagy a föld kimaradt a kényszerek
+közül</td>
+<td>rögzítsd a rajzon és a kényszerlistán</td>
+</tr>
+</tbody>
+</table>
+<p>Gyakori félreértés: „a ratiometrikus mérés mindent kiejt”. Csak a
+referencia hibáját ejti ki, és csak ott, ahol az érzékelő
+<strong>ugyanarról</strong> a referenciáról táplálkozik; a söntös
+árammérés abszolút mérés marad.</p>
+<h3 data-number="26.2.8" id="önellenőrzés"><span
+class="header-section-number">26.2.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Miért változik a VIN-csatorna, ha a referenciát cseréled?</li>
+<li>Miért nem hat a referencia tűrése az NTC-mérésre, az árammérésre
+viszont igen?</li>
+<li>Miért a hidegben nagy az NTC szivárgási hibája?</li>
+<li>Mi lenne a baj a 10 kS/s mintavétellel?</li>
+<li>Miért kell a referencia EN lábát a +3V3-ról vezérelni?</li>
+</ol>
+<h3 data-number="26.2.9" id="feladatok"><span
+class="header-section-number">26.2.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Az áramcsatorna ADC-kódja 2482 (3,0 V, 12 bit).
+Mekkora az áram (a lépés közepével), és mekkora egy LSB
+milliamperben?</li>
+<li><strong>(A)</strong> Számítsd ki az NTC önmelegedését 25 °C-on 3,0
+V-os referenciával
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\delta = 2</annotation></semantics></math>
+mW/K).</li>
+<li><strong>(B)</strong> Melyik a legnagyobb E96-os R10 (27,0; 27,4;
+28,0; 28,7 kΩ), amellyel 16 V-on a láb legfeljebb 2,95 V? Mekkora a 9
+V-os hiba?</li>
+<li><strong>(B)</strong> A megrendelő a J2 12 V-os rövidzárát is
+megköveteli, és a TVS ilyenkor szakadttá válhat. Mekkora R8 kell, hogy a
+lábba
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">láb</mtext></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">U_{\text{láb}} = 3{,}6</annotation></semantics></math>
+V) legfeljebb 1 mA folyjon? Teljesül-e a K-01 10 kΩ-mal −20 és 85
+°C-on?</li>
+<li><strong>(C, kód)</strong> Számold ki mindkét referenciával az
+áramhiba kalibrálás utáni legrosszabb esetét, és mondd meg, mikor lenne
+elég a 3V3.</li>
+<li><strong>(C)</strong> Mekkora az alias-frekvenciája a 20 kHz-es
+PWM-nek, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>24</mn></mrow><annotation encoding="application/x-tex">f_s = 24</annotation></semantics></math>
+kS/s? És a 25 kHz-es zavarnak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">f_s = 50</annotation></semantics></math>
+kS/s-nél? Miért veszélyesebb a kis alias-frekvencia?</li>
+</ol>
+<h3 data-number="26.2.10" id="rövid-összefoglaló"><span
+class="header-section-number">26.2.10</span> Rövid összefoglaló</h3>
+<p>A mérőlánc három csatornája közös referenciára épül, ezért egy
+módosítás mindhármat érinti. A 3,0 V ±0,5 %-os referencia az árammérés
+legrosszabb esetét 3,9 %-ra viszi (a domináns tag a sönt), de a bemeneti
+osztót 27 kΩ-ra, a referencia indítását a +3V3-hoz kellett igazítani. Az
+NTC-ág 0,1 %-os soros ellenállással marad 2 K alatt; a védelem
+szivárgása külön tétel, hidegben jelentős. Az áramjelet másodrendű
+Sallen–Key szűri (20 kHz-en 44 dB), a 470 Ω/220 pF-os meghajtás 0,66 µs
+alatt beáll, a mintavétel 50 kS/s. A csomag nyitott, de nem blokkoló
+kérdésekkel átadható. Az adatok mintaadatok, a valós alkatrészekkel a
+költségvetést újra le kell futtatni.</p>
+<h3 data-number="26.2.11" id="megoldások"><span
+class="header-section-number">26.2.11</span> Megoldások</h3>
+<h4 data-number="26.2.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">26.2.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>Mert az ADC méréstartománya a referencia; az osztónak a legnagyobb
+bemenetnél is ez alatt kell maradnia.</li>
+<li>Az NTC-nél az osztó tápja és a referencia ugyanaz, a hányados
+független tőle; a sönt feszültsége a referenciától független, az ADC
+viszont ahhoz méri.</li>
+<li>Mert hidegben nagy az NTC ellenállása, így az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">R_{th}</annotation></semantics></math>
+is, és ugyanaz a szivárgóáram nagyobb feszültséghibát ad.</li>
+<li>A 20 kHz-es zavar 0 Hz-re hajtódna vissza, állandó hibaként
+látszana.</li>
+<li>Hogy a referencia ne jelenjen meg a mikrovezérlő analóg tápja előtt,
+mert a referencialáb nem mehet a táp fölé.</li>
+</ol>
+<h4 data-number="26.2.11.2" id="feladatmegoldások"><span
+class="header-section-number">26.2.11.2</span> Feladatmegoldások</h4>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>2482</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mo>⋅</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mi>/</mi><mn>4096</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>818</mn></mrow><annotation encoding="application/x-tex">U = (2482 + 0{,}5) \cdot 3{,}0/4096 = 1{,}818</annotation></semantics></math>
+V →
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>818</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>20</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>05</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>818</mn></mrow><annotation encoding="application/x-tex">I = 1{,}818/(20 \cdot 0{,}05) = 1{,}818</annotation></semantics></math>
+A. Egy LSB
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>732</mn></mrow><annotation encoding="application/x-tex">0{,}732</annotation></semantics></math>
+mV
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>732</mn></mrow><annotation encoding="application/x-tex">=0{,}732</annotation></semantics></math>
+mA.</p>
+<p><strong>2.</strong> 25 °C-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>T</mi></msub><mo>=</mo><msub><mi>R</mi><mn>7</mn></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">R_T = R_7 = 10</annotation></semantics></math>
+kΩ, az NTC-n 1,5 V:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><msup><mn>5</mn><mn>2</mn></msup><mi>/</mi><mn>10</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>225</mn></mrow><annotation encoding="application/x-tex">P = 1{,}5^2/10\,000 = 0{,}225</annotation></semantics></math>
+mW,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>T</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>225</mn><mi>/</mi><mn>2</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>11</mn></mrow><annotation encoding="application/x-tex">\Delta T = 0{,}225/2 = 0{,}11</annotation></semantics></math>
+K.</p>
+<p><strong>3.</strong></p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r2 <span class="kw">in</span> (<span class="fl">27.0e3</span>, <span class="fl">27.4e3</span>, <span class="fl">28.0e3</span>, <span class="fl">28.7e3</span>):</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    _, lab <span class="op">=</span> p.vin_error(<span class="fl">16.0</span>, r2<span class="op">=</span>r2)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    hiba, _ <span class="op">=</span> p.vin_error(<span class="fl">9.0</span>, r2<span class="op">=</span>r2)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;R10 = </span><span class="sc">{</span>r2 <span class="op">/</span> <span class="fl">1e3</span><span class="sc">:.1f}</span><span class="ss"> kΩ: láb 16 V-on </span><span class="sc">{</span>lab<span class="sc">:.3f}</span><span class="ss"> V, hiba 9 V-on </span><span class="sc">{</span>hiba<span class="sc">:.2f}</span><span class="ss"> %&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>R10 = 27.0 kΩ: láb 16 V-on 2.830 V, hiba 9 V-on 3.91 %
+R10 = 27.4 kΩ: láb 16 V-on 2.864 V, hiba 9 V-on 3.90 %
+R10 = 28.0 kΩ: láb 16 V-on 2.915 V, hiba 9 V-on 3.89 %
+R10 = 28.7 kΩ: láb 16 V-on 2.975 V, hiba 9 V-on 3.88 %</code></pre>
+<p>A legnagyobb megfelelő érték <strong>28,0 kΩ</strong> (2,915 V), 3,89
+% hibával; a nyereség a felbontásban kicsi, a tartalék viszont csökken,
+ezért a 27 kΩ ésszerű választás.</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>8</mn></msub><mo>≥</mo><mo stretchy="false" form="prefix">(</mo><mn>12</mn><mo>−</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">R_8 \ge (12 - 3{,}6)/1\,\mathrm{mA} = 8{,}4</annotation></semantics></math>
+kΩ, tehát 10 kΩ
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>84</mn></mrow><annotation encoding="application/x-tex">I = 0{,}84</annotation></semantics></math>
+mA). A referencia közben
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>12</mn><mo>−</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>10</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">(12 - 3{,}0)/10\,\mathrm{k\Omega} = 0{,}9</annotation></semantics></math>
+mA-t kap vissza az R7-en: az U3 adatlapján ellenőrizendő, hogy ennyit el
+tud-e nyelni.</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> (<span class="op">-</span><span class="dv">20</span>, <span class="dv">85</span>):</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>t<span class="sc">:4d}</span><span class="ss"> °C: R8 1 kΩ: </span><span class="sc">{</span>p<span class="sc">.</span>ntc_worst(t)<span class="sc">:.2f}</span><span class="ss"> K, &quot;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;R8 10 kΩ: </span><span class="sc">{</span>p<span class="sc">.</span>ntc_worst(t, r_j2<span class="op">=</span><span class="fl">10e3</span>)<span class="sc">:.2f}</span><span class="ss"> K&quot;</span>)</span></code></pre></div>
+<pre class="text"><code> -20 °C: R8 1 kΩ: 1.51 K, R8 10 kΩ: 1.79 K
+  85 °C: R8 1 kΩ: 1.87 K, R8 10 kΩ: 2.37 K</code></pre>
+<p>Hidegben még teljesül, 85 °C-on a szivárgás miatt
+<strong>sérül</strong>. Más védelem kell (például fogódióda a +3V3A-ra,
+kis szivárgással), vagy kisebb szivárgású lábválasztás. A döntés előtt
+NY-M1-et kell tisztázni.</p>
+<p><strong>5.</strong></p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ref <span class="kw">in</span> (<span class="st">&quot;3v3&quot;</span>, <span class="st">&quot;xr&quot;</span>):</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    b <span class="op">=</span> p.current_budget(ref<span class="op">=</span>ref)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>ref<span class="sc">:4s}</span><span class="ss"> kalibrálva: WCA </span><span class="sc">{</span>b<span class="sc">.</span>worst(<span class="va">True</span>)<span class="sc">:.1f}</span><span class="ss"> mA, domináns: &quot;</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;</span><span class="sc">{</span>b<span class="sc">.</span>dominant(<span class="va">True</span>)<span class="sc">.</span>name<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>3v3  kalibrálva: WCA 31.2 mA, domináns: referencia drift
+xr   kalibrálva: WCA 26.5 mA, domináns: közös módus (80 dB, 4 V)</code></pre>
+<p>Egypontos kalibrálással a 3V3 referencia is bőven elég lenne (31 mA),
+mert a kezdeti hibája kiesik; csak a driftje marad. A K-09 viszont
+<strong>kalibrálás nélkül</strong> kéri a pontosságot, tehát ez a
+követelmény módosítását jelentené, amelyet a megrendelőnek kell
+jóváhagynia.</p>
+<p><strong>6.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mi>/</mi><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>20</mn><mi>/</mi><mn>24</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>83</mn></mrow><annotation encoding="application/x-tex">f/f_s = 20/24 = 0{,}83</annotation></semantics></math>,
+a legközelebbi egész 1, az alias
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>a</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">|</mo><mn>20</mn><mo>−</mo><mn>24</mn><mo stretchy="false" form="prefix">|</mo><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">f_a = |20 - 24| = 4</annotation></semantics></math>
+kHz: a mérési sáv közelében. A 25 kHz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">f_s = 50</annotation></semantics></math>
+kS/s-nél éppen a Nyquist-frekvencia: az eredmény a mintavétel fázisától
+függ, akár nulla, akár teljes amplitúdó. A kis alias-frekvencia azért
+veszélyes, mert beleesik a hasznos sávba, és onnan semmilyen utólagos
+szűrő nem választja szét a jeltől.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el082.html">← 26.1 1. záróprojekt: védett tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el084.html">26.3 3. záróprojekt: MOSFET-es meghajtó induktív terheléshez →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

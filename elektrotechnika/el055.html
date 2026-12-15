@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>17.3 Mikrovezérlő GPIO illesztése terhelésekhez – Elektronika
+és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz5">V. RÉSZ – Félvezetők és aktív áramkörök</a> › <a href="index.html#elch16">17 Digitális logika és szintillesztés</a></p>
+<div class="links"><a class="prev" rel="prev" href="el054.html">← 17.2 Szintillesztés, bemenetvédelem és pergésmentesítés</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el056.html">18.1 Teljesítménymérleg, lineáris szabályzó és LDO →</a></div>
+</nav>
+<h2 data-number="17.3" id="el055"><span
+class="header-section-number">17.3</span> Mikrovezérlő GPIO illesztése
+terhelésekhez</h2>
+<p>Ebben az alfejezetben megtanulod:</p>
+<ul>
+<li>az adatlapból ellenőrizni, hogy egy GPIO-láb közvetlenül
+meghajthat-e egy terhelést;</li>
+<li>kiválasztani és méretezni a megfelelő meghajtót (közvetlen, BJT,
+MOSFET, meghajtó IC, optocsatoló);</li>
+<li>megtervezni egy optocsatolós, leválasztott bemenetet, és
+megindokolni a leválasztást.</li>
+</ul>
+<h3 data-number="17.3.1" id="motiváció"><span
+class="header-section-number">17.3.1</span> Motiváció</h3>
+<p>A szenzormodulnak meg kell gyújtania egy állapotjelző LED-et, be kell
+kapcsolnia egy 12 V-os relét (400 Ω, 30 mA), PWM-mel vezérelnie egy 12
+V-os, 1 A-es szolenoidot, és be kell olvasnia egy 12 V-os jelet egy
+másik berendezésből, amelynek a földje nem feltétlenül azonos a modul
+földjével. A mikrovezérlőnek ehhez csak <strong>GPIO</strong> lábai
+vannak (general purpose input/output, általános célú be-/kimenet): 3,3
+V-os jelek, néhány milliamperrel.</p>
+<h3 data-number="17.3.2" id="szemlélet"><span
+class="header-section-number">17.3.2</span> Szemlélet</h3>
+<p>Egy GPIO-kimenet gyenge segéd: tud jelezni, de nehéz munkát nem
+végez. A nagy áramot egy „izom” (tranzisztor, MOSFET, meghajtó IC)
+kapcsolja, a lábnak csak a vezérlést kell adnia. Ha a két oldal között
+még villamos kapcsolat sem lehet, a jel fénnyel (optocsatoló) vagy
+elektromágneses térrel (digitális leválasztó) megy át.</p>
+<figure id="fig-el055-meghajto-valaszto">
+<div class="fig-interactive"><iframe src="figures/html/el055-meghajto-valaszto.html" title="Négy kérdés egymás alatt: kell-e leválasztás, elég-e a közvetlen meghajtás, kapcsolható-e a föld felől, kicsi-e az áram; az ágak optocsatolóhoz, soros ellenállásos közvetlen meghajtáshoz, kész meghajtó IC-hez, MOSFET-hez vagy tranzisztorhoz vezetnek" loading="lazy" style="width:100%;border:0;height:380px"></iframe><noscript><img src="figures/img/el055-meghajto-valaszto.png" style="width:90.0%"
+alt="Négy kérdés egymás alatt: kell-e leválasztás, elég-e a közvetlen meghajtás, kapcsolható-e a föld felől, kicsi-e az áram; az ágak optocsatolóhoz, soros ellenállásos közvetlen meghajtáshoz, kész meghajtó IC-hez, MOSFET-hez vagy tranzisztorhoz vezetnek" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el055-meghajto-valaszto.png" style="width:90.0%"
+alt="Négy kérdés egymás alatt: kell-e leválasztás, elég-e a közvetlen meghajtás, kapcsolható-e a föld felől, kicsi-e az áram; az ágak optocsatolóhoz, soros ellenállásos közvetlen meghajtáshoz, kész meghajtó IC-hez, MOSFET-hez vagy tranzisztorhoz vezetnek" /></details></div>
+<figcaption>Döntési fa: melyik meghajtó kell a terheléshez</figcaption>
+</figure>
+<p>A fát fentről lefelé olvasd. Az alsó doboz minden ágra érvényes
+ellenőrzés.</p>
+<h3 data-number="17.3.3" id="formalizmus"><span
+class="header-section-number">17.3.3</span> Formalizmus</h3>
+<h4 data-number="17.3.3.1" id="a-gpio-határai"><span
+class="header-section-number">17.3.3.1</span> A GPIO határai</h4>
+<p>Az adatlap több, egymástól független korlátot ad (a számok
+<strong>mintaadatok</strong>, a tényleges adatlapfüggő):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Jellemző</th>
+<th>Mintaérték</th>
+<th>Mit korlátoz?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>láb forrás- és nyelőárama (ajánlott)</td>
+<td>8 mA</td>
+<td>egy láb árama kifelé, illetve befelé</td>
+</tr>
+<tr>
+<td>port vagy az egész tok összárama</td>
+<td>50 mA</td>
+<td>az egyszerre meghajtott lábak összege</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><annotation encoding="application/x-tex">U_{OH}</annotation></semantics></math>
+legalább (8 mA-nél)</td>
+<td>2,9 V</td>
+<td>magas szint terhelve</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">U_{OL}</annotation></semantics></math>
+legfeljebb (8 mA-nél)</td>
+<td>0,4 V</td>
+<td>alacsony szint terhelve</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Forrásáram</strong> (source current): a láb kifelé ad áramot,
+magas szintnél. <strong>Nyelőáram</strong> (sink current): a láb befelé
+veszi fel, alacsony szintnél. A terhelt kimenet szintjét a <a
+href="el053.html">Logikai szintek, családok és kimenettípusok</a>
+modellje adja:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>−</mo><mi>I</mi><msub><mi>R</mi><mrow><mi>o</mi><mi>H</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{OH} = U_{DD} - I R_{oH}</annotation></semantics></math>,
+ahol itt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>o</mi><mi>H</mi></mrow></msub><mo>≤</mo><mn>50</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{oH} \le 50\ \Omega</annotation></semantics></math>.
+Az „abszolút határérték” oszlopban nagyobb számok állnak – azok nem
+üzemi értékek.</p>
+<h4 data-number="17.3.3.2"
+id="led-közvetlenül-és-tranzisztoron-át"><span
+class="header-section-number">17.3.3.2</span> LED közvetlenül és
+tranzisztoron át</h4>
+<p>Ha a terhelés a 3,3 V-ról működik és az árama kicsi, a láb
+közvetlenül hajthatja, soros ellenállással (<a
+href="el041.html">Zener-dióda, LED és fotodióda</a>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mfrac><mrow><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mi>F</mi></msub></mrow><mi>R</mi></mfrac></mrow><annotation encoding="application/x-tex">
+I = \frac{U_{OH} - U_F}{R}
+</annotation></semantics></math></p>
+<p>A legrosszabb esetet kétfelé kell nézni: a legnagyobb áramot (nagy
+tápfeszültség, kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mi>F</mi></msub><annotation encoding="application/x-tex">U_F</annotation></semantics></math>,
+kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>)
+a láb korlátjához, a legkisebbet a fényerőhöz. Sok LED együtt a
+portkorlátot lépheti át. LED-mátrixhoz külön meghajtó IC való. Ha a LED
+több feszültséget vagy áramot kér (pl. 12 V-os tápról), tranzisztor
+kapcsolja a föld felől.</p>
+<h4 data-number="17.3.3.3"
+id="relé-szolenoid-motor-low-side-kapcsoló"><span
+class="header-section-number">17.3.3.3</span> Relé, szolenoid, motor:
+low-side kapcsoló</h4>
+<p><strong>BJT</strong> esetén a bázisellenállás a túlvezérlésből adódik
+(<a href="el043.html">A BJT mint kapcsoló</a>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>B</mi></msub><mo>=</mo><msub><mi>k</mi><mi>t</mi></msub><mfrac><msub><mi>I</mi><mi>C</mi></msub><msub><mi>β</mi><mi>min</mi></msub></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>R</mi><mi>B</mi></msub><mo>≤</mo><mfrac><mrow><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>B</mi><mi>E</mi></mrow></msub></mrow><msub><mi>I</mi><mi>B</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">
+I_B = k_t\frac{I_C}{\beta_{\min}}, \qquad R_B \le \frac{U_{OH,\min} - U_{BE}}{I_B}
+</annotation></semantics></math></p>
+<p><strong>MOSFET</strong> esetén (<a href="el046.html">MOSFET
+kapcsolóként: low-side és high-side</a>) a gate-nek feszültség kell; a
+tervezés a <strong>garantált</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>-ra
+épül a rendelkezésre álló
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS}</annotation></semantics></math>-nél
+(a szenzormodul MN1-ének 2,5 V-os garantált értéke 50 mΩ). A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">U_{GS(th)}</annotation></semantics></math>
+nem a bekapcsolás határa.</p>
+<figure>
+<img src="assets/el055-diagram-1.png"
+alt="Szolenoid low-side meghajtása GPIO-ról - D1 az áram útját adja kikapcsoláskor; R_PD reset alatt zárva tartja a MOSFET-et" />
+<figcaption aria-hidden="true">Szolenoid low-side meghajtása GPIO-ról -
+D1 az áram útját adja kikapcsoláskor; R_PD reset alatt zárva tartja a
+MOSFET-et</figcaption>
+</figure>
+<p>Induktív terhelés áramát kikapcsoláskor valahova vezetni kell,
+különben a MOSFET drain-feszültsége a letörésig ugrik – ezért a
+<strong>szabadonfutó dióda</strong> (D1) vagy más befogás kötelező (<a
+href="el048.html">Biztonságos működési tartomány, lavina és induktív
+terhelés</a>). A gate töltéséhez a láb rövid áramimpulzust ad:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">V</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>G</mi></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>o</mi><mi>H</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(3{,}3\ \mathrm{V})/(R_G + R_{oH})</annotation></semantics></math>,
+itt 22–33 mA néhány tíz-száz ns-ig. Ha az adatlap ezt nem engedi,
+nagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+kell (lassabb kapcsolás, több kapcsolási veszteség, <a
+href="el047.html">Kapcsolási folyamat: gate-töltés, Miller-plató és
+meghajtás</a>).</p>
+<p><strong>Kész meghajtók.</strong> Védett low-side kapcsoló IC-k
+(áramkorlát, hővédelem, beépített befogás), high-side kapcsolók (ha a
+terhelés egyik vége földön marad), Darlington-tranzisztortömbök
+(ULN2003-típus, nagyobb, 1 V körüli maradékfeszültséggel, adatlapfüggő)
+és <strong>H-híd</strong> IC-k (a motor forgásirányának váltásához).</p>
+<h4 data-number="17.3.3.4" id="bekapcsolási-állapot-a-lebegő-gpio"><span
+class="header-section-number">17.3.3.4</span> Bekapcsolási állapot: a
+lebegő GPIO</h4>
+<p>A mikrovezérlő reset alatt és a program indulása előtt a lábakat
+jellemzően <strong>bemenetként</strong>, nagy impedanciásan hagyja. A
+MOSFET gate-je ekkor lebeg: a szivárgás és a zaj bekapcsolhatja. Ezért
+kell a gate–source <strong>lehúzó ellenállás</strong>. A szenzormodul
+100 kΩ-os lehúzója 1 µA szivárgásnál 0,1 V-ot enged meg, ami jóval a
+küszöb minimuma (0,6 V) alatt van. De sok mikrovezérlő reset alatt
+<strong>belső felhúzót</strong> kapcsol be (adatlapfüggő)! Ekkor osztó
+alakul ki, és a feltétel:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>G</mi></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mfrac><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub></mrow></mfrac><mo>&lt;</mo><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>min</mi></mrow></msub><mspace width="1.0em"></mspace><mtext mathvariant="normal">ebből</mtext><mspace width="1.0em"></mspace><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><mo>&lt;</mo><mfrac><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>min</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi><mo>,</mo><mi>min</mi></mrow></msub></mrow><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>min</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+U_G = U_{DD}\frac{R_{PD}}{R_{PU} + R_{PD}} \lt U_{GS(th),\min}
+\quad\text{ebből}\quad
+R_{PD} \lt \frac{U_{GS(th),\min}\,R_{PU,\min}}{U_{DD} - U_{GS(th),\min}}
+</annotation></semantics></math></p>
+<p>Szavakkal: a belső felhúzó és a lehúzó osztója nem emelheti a gate-et
+a küszöb fölé.</p>
+<p><strong>Továbbvitt eredmény.</strong> A meghajtást végrehajtó MOSFET
+gate-jére mindig kell lehúzó, amelynek értéke a reset alatti állapotból
+(lebegő vagy belső felhúzós láb) következik. Ezt a <a
+href="el081.html">Tervezési átvizsgálás és átadás a NYÁK-tervezésnek</a>
+és a <a href="el084.html">3. záróprojekt: MOSFET-es meghajtó induktív
+terheléshez</a> használja.</p>
+<p><strong>Továbbvitt eredmény.</strong> A meghajtóválasztás döntési
+fája: leválasztás → közvetlen → low-side (BJT/MOSFET) → kész meghajtó
+IC; minden ágon induktív befogás, reset-állapot és legrosszabb eset. Ezt
+a <a href="el078.html">Követelményektől a blokkdiagramig</a> és a <a
+href="el084.html">3. záróprojekt: MOSFET-es meghajtó induktív
+terheléshez</a> használja.</p>
+<h4 data-number="17.3.3.5"
+id="galvanikus-leválasztás-és-optocsatoló"><span
+class="header-section-number">17.3.3.5</span> Galvanikus leválasztás és
+optocsatoló</h4>
+<p><strong>Definíció.</strong> Két áramkör <strong>galvanikusan
+leválasztott</strong>, ha nincs köztük vezető (egyenáramú) út – a
+földjeik sem közösek.</p>
+<p>Miért kellhet? Eltérő földpotenciál (hosszú kábel, motoros
+berendezés), zajos tápkör, nagy vagy veszélyes feszültség, biztonsági
+követelmény. A szigetelési távolságokat a <a
+href="el068.html">Szigetelési távolság és kúszóút</a> tárgyalja; a
+konkrét feszültségtűrés az adatlapból jön (ellenőrizendő: az adott
+alkatrész adatlapja és az alkalmazandó szabvány).</p>
+<p>Az <strong>optocsatoló</strong> egy tokban egy LED és egy
+fényérzékeny tranzisztor (fototranzisztor), köztük szigetelés. Az átvitt
+jel a fény; a két oldalnak saját földje van. A fototranzisztor bázisát a
+fény „vezérli”, ezért a rajzjel bázisvonala nincs bekötve.</p>
+<figure>
+<img src="assets/el055-diagram-2.png"
+alt="Optocsatolós leválasztott bemenet - D2 a fordított polaritás ellen védi a LED-et; a két oldal földje nem közös" />
+<figcaption aria-hidden="true">Optocsatolós leválasztott bemenet - D2 a
+fordított polaritás ellen védi a LED-et; a két oldal földje nem
+közös</figcaption>
+</figure>
+<p><strong>Definíció.</strong> Az <strong>áramátviteli tényező</strong>
+(current transfer ratio, CTR) a fototranzisztor kollektoráramának és a
+LED áramának hányadosa:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><msub><mi>I</mi><mi>C</mi></msub><mi>/</mi><msub><mi>I</mi><mi>F</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{CTR} = I_C/I_F</annotation></semantics></math>.</p>
+<p>A CTR nagyon szór (egy típuson belül is többszörös), hőmérséklet- és
+áramfüggő, és a LED <strong>öregedésével csökken</strong>. Ezért a
+garantált minimumot egy tartaléktényezővel szorozzuk (mintaadat:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">R</mi></mrow><mi>min</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\mathrm{CTR}_{\min} = 0{,}5</annotation></semantics></math>,
+tartalék 0,5, azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">R</mi></mrow><mtext mathvariant="normal">terv</mtext></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn></mrow><annotation encoding="application/x-tex">\mathrm{CTR}_{\text{terv}} = 0{,}25</annotation></semantics></math>).
+A kimenet biztosan lehúz (a tranzisztor telítésben van), ha az elérhető
+áram nagyobb a szükségesnél:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">R</mi></mrow><mtext mathvariant="normal">terv</mtext></msub><mo>⋅</mo><msub><mi>I</mi><mrow><mi>F</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>≥</mo><mfrac><mrow><msub><mi>U</mi><mrow><mi>C</mi><mi>C</mi><mo>,</mo><mi>max</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>C</mi><mi>E</mi><mo>,</mo><mtext mathvariant="normal">sat</mtext></mrow></msub></mrow><msub><mi>R</mi><mrow><mi>C</mi><mo>,</mo><mi>min</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">
+\mathrm{CTR}_{\text{terv}} \cdot I_{F,\min} \ge \frac{U_{CC,\max} - U_{CE,\text{sat}}}{R_{C,\min}}
+</annotation></semantics></math></p>
+<p>ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mrow><mi>F</mi><mo>,</mo><mi>min</mi></mrow></msub><annotation encoding="application/x-tex">I_{F,\min}</annotation></semantics></math>
+a legkisebb bemenő feszültséghez, legnagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mi>F</mi></msub><annotation encoding="application/x-tex">U_F</annotation></semantics></math>-hez
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>F</mi></msub><annotation encoding="application/x-tex">R_F</annotation></semantics></math>-hez
+tartozik. Kikapcsolt LED-nél a kimenetet
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>C</mi></msub><annotation encoding="application/x-tex">R_C</annotation></semantics></math>
+húzza fel; itt a melegen megnövő <strong>sötétáram</strong> csökkenti a
+magas szintet.</p>
+<p><strong>Sebesség.</strong> A telített fototranzisztor lassan kapcsol
+ki, a kimenet felfutását
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>C</mi></msub><annotation encoding="application/x-tex">R_C</annotation></semantics></math>
+is lassítja. Mintamodellünk:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≈</mo><msub><mi>R</mi><mi>C</mi></msub><msub><mi>C</mi><mrow><mi>e</mi><mi>q</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\tau \approx R_C C_{eq}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>e</mi><mi>q</mi></mrow></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">C_{eq} = 1</annotation></semantics></math>
+nF (feltételezett), a felfutás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">t_r \approx 2{,}2\,\tau</annotation></semantics></math>.
+Nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>C</mi></msub><annotation encoding="application/x-tex">R_C</annotation></semantics></math>:
+kis áramigény, de lassú; kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>C</mi></msub><annotation encoding="application/x-tex">R_C</annotation></semantics></math>:
+gyorsabb, de több fény kell.</p>
+<p><strong>Digitális leválasztó</strong> (kapacitív vagy mágneses
+elven): gyors, nincs CTR-öregedés, de mindkét oldalon tápfeszültség
+kell. A LED-es megoldás passzív bemenetként marad vonzó lassú, ipari
+jelekhez.</p>
+<p><strong>Továbbvitt eredmény.</strong> Az optocsatolós leválasztást a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">R</mi></mrow><mtext mathvariant="normal">terv</mtext></msub><msub><mi>I</mi><mrow><mi>F</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>≥</mo><msub><mi>I</mi><mrow><mi>C</mi><mo>,</mo><mtext mathvariant="normal">szüks</mtext></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{CTR}_{\text{terv}} I_{F,\min} \ge I_{C,\text{szüks}}</annotation></semantics></math>
+feltétellel, a LED-ellenállás legnagyobb disszipációjával és a külön
+földekkel tervezzük. Ezt a <a href="el068.html">Szigetelési távolság és
+kúszóút</a> és a <a href="el083.html">2. záróprojekt: érzékelő-illesztő
+és mérőlánc</a> használja.</p>
+<p>A firmware-oldal (GPIO-regiszterek, felhúzó beállítása, PWM) az
+<em>IoT-rendszerek</em> (books/dsk-iot-systems) és az <em>ARM
+assembly</em> (books/dsk-arm-assembly) könyvek GPIO-fejezeteiben
+folytatódik.</p>
+<h3 data-number="17.3.4" id="kézi-számpélda"><span
+class="header-section-number">17.3.4</span> Kézi számpélda</h3>
+<p><strong>A) Állapotjelző LED</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>270</mn></mrow><annotation encoding="application/x-tex">R = 270</annotation></semantics></math>
+Ω,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>F</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">U_F = 2{,}0</annotation></semantics></math>
+V mintaadat). Névlegesen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>270</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">1{,}3/270 = 4{,}8</annotation></semantics></math>
+mA, az 50 Ω-os kimeneti ellenállással
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>320</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">1{,}3/320 = 4{,}1</annotation></semantics></math>
+mA. Legnagyobb esetben (3,465 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>F</mi></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">U_F = 1{,}8</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+−5%) 6,5 mA, 8 mA alatt; a legkisebb (3,135 V, 2,2 V, +5%) 3,3 mA. Nyolc
+ilyen LED
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>⋅</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo>=</mo><mn>38</mn></mrow><annotation encoding="application/x-tex">8 \cdot 4{,}8 = 38</annotation></semantics></math>
+mA, a portkorláton belül; tizenkettő 58 mA – már nem.</p>
+<p><strong>B) Relé BJT-vel</strong> (30 mA,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>min</mi></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">\beta_{\min} = 100</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>t</mi></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">k_t = 3</annotation></semantics></math>):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>B</mi></msub><mo>=</mo><mn>3</mn><mo>⋅</mo><mn>30</mn><mi>/</mi><mn>100</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">I_B = 3 \cdot 30/100 = 0{,}9</annotation></semantics></math>
+mA;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>B</mi></msub><mo>≤</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>39</mn></mrow><annotation encoding="application/x-tex">R_B \le (2{,}9 - 0{,}75)\,\mathrm{V}/0{,}9\ \mathrm{mA} = 2{,}39</annotation></semantics></math>
+kΩ → <strong>2,2 kΩ</strong>. A relé tárolt energiája
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">H</mi><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>30</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>=</mo><mn>180</mn></mrow><annotation encoding="application/x-tex">\tfrac12 \cdot 0{,}4\ \mathrm{H} \cdot (30\ \mathrm{mA})^2 = 180</annotation></semantics></math>
+µJ, ezt a dióda vezeti el.</p>
+<p><strong>C) Szolenoid MOSFET-tel</strong> (1 A). Lehúzó, ha reset
+alatt a belső felhúzó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>=</mo><mn>25</mn></mrow><annotation encoding="application/x-tex">R_{PU,\min} = 25</annotation></semantics></math>
+kΩ:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><mo>&lt;</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo>⋅</mo><mn>25</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">R_{PD} \lt 0{,}6 \cdot 25/(3{,}3 - 0{,}6) = 5{,}6</annotation></semantics></math>
+kΩ → <strong>4,7 kΩ</strong> (100 kΩ-mal a gate 2,64 V-on lenne, a
+MOSFET bekapcsolna). Vezérléskor a gate:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mo>⋅</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mi>/</mi><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>84</mn></mrow><annotation encoding="application/x-tex">2{,}9 \cdot 4{,}7/4{,}8 = 2{,}84</annotation></semantics></math>
+V
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≥</mo><annotation encoding="application/x-tex">\ge</annotation></semantics></math>
+2,5 V, tehát a garantált 50 mΩ érvényes. Vezetési veszteség 25 °C-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>1</mn><mn>2</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>05</mn><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">1^2 \cdot 0{,}05 = 50</annotation></semantics></math>
+mW; meleg tranzisztorral és 20 kHz-es kapcsolási veszteséggel a modell
+126 mW-ot ad,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>76</mn></mrow><annotation encoding="application/x-tex">T_J \approx 76</annotation></semantics></math>
+°C 60 °C-os környezetben.</p>
+<p><strong>D) Optocsatoló</strong> (9…16 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mi>F</mi></msub><annotation encoding="application/x-tex">U_F</annotation></semantics></math>
+= 1,0…1,4 V mintaadat,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>F</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">R_F = 2{,}2</annotation></semantics></math>
+kΩ 1%,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>C</mi></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">R_C = 10</annotation></semantics></math>
+kΩ 1%):</p>
+<ol type="1">
+<li>a legkisebb LED-áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>F</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>9</mn><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>222</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>42</mn></mrow><annotation encoding="application/x-tex">I_{F,\min} = (9 - 1{,}4)/2{,}222\ \mathrm{k\Omega} = 3{,}42</annotation></semantics></math>
+mA, a legnagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>F</mi><mo>,</mo><mi>max</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>16</mn><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>178</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>89</mn></mrow><annotation encoding="application/x-tex">I_{F,\max} = (16 - 1{,}0)/2{,}178\ \mathrm{k\Omega} = 6{,}89</annotation></semantics></math>
+mA;</li>
+<li>elérhető:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>42</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>855</mn></mrow><annotation encoding="application/x-tex">0{,}5 \cdot 0{,}5 \cdot 3{,}42 = 0{,}855</annotation></semantics></math>
+mA;</li>
+<li>szükséges:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>465</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>9</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>32</mn></mrow><annotation encoding="application/x-tex">(3{,}465 - 0{,}3)/9{,}9\ \mathrm{k\Omega} = 0{,}32</annotation></semantics></math>
+mA – <strong>2,7-szeres tartalék</strong>;</li>
+<li>kikapcsolva 10 µA sötétárammal:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>135</mn><mo>−</mo><mn>10</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">A</mi></mrow><mo>⋅</mo><mn>10</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>03</mn></mrow><annotation encoding="application/x-tex">3{,}135 - 10\ \mathrm{\mu A} \cdot 10{,}1\ \mathrm{k\Omega} = 3{,}03</annotation></semantics></math>
+V
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>&gt;</mo><annotation encoding="application/x-tex">\gt</annotation></semantics></math>
+2,31 V;</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>F</mi></msub><annotation encoding="application/x-tex">R_F</annotation></semantics></math>
+legnagyobb disszipációja
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6</mn><mtext mathvariant="normal">,</mtext><msup><mn>89</mn><mn>2</mn></msup><mo>⋅</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>178</mn><mo>=</mo><mn>103</mn></mrow><annotation encoding="application/x-tex">6{,}89^2 \cdot 2{,}178 = 103</annotation></semantics></math>
+mW. 50%-os terheléscsökkentéssel 1206-os (0,25 W) tok kell (<a
+href="el021.html">Teljesítmény, hőfoktényező, feszültségtűrés és
+típusok</a>);</li>
+<li>kapcsolási idő a mintamodellel:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>⋅</mo><mn>10</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>⋅</mo><mn>1</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>22</mn></mrow><annotation encoding="application/x-tex">2{,}2 \cdot 10\ \mathrm{k\Omega} \cdot 1\ \mathrm{nF} = 22</annotation></semantics></math>
+µs, néhány kHz-es jelig jó.</li>
+</ol>
+<h3 data-number="17.3.5" id="kód-a-négy-meghajtó-ellenőrzése"><span
+class="header-section-number">17.3.5</span> Kód: a négy meghajtó
+ellenőrzése</h3>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> devices <span class="im">as</span> dv, power <span class="im">as</span> pw, extra_elch16 <span class="im">as</span> x, units</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>led <span class="op">=</span> dv.led_design(<span class="fl">3.3</span>, u_supply_tol<span class="op">=</span><span class="fl">0.05</span>, u_f_range<span class="op">=</span>(<span class="fl">1.8</span>, <span class="fl">2.2</span>))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;LED: R = </span><span class="sc">{</span>led<span class="sc">.</span>r<span class="sc">:.0f}</span><span class="ss"> Ω, I = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(led.i_min, <span class="st">&#39;A&#39;</span>)<span class="sc">}</span><span class="ss"> ... &quot;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;</span><span class="sc">{</span>units<span class="sc">.</span>fmt(led.i_max, <span class="st">&#39;A&#39;</span>)<span class="sc">}</span><span class="ss">; 8 db: </span><span class="sc">{</span>units<span class="sc">.</span>fmt(<span class="dv">8</span> <span class="op">*</span> led.i_nom, <span class="st">&#39;A&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>q <span class="op">=</span> dv.bjt_switch(<span class="fl">2.9</span>, <span class="fl">30e-3</span>, beta_min<span class="op">=</span><span class="dv">100</span>, overdrive<span class="op">=</span><span class="dv">3</span>, series<span class="op">=</span><span class="st">&quot;E24&quot;</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;relé: R_B &lt;= </span><span class="sc">{</span>units<span class="sc">.</span>fmt(q.r_b_max, <span class="st">&#39;Ω&#39;</span>)<span class="sc">}</span><span class="ss">, választás </span><span class="sc">{</span>units<span class="sc">.</span>fmt(q.r_b, <span class="st">&#39;Ω&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r_pd <span class="kw">in</span> (<span class="fl">100e3</span>, <span class="fl">4.7e3</span>):</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    u_g <span class="op">=</span> <span class="fl">3.3</span> <span class="op">*</span> r_pd <span class="op">/</span> (x.R_PU_BELSO_MIN <span class="op">+</span> r_pd)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;reset, R_PD = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(r_pd, <span class="st">&#39;Ω&#39;</span>)<span class="sc">:6s}</span><span class="ss">: U_G = </span><span class="sc">{</span>u_g<span class="sc">:.2f}</span><span class="ss"> V&quot;</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>sw <span class="op">=</span> pw.size_low_side_switch(dv.MN1, u_gpio<span class="op">=</span><span class="fl">2.84</span>, i_load<span class="op">=</span><span class="fl">1.0</span>, f<span class="op">=</span><span class="fl">20e3</span>, duty<span class="op">=</span><span class="fl">1.0</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;MOSFET: rendben=</span><span class="sc">{</span>sw<span class="sc">.</span>ok<span class="sc">}</span><span class="ss">, P = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(sw.p_mosfet, <span class="st">&#39;W&#39;</span>)<span class="sc">}</span><span class="ss">, T_J = </span><span class="sc">{</span>sw<span class="sc">.</span>t_j<span class="sc">:.0f}</span><span class="ss"> °C&quot;</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>i_min <span class="op">=</span> x.opto_led_current(<span class="fl">9.0</span>, x.R_F_OPTO <span class="op">*</span> <span class="fl">1.01</span>, x.U_F_OPTO[<span class="dv">2</span>])</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>i_kell <span class="op">=</span> (<span class="fl">3.465</span> <span class="op">-</span> x.U_CE_SAT) <span class="op">/</span> (x.R_C_OPTO <span class="op">*</span> <span class="fl">0.99</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>i_van <span class="op">=</span> x.CTR_MIN <span class="op">*</span> x.CTR_OREGEDES <span class="op">*</span> i_min</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;opto: I_F,min = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(i_min, <span class="st">&#39;A&#39;</span>)<span class="sc">}</span><span class="ss">, elérhető </span><span class="sc">{</span>units<span class="sc">.</span>fmt(i_van, <span class="st">&#39;A&#39;</span>)<span class="sc">}</span><span class="ss">, &quot;</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;szükséges </span><span class="sc">{</span>units<span class="sc">.</span>fmt(i_kell, <span class="st">&#39;A&#39;</span>)<span class="sc">}</span><span class="ss">, tartalék </span><span class="sc">{</span>i_van <span class="op">/</span> i_kell<span class="sc">:.1f}</span><span class="ss">x&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>LED: R = 270 Ω, I = 3.3 mA ... 6.49 mA; 8 db: 38.5 mA
+relé: R_B &lt;= 2.39 kΩ, választás 2.2 kΩ
+reset, R_PD = 100 kΩ: U_G = 2.64 V
+reset, R_PD = 4.7 kΩ: U_G = 0.52 V
+MOSFET: rendben=True, P = 126 mW, T_J = 76 °C
+opto: I_F,min = 3.42 mA, elérhető 855 µA, szükséges 320 µA, tartalék 2.7x</code></pre>
+<h3 data-number="17.3.6" id="próbáld-ki"><span
+class="header-section-number">17.3.6</span> Próbáld ki</h3>
+<figure id="fig-el055-optocsatolo">
+<div class="fig-interactive"><iframe src="figures/html/el055-optocsatolo.html" title="Bal oldalon a mikrovezérlő bemenetének feszültsége a bemenő feszültség függvényében 25, 50 és 150 százalékos CTR-rel, a logikai szintek közötti bizonytalan sávval. Jobb oldalon az elérhető kollektoráram egyenese és a szükséges áram 10 és 2,2 kilóohmos felhúzóval" loading="lazy" style="width:100%;border:0;height:500px"></iframe><noscript><img src="figures/img/el055-optocsatolo.png" style="width:95.0%"
+alt="Bal oldalon a mikrovezérlő bemenetének feszültsége a bemenő feszültség függvényében 25, 50 és 150 százalékos CTR-rel, a logikai szintek közötti bizonytalan sávval. Jobb oldalon az elérhető kollektoráram egyenese és a szükséges áram 10 és 2,2 kilóohmos felhúzóval" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el055-optocsatolo.png" style="width:95.0%"
+alt="Bal oldalon a mikrovezérlő bemenetének feszültsége a bemenő feszültség függvényében 25, 50 és 150 százalékos CTR-rel, a logikai szintek közötti bizonytalan sávval. Jobb oldalon az elérhető kollektoráram egyenese és a szükséges áram 10 és 2,2 kilóohmos felhúzóval" /></details></div>
+<figcaption>Optocsatolós bemenet: a kimenet a bemeneti feszültség
+függvényében, és az elérhető, illetve szükséges
+kollektoráram</figcaption>
+</figure>
+<p>A jobb oldali ábrán a 10 kΩ-os felhúzóhoz az elérhető áram már 4 V
+körül elég; a 2,2 kΩ-oshoz a teljes üzemi tartomány alsó része
+kevés.</p>
+<ol type="1">
+<li><strong>Jósolj:</strong> CTR = 50% és bekapcsolt öregedés mellett
+mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>C</mi></msub><annotation encoding="application/x-tex">R_C</annotation></semantics></math>
+alatt veszíti el a telítést 9 V-os bemenetnél? Csökkentsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>C</mi></msub><annotation encoding="application/x-tex">R_C</annotation></semantics></math>-t,
+és ellenőrizd (a számolt határ kb. 3,4 kΩ).</li>
+<li>Állítsd CTR-t 300%-ra, és keresd meg, mekkora bemenő feszültségnél
+kerül a kimenet a bizonytalan sávba. Mit jelent ez zajos kábelnél?</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>F</mi></msub><annotation encoding="application/x-tex">R_F</annotation></semantics></math>
+= 470 Ω-mal nézd meg 16 V-on a disszipációt. Melyik alkatrész sérülne
+elsőként?</li>
+<li>A döntési segédletben vidd végig a modul négy terhelését a
+Motivációból. Melyik ágra jutnak?</li>
+</ol>
+<h3 data-number="17.3.7" id="tipikus-hibák"><span
+class="header-section-number">17.3.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Tünet:</strong> a LED halványabb a vártnál, a processzor
+melegszik. → <strong>Ok:</strong> túl sok láb túl nagy árammal,
+portkorlát átlépve. → <strong>Javítás:</strong> nagyobb ellenállás,
+tranzisztor vagy LED-meghajtó.</li>
+<li><strong>Tünet:</strong> a MOSFET az első kikapcsoláskor tönkremegy.
+→ <strong>Ok:</strong> hiányzó vagy fordítva bekötött szabadonfutó
+dióda. → <strong>Javítás:</strong> a dióda katódja a táp felé, a
+tranzisztor feszültségtűrésén belüli befogás.</li>
+<li><strong>Tünet:</strong> bekapcsoláskor a szolenoid egy pillanatra
+meghúz. → <strong>Ok:</strong> lebegő vagy belső felhúzóval emelt gate.
+→ <strong>Javítás:</strong> lehúzó a reset-állapot alapján.</li>
+<li><strong>Tünet:</strong> a MOSFET meleg, pedig „logikai szintű”. →
+<strong>Ok:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+csak 4,5 V-on garantált, a gate 3 V-ot kap. → <strong>Javítás:</strong>
+a GPIO-feszültségen garantált típus.</li>
+<li><strong>Tünet:</strong> az optocsatoló eleinte jó, évek múlva néha
+nem olvas. → <strong>Ok:</strong> tipikus CTR-rel tervezték. →
+<strong>Javítás:</strong> minimum CTR és öregedési tartalék.</li>
+<li><strong>Tünet:</strong> a leválasztás ellenére zaj és kiegyenlítő
+áram. → <strong>Ok:</strong> a két földet valahol összekötötték (vagy
+ugyanaz a táp látja el mindkét oldalt). → <strong>Javítás:</strong>
+külön föld, külön (vagy leválasztott) táp.</li>
+</ul>
+<h3 data-number="17.3.8" id="önellenőrzés"><span
+class="header-section-number">17.3.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Miért nem elég tudni, hogy egy láb 8 mA-t bír?</li>
+<li>Mi történik egy relé kikapcsolásakor dióda nélkül?</li>
+<li>Mikor nem elég a 100 kΩ-os gate-lehúzó?</li>
+<li>Miért a legkisebb CTR-rel és tartalékkal tervezünk?</li>
+<li>Mikor vész el a leválasztás, pedig optocsatoló van a rajzon?</li>
+</ol>
+<h3 data-number="17.3.9" id="feladatok"><span
+class="header-section-number">17.3.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Egy zöld LED-et
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>F</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">U_F = 2{,}2</annotation></semantics></math>
+V, mintaadat) 3 mA-rel hajtasz közvetlenül. Válassz E24 ellenállást, és
+számold ki az áramot!</li>
+<li><strong>(A)</strong> Tíz piros LED (270 Ω) egy porton: belül van-e a
+névleges, illetve a legnagyobb áram az 50 mA-es korláton?</li>
+<li><strong>(B)</strong> Egy 12 V-os, 0,5 A-es motort kapcsolnál BJT-vel
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>min</mi></msub><mo>=</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">\beta_{\min} = 40</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>t</mi></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">k_t = 3</annotation></semantics></math>).
+Megoldható-e GPIO-ról? Mit javasolsz?</li>
+<li><strong>(B)</strong> A belső felhúzó legalább 40 kΩ, a MOSFET
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>min</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">U_{GS(th),\min} = 0{,}8</annotation></semantics></math>
+V. Mekkora lehet a lehúzó?</li>
+<li><strong>(C, programozós)</strong> Írj kódot, amely
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>C</mi></msub><annotation encoding="application/x-tex">R_C</annotation></semantics></math>
+= 2,2; 4,7; 10; 22; 47 kΩ-ra kiírja a D) példa telítési tartalékát és a
+mintamodell kapcsolási idejét! Melyik a leggyorsabb, legalább kétszeres
+tartalékkal?</li>
+<li><strong>(C, tervező)</strong> A D) bemenet már kb. 4 V-nál
+„magasnak” látja a jelet, zajos kábelnél ez baj. Tegyél sorba egy 5,1
+V-os Zener-diódát (±5%)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>F</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">R_F = 1</annotation></semantics></math>
+kΩ (1%) mellett: megmarad-e a legalább 1,5-szeres tartalék 9 V-on,
+mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mrow><mi>F</mi><mo>,</mo><mi>max</mi></mrow></msub><annotation encoding="application/x-tex">I_{F,\max}</annotation></semantics></math>,
+és hol kezd vezetni a LED?</li>
+</ol>
+<h3 data-number="17.3.10" id="rövid-összefoglaló"><span
+class="header-section-number">17.3.10</span> Rövid összefoglaló</h3>
+<p>A GPIO néhány mA-es segéd: a láb- és portáramot, valamint a terhelt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><annotation encoding="application/x-tex">U_{OH}</annotation></semantics></math>/<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">U_{OL}</annotation></semantics></math>
+szintet az adatlap korlátozza. A meghajtó döntési sorrendje:
+leválasztás, közvetlen meghajtás, low-side BJT vagy logikai szintű
+MOSFET, kész meghajtó IC. Induktív terheléshez befogás kell. A gate-re
+lehúzó kerül, értékét a reset-állapot szabja meg:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><mo>&lt;</mo><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi><mo>,</mo><mi>min</mi></mrow></msub><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi><mo>,</mo><mi>min</mi></mrow></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi><mo>,</mo><mi>min</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_{PD} \lt U_{th,\min}R_{PU,\min}/(U_{DD} - U_{th,\min})</annotation></semantics></math>.
+Az optocsatoló galvanikusan leválaszt; a tervezés feltétele
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">R</mi></mrow><mtext mathvariant="normal">terv</mtext></msub><msub><mi>I</mi><mrow><mi>F</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>≥</mo><msub><mi>I</mi><mrow><mi>C</mi><mo>,</mo><mtext mathvariant="normal">szüks</mtext></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{CTR}_{\text{terv}}I_{F,\min} \ge I_{C,\text{szüks}}</annotation></semantics></math>,
+a LED-ellenállás disszipációja, a sebesség (nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>C</mi></msub><annotation encoding="application/x-tex">R_C</annotation></semantics></math>
+lassít) és a külön föld.</p>
+<h3 data-number="17.3.11" id="megoldások"><span
+class="header-section-number">17.3.11</span> Megoldások</h3>
+<h4 data-number="17.3.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">17.3.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>Az összes láb együttes árama is korlátozott, és terhelve a kimeneti
+szint is eltolódik.</li>
+<li>Az induktivitás árama nem ugorhat: a drain-feszültség a letörésig
+nő, a tranzisztor sérülhet.</li>
+<li>Ha reset alatt belső felhúzó aktív, vagy a gate-et nagy szivárgás,
+zaj éri.</li>
+<li>A CTR szór és öregszik; a tipikus érték nem garancia.</li>
+<li>Ha a két oldal földjét bárhol (közös táp, mérőműszer, árnyékolás)
+összekötik.</li>
+</ol>
+<h4 data-number="17.3.11.2" id="feladatmegoldások"><span
+class="header-section-number">17.3.11.2</span> Feladatmegoldások</h4>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>−</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>3</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><mn>367</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R = (3{,}3 - 2{,}2)/3\ \mathrm{mA} = 367\ \Omega</annotation></semantics></math>;
+390 Ω-mal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mi>/</mi><mn>390</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">I = 1{,}1/390 = 2{,}8</annotation></semantics></math>
+mA (360 Ω-mal 3,1 mA); mindkettő jó.</p>
+<p><strong>2.</strong> Névlegesen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mo>⋅</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo>=</mo><mn>48</mn></mrow><annotation encoding="application/x-tex">10 \cdot 4{,}8 = 48</annotation></semantics></math>
+mA: éppen belül. Legnagyobb esetben
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mo>⋅</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>65</mn></mrow><annotation encoding="application/x-tex">10 \cdot 6{,}5 = 65</annotation></semantics></math>
+mA: kívül. Nagyobb ellenállás vagy meghajtó kell.</p>
+<p><strong>3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>B</mi></msub><mo>=</mo><mn>3</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>/</mi><mn>40</mn><mo>=</mo><mn>37</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">I_B = 3 \cdot 0{,}5/40 = 37{,}5</annotation></semantics></math>
+mA, ez jóval több 8 mA-nél. Logikai szintű n-MOSFET (low-side),
+szabadonfutó diódával, a motor indítási áramát is figyelembe véve.</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><mo>&lt;</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo>⋅</mo><mn>40</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">R_{PD} \lt 0{,}8 \cdot 40/(3{,}3 - 0{,}8) = 12{,}8</annotation></semantics></math>
+kΩ; például 10 kΩ
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>G</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>66</mn></mrow><annotation encoding="application/x-tex">U_G = 0{,}66</annotation></semantics></math>
+V).</p>
+<p><strong>5.</strong></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r_c <span class="kw">in</span> (<span class="fl">2.2e3</span>, <span class="fl">4.7e3</span>, <span class="fl">10e3</span>, <span class="fl">22e3</span>, <span class="fl">47e3</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    kell <span class="op">=</span> (<span class="fl">3.465</span> <span class="op">-</span> x.U_CE_SAT) <span class="op">/</span> (r_c <span class="op">*</span> <span class="fl">0.99</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> <span class="fl">2.2</span> <span class="op">*</span> r_c <span class="op">*</span> x.C_EQ_OPTO</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;R_C = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(r_c, <span class="st">&#39;Ω&#39;</span>)<span class="sc">:7s}</span><span class="ss"> tartalék </span><span class="sc">{</span>i_van <span class="op">/</span> kell<span class="sc">:5.2f}</span><span class="ss">x   &quot;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;t = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(t, <span class="st">&#39;s&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>R_C = 2.2 kΩ  tartalék  0.59x   t = 4.84 µs
+R_C = 4.7 kΩ  tartalék  1.26x   t = 10.3 µs
+R_C = 10 kΩ   tartalék  2.67x   t = 22 µs
+R_C = 22 kΩ   tartalék  5.88x   t = 48.4 µs
+R_C = 47 kΩ   tartalék 12.57x   t = 103 µs</code></pre>
+<p>A legalább kétszeres tartalékot adó leggyorsabb választás a 10 kΩ;
+4,7 kΩ-nál a tartalék 1,3-szoros.</p>
+<p><strong>6.</strong> A legkisebb LED-áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>F</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>9</mn><mo>−</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>36</mn><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>01</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">I_{F,\min} = (9 - 5{,}36 - 1{,}4)/1{,}01\ \mathrm{k\Omega} = 2{,}2</annotation></semantics></math>
+mA; az elérhető
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo>⋅</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>56</mn></mrow><annotation encoding="application/x-tex">0{,}25 \cdot 2{,}2 = 0{,}56</annotation></semantics></math>
+mA a szükséges 0,32 mA-rel szemben 1,7-szeres, megfelel. A legnagyobb:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>F</mi><mo>,</mo><mi>max</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>16</mn><mo>−</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>85</mn><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>99</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>10</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">I_{F,\max} = (16 - 4{,}85 - 1{,}0)/0{,}99\ \mathrm{k\Omega} = 10{,}3</annotation></semantics></math>
+mA (a LED adatlapja szerint ellenőrizendő);
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>F</mi></msub><annotation encoding="application/x-tex">R_F</annotation></semantics></math>
+disszipációja
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mtext mathvariant="normal">,</mtext><msup><mn>3</mn><mn>2</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>99</mn><mo>=</mo><mn>104</mn></mrow><annotation encoding="application/x-tex">10{,}3^2 \cdot 0{,}99 = 104</annotation></semantics></math>
+mW, 1206-os tok. A LED legkorábban kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>85</mn><mo>+</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>=</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">4{,}85 + 1{,}0 = 5{,}9</annotation></semantics></math>
+V-nál kezd vezetni, tehát a néhány voltos zaj nem billenti a
+bemenetet.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el054.html">← 17.2 Szintillesztés, bemenetvédelem és pergésmentesítés</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el056.html">18.1 Teljesítménymérleg, lineáris szabályzó és LDO →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

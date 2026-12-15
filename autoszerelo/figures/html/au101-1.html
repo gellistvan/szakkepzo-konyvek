@@ -3,128 +3,912 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Segédindítás: bekötés és lekötés</title>
-<style>
-:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--cell:#fff;--cellhl:#d9d9d9;--line:#000;--code:#f3f3f3}
-@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--cell:#262626;--cellhl:#4a4a4a;--line:#ddd;--code:#2a2a2a}}
+<title>Járműbiztosítók típusai és mérése</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#555;--btn:#e8eefc;--btnb:#1f4e79;--hl:#d32f2f}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--btn:#26324a;--btnb:#8fb8e8;--hl:#ff6e6e}}
 *{box-sizing:border-box}
 body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
-.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
-button{font:inherit;padding:3px 10px;cursor:pointer}
-input[type=range]{flex:1;min-width:120px}
-#status{margin:4px 0 6px;min-height:2.9em}
-/* A pszeudokód a rajz ALATT, teljes szélességben (hosszú sorok ne görgessenek oldalra) */
-.wrap{display:flex;flex-direction:column;gap:10px;align-items:stretch}
-svg{width:100%;height:auto;display:block}
-pre#code{width:100%;margin:0;padding:6px 8px;background:var(--code);font:12.5px/1.5 ui-monospace,monospace;white-space:pre;overflow-x:auto}
-pre#code span{display:block;padding:0 4px}
-pre#code span.on{outline:2px solid var(--hl);font-weight:bold}
-svg text:not([fill]){fill:var(--fg);}
-svg text{font-family:system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}
+button{font:inherit;padding:5px 12px;border:1.5px solid var(--btnb);background:var(--btn);color:var(--fg);border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--btnb);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--btnb);outline-offset:2px}
+label.chk{display:inline-flex;gap:5px;align-items:center;cursor:pointer;margin-right:8px}
+.card{background:#fff;border-radius:8px;padding:6px;color:#111}
+.card svg{width:100%;height:auto;display:block;max-height:78vh}
+#status{margin:6px 0;min-height:2.6em}
+.parts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.parts button{font-size:12.5px;padding:3px 8px}
 .small{font-size:12px;color:var(--muted)}
-</style>
+svg .hl path,svg .hl line,svg .hl polyline,svg .hl ellipse,svg .hl circle,svg .hl rect{stroke:#d32f2f!important;stroke-width:2.6px!important}
+svg .hl text{fill:#d32f2f!important;font-weight:bold}
+svg .hl{filter:drop-shadow(0 0 2px rgba(211,47,47,.7))}
+svg .off{display:none}
+.pulse{animation:pl 1.2s ease-in-out infinite}
+@keyframes pl{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}</style>
 </head>
 <body>
-<div class="ctl" role="group" aria-label="Lejátszás vezérlői">
-  <button id="first" title="Első lépés">⏮</button>
-  <button id="prev" title="Előző lépés">◀ Lépés</button>
-  <button id="play" title="Lejátszás / szünet">▶ Lejátszás</button>
-  <button id="next" title="Következő lépés">Lépés ▶</button>
-  <input id="pos" type="range" min="0" max="0" value="0" aria-label="Lépés kiválasztása">
-  <span id="cnt" class="small"></span>
-</div>
-<div class="ctl"></div>
+
+
+
+
 <div id="status" aria-live="polite"></div>
-<div class="wrap">
-  <svg id="v" viewBox="0 0 560 300" role="img" aria-label="Segédindítás: 1. piros a lemerült +-ra, 2. piros a segítő +-ra, 3. fekete a segítő −-ra, 4. fekete a lemerült jármű motortestére, távol az akkumulátortól."></svg>
-  <pre id="code" aria-label="Pszeudokód"></pre>
+<div class="card" aria-label="Mini, normál és maxi késes biztosító, kazettás és csavaros főbiztosíték; egy ép és egy kiolvadt biztosító, valamint a tetején lévő mérőpontok.">
+<svg id="fig" role="img" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 497.81232 369.246438" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-15T15:32:54.428915</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 369.246438 
+L 497.81232 369.246438 
+L 497.81232 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="t5-1">
+    <path d="M 309.98114 75.70061 
+L 346.632908 75.70061 
+Q 349.526469 75.70061 349.526469 72.80705 
+L 349.526469 43.871443 
+Q 349.526469 40.977882 346.632908 40.977882 
+L 309.98114 40.977882 
+Q 307.087579 40.977882 307.087579 43.871443 
+L 307.087579 72.80705 
+Q 307.087579 75.70061 309.98114 75.70061 
+z
+" clip-path="url(#pc315197207)" style="fill: #ececec; stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="t5-2">
+    <path d="M 314.803741 67.984449 
+L 341.810307 67.984449 
+L 341.810307 52.552125 
+L 314.803741 52.552125 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t5-4">
+    <path d="M 310.94566 81.487732 
+L 318.661822 81.487732 
+L 318.661822 75.70061 
+L 310.94566 75.70061 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t5-5">
+    <path d="M 337.952226 81.487732 
+L 345.668388 81.487732 
+L 345.668388 75.70061 
+L 337.952226 75.70061 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t6-1">
+    <path d="M 364.958792 73.77157 
+L 422.830005 73.77157 
+L 422.830005 54.481165 
+L 364.958792 54.481165 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="t6-2">
+    <path d="M 372.674954 68.370257 
+C 373.800446 68.370257 374.879993 67.923094 375.675837 67.12725 
+C 376.47168 66.331407 376.918843 65.25186 376.918843 64.126368 
+C 376.918843 63.000875 376.47168 61.921328 375.675837 61.125485 
+C 374.879993 60.329642 373.800446 59.882479 372.674954 59.882479 
+C 371.549461 59.882479 370.469915 60.329642 369.674071 61.125485 
+C 368.878228 61.921328 368.431065 63.000875 368.431065 64.126368 
+C 368.431065 65.25186 368.878228 66.331407 369.674071 67.12725 
+C 370.469915 67.923094 371.549461 68.370257 372.674954 68.370257 
+z
+" clip-path="url(#pc315197207)" style="fill: #ececec; stroke: #000000; stroke-linejoin: miter"/>
+   </g>
+   <g id="t6-3">
+    <path d="M 415.113844 68.370257 
+C 416.239336 68.370257 417.318883 67.923094 418.114726 67.12725 
+C 418.91057 66.331407 419.357733 65.25186 419.357733 64.126368 
+C 419.357733 63.000875 418.91057 61.921328 418.114726 61.125485 
+C 417.318883 60.329642 416.239336 59.882479 415.113844 59.882479 
+C 413.988351 59.882479 412.908804 60.329642 412.112961 61.125485 
+C 411.317118 61.921328 410.869955 63.000875 410.869955 64.126368 
+C 410.869955 65.25186 411.317118 66.331407 412.112961 67.12725 
+C 412.908804 67.923094 413.988351 68.370257 415.113844 68.370257 
+z
+" clip-path="url(#pc315197207)" style="fill: #ececec; stroke: #000000; stroke-linejoin: miter"/>
+   </g>
+   <g id="t6-4">
+    <path d="M 384.249197 69.913489 
+L 395.823439 69.913489 
+L 395.823439 58.339246 
+L 384.249197 58.339246 
+z
+" clip-path="url(#pc315197207)" style="fill: #c4c4c4; stroke: #000000; stroke-linejoin: miter"/>
+   </g>
+   <g id="t6-5">
+    <path d="M 384.249197 64.126368 
+L 388.107277 61.232807 
+L 391.965358 67.019928 
+L 395.823439 64.126368 
+" clip-path="url(#pc315197207)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="t1-2">
+    <path d="M 73.426768 86.406785 
+L 79.3142 86.406785 
+L 79.3142 69.913489 
+L 73.426768 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="t1-3">
+    <path d="M 85.201631 86.406785 
+L 91.089063 86.406785 
+L 91.089063 69.913489 
+L 85.201631 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="t2-2">
+    <path d="M 117.131109 89.879058 
+L 127.447617 89.879058 
+L 127.447617 69.913489 
+L 117.131109 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="t2-3">
+    <path d="M 137.764125 89.879058 
+L 148.080634 89.879058 
+L 148.080634 69.913489 
+L 137.764125 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="t3-2">
+    <path d="M 180.419067 99.427808 
+L 196.190902 99.427808 
+L 196.190902 69.913489 
+L 180.419067 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="t3-3">
+    <path d="M 211.962737 99.427808 
+L 227.734571 99.427808 
+L 227.734571 69.913489 
+L 211.962737 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="t4-2">
+    <path d="M 260.543691 80.764341 
+L 266.431123 80.764341 
+L 266.431123 69.913489 
+L 260.543691 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="t4-3">
+    <path d="M 272.318554 80.764341 
+L 278.205985 80.764341 
+L 278.205985 69.913489 
+L 272.318554 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="247.287325" y="13.758438" transform="rotate(-0 247.287325 13.758438)">(a) Biztosítótípusok közelítő méretarányban (mm, ellenőrizendő)</text>
+   </g>
+   <g id="t1-1">
+    <path d="M 73.943751 69.913489 
+L 90.57208 69.913489 
+Q 92.771186 69.913489 92.771186 67.714383 
+L 92.771186 53.786711 
+Q 92.771186 51.587605 90.57208 51.587605 
+L 73.943751 51.587605 
+Q 71.744645 51.587605 71.744645 53.786711 
+L 71.744645 67.714383 
+Q 71.744645 69.913489 73.943751 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ececec; stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="t2-1">
+    <path d="M 116.845611 69.913489 
+L 148.366131 69.913489 
+Q 151.028207 69.913489 151.028207 67.251413 
+L 151.028207 50.3916 
+Q 151.028207 47.729524 148.366131 47.729524 
+L 116.845611 47.729524 
+Q 114.183535 47.729524 114.183535 50.3916 
+L 114.183535 67.251413 
+Q 114.183535 69.913489 116.845611 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ececec; stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="t3-1">
+    <path d="M 179.848071 69.913489 
+L 228.305567 69.913489 
+Q 232.24081 69.913489 232.24081 65.978246 
+L 232.24081 41.055044 
+Q 232.24081 37.119801 228.305567 37.119801 
+L 179.848071 37.119801 
+Q 175.912829 37.119801 175.912829 41.055044 
+L 175.912829 65.978246 
+Q 175.912829 69.913489 179.848071 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ececec; stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="t4-1">
+    <path d="M 260.597704 69.913489 
+L 278.151972 69.913489 
+Q 279.888109 69.913489 279.888109 68.177353 
+L 279.888109 57.181822 
+Q 279.888109 55.445686 278.151972 55.445686 
+L 260.597704 55.445686 
+Q 258.861568 55.445686 258.861568 57.181822 
+L 258.861568 68.177353 
+Q 258.861568 69.913489 260.597704 69.913489 
+z
+" clip-path="url(#pc315197207)" style="fill: #ececec; stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="t1-5">
+    <path d="M 75.405964 51.876961 
+L 77.335004 51.876961 
+L 77.335004 50.719537 
+L 75.405964 50.719537 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t1-6">
+    <path d="M 87.180827 51.876961 
+L 89.109867 51.876961 
+L 89.109867 50.719537 
+L 87.180827 50.719537 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t2-5">
+    <path d="M 121.324843 48.01888 
+L 123.253883 48.01888 
+L 123.253883 46.861456 
+L 121.324843 46.861456 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t2-6">
+    <path d="M 141.957859 48.01888 
+L 143.8869 48.01888 
+L 143.8869 46.861456 
+L 141.957859 46.861456 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t3-5">
+    <path d="M 187.340465 37.409158 
+L 189.269505 37.409158 
+L 189.269505 36.251733 
+L 187.340465 36.251733 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t3-6">
+    <path d="M 218.884134 37.409158 
+L 220.813174 37.409158 
+L 220.813174 36.251733 
+L 218.884134 36.251733 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t4-5">
+    <path d="M 262.522887 55.735042 
+L 264.451927 55.735042 
+L 264.451927 54.577617 
+L 262.522887 54.577617 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t4-6">
+    <path d="M 274.29775 55.735042 
+L 276.22679 55.735042 
+L 276.22679 54.577617 
+L 274.29775 54.577617 
+z
+" clip-path="url(#pc315197207)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="t1-4">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="82.257916" y="61.912378" transform="rotate(-0 82.257916 61.912378)">10</text>
+   </g>
+   <g id="t2-4">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="132.605871" y="59.790433" transform="rotate(-0 132.605871 59.790433)">15</text>
+   </g>
+   <g id="t3-4">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="204.076819" y="53.955086" transform="rotate(-0 204.076819 53.955086)">40</text>
+   </g>
+   <g id="t4-4">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="269.374838" y="64.034322" transform="rotate(-0 269.374838 64.034322)">10</text>
+   </g>
+   <g id="t5-3">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="328.307024" y="62.346412" transform="rotate(-0 328.307024 62.346412)">50</text>
+   </g>
+   <g id="t6-6">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="393.894399" y="51.736689" transform="rotate(-0 393.894399 51.736689)">125</text>
+   </g>
+   <g id="t1-7">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="82.354368" y="129.86314" transform="rotate(-0 82.354368 129.86314)">mini</text>
+   </g>
+   <g id="t2-7">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(114.766919 124.902046)">standard</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(115.372544 134.824233)">(normál)</text>
+   </g>
+   <g id="t3-7">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="204.076819" y="129.86314" transform="rotate(-0 204.076819 129.86314)">maxi</text>
+   </g>
+   <g id="t4-7">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(251.824415 124.902046)">alacsony</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(246.83754 134.824233)">profilú mini</text>
+   </g>
+   <g id="t5-6">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(311.377649 125.222358)">kazettás</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(307.557024 134.823921)">(patronos)</text>
+   </g>
+   <g id="t6-7">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(376.253774 124.901733)">csavaros</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(370.732524 134.823921)">főbiztosíték</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(20.73266 157.855733)">A fejen: névleges áram (A). A színkód a névleges áramot jelöli – ellenőrizendő: a gyártó/szabvány színtáblázata;</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(57.064535 167.777921)">mindig a feliratot olvasd le. Kazettás és csavaros: nagyáramú körök (pl. generátor fővezeték).</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="ok-2">
+    <path d="M 28.93892 336.161891 
+L 45.440804 336.161891 
+L 45.440804 283.120124 
+L 28.93892 283.120124 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="ok-3">
+    <path d="M 61.942687 336.161891 
+L 78.44457 336.161891 
+L 78.44457 283.120124 
+L 61.942687 283.120124 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="bad-2">
+    <path d="M 120.020743 336.161891 
+L 136.522626 336.161891 
+L 136.522626 283.120124 
+L 120.020743 283.120124 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="bad-3">
+    <path d="M 153.024509 336.161891 
+L 169.526392 336.161891 
+L 169.526392 283.120124 
+L 153.024509 283.120124 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="99.232656" y="191.396056" transform="rotate(-0 99.232656 191.396056)">(b) Ép és kiolvadt késes biztosító</text>
+   </g>
+   <g id="ok-1">
+    <path d="M 31.296332 283.120124 
+L 76.087158 283.120124 
+Q 83.159393 283.120124 83.159393 276.047888 
+L 83.159393 231.257062 
+Q 83.159393 224.184827 76.087158 224.184827 
+L 31.296332 224.184827 
+Q 24.224097 224.184827 24.224097 231.257062 
+L 24.224097 276.047888 
+Q 24.224097 283.120124 31.296332 283.120124 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ececec; stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="bad-1">
+    <path d="M 122.378155 283.120124 
+L 167.16898 283.120124 
+Q 174.241216 283.120124 174.241216 276.047888 
+L 174.241216 231.257062 
+Q 174.241216 224.184827 167.16898 224.184827 
+L 122.378155 224.184827 
+Q 115.305919 224.184827 115.305919 231.257062 
+L 115.305919 276.047888 
+Q 115.305919 283.120124 122.378155 283.120124 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ececec; stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="ok-4">
+    <path d="M 31.296332 276.047888 
+L 76.087158 276.047888 
+L 76.087158 246.58024 
+L 31.296332 246.58024 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="bad-4">
+    <path d="M 122.378155 276.047888 
+L 167.16898 276.047888 
+L 167.16898 246.58024 
+L 122.378155 246.58024 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="ok-5">
+    <path d="M 36.011156 261.314064 
+L 36.610498 260.189129 
+L 37.20984 259.092839 
+L 37.809182 258.053109 
+L 38.408524 257.096413 
+L 39.007866 256.247113 
+L 39.607208 255.526834 
+L 40.20655 254.953917 
+L 40.805892 254.54295 
+L 41.405234 254.304397 
+L 42.004576 254.244335 
+L 42.603918 254.36429 
+L 43.20326 254.66121 
+L 43.802602 255.127533 
+L 44.401944 255.751386 
+L 45.001286 256.516883 
+L 45.600628 257.404532 
+L 46.19997 258.39173 
+L 46.799312 259.45334 
+L 47.398654 260.562331 
+L 47.997996 261.690464 
+L 48.597338 262.809012 
+L 49.19668 263.889493 
+L 49.796022 264.904396 
+L 50.395364 265.827877 
+L 50.994706 266.636422 
+L 51.594048 267.309441 
+L 52.19339 267.829799 
+L 52.792732 268.184245 
+L 53.392074 268.363753 
+L 53.991416 268.363753 
+L 54.590758 268.184245 
+L 55.1901 267.829799 
+L 55.789442 267.309441 
+L 56.388784 266.636422 
+L 56.988126 265.827877 
+L 57.587468 264.904396 
+L 58.18681 263.889493 
+L 58.786152 262.809012 
+L 59.385494 261.690464 
+L 59.984836 260.562331 
+L 60.584178 259.45334 
+L 61.18352 258.39173 
+L 61.782862 257.404532 
+L 62.382204 256.516883 
+L 62.981546 255.751386 
+L 63.580888 255.127533 
+L 64.18023 254.66121 
+L 64.779572 254.36429 
+L 65.378914 254.244335 
+L 65.978256 254.304397 
+L 66.577598 254.54295 
+L 67.17694 254.953917 
+L 67.776282 255.526834 
+L 68.375624 256.247113 
+L 68.974966 257.096413 
+L 69.574308 258.053109 
+L 70.17365 259.092839 
+L 70.772992 260.189129 
+L 71.372334 261.314064 
+" clip-path="url(#p3913fba63a)" style="fill: none; stroke: #000000; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="ok-7">
+    <path d="M 35.850423 224.586658 
+L 38.529301 224.586658 
+L 38.529301 222.979332 
+L 35.850423 222.979332 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="ok-8">
+    <path d="M 68.85419 224.586658 
+L 71.533067 224.586658 
+L 71.533067 222.979332 
+L 68.85419 222.979332 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="bad-5">
+    <path d="M 127.092978 261.314064 
+L 127.69232 260.189129 
+L 128.291662 259.092839 
+L 128.891004 258.053109 
+L 129.490346 257.096413 
+L 130.089688 256.247113 
+L 130.68903 255.526834 
+L 131.288372 254.953917 
+L 131.887714 254.54295 
+L 132.487056 254.304397 
+L 133.086398 254.244335 
+L 133.68574 254.36429 
+L 134.285082 254.66121 
+L 134.884424 255.127533 
+L 135.483766 255.751386 
+L 136.083108 256.516883 
+L 136.68245 257.404532 
+L 137.281792 258.39173 
+L 137.881134 259.45334 
+L 138.480476 260.562331 
+L 139.079818 261.690464 
+L 139.67916 262.809012 
+L 140.278502 263.889493 
+L 140.877844 264.904396 
+L 141.477186 265.827877 
+" clip-path="url(#p3913fba63a)" style="fill: none; stroke: #000000; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="bad-6">
+    <path d="M 148.069948 265.827877 
+L 148.66929 264.904396 
+L 149.268632 263.889493 
+L 149.867974 262.809012 
+L 150.467316 261.690464 
+L 151.066658 260.562331 
+L 151.666 259.45334 
+L 152.265342 258.39173 
+L 152.864684 257.404532 
+L 153.464026 256.516883 
+L 154.063368 255.751386 
+L 154.66271 255.127533 
+L 155.262052 254.66121 
+L 155.861394 254.36429 
+L 156.460736 254.244335 
+L 157.060078 254.304397 
+L 157.65942 254.54295 
+L 158.258762 254.953917 
+L 158.858104 255.526834 
+L 159.457446 256.247113 
+L 160.056788 257.096413 
+L 160.65613 258.053109 
+L 161.255472 259.092839 
+L 161.854814 260.189129 
+L 162.454156 261.314064 
+" clip-path="url(#p3913fba63a)" style="fill: none; stroke: #000000; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="bad-7">
+    <path d="M 143.166241 261.983783 
+C 143.343853 261.983783 143.514214 261.913217 143.639804 261.787627 
+C 143.765395 261.662036 143.83596 261.491675 143.83596 261.314064 
+C 143.83596 261.136452 143.765395 260.966091 143.639804 260.840501 
+C 143.514214 260.71491 143.343853 260.644345 143.166241 260.644345 
+C 142.98863 260.644345 142.818268 260.71491 142.692678 260.840501 
+C 142.567088 260.966091 142.496522 261.136452 142.496522 261.314064 
+C 142.496522 261.491675 142.567088 261.662036 142.692678 261.787627 
+C 142.818268 261.913217 142.98863 261.983783 143.166241 261.983783 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #8a8a8a; stroke: #000000; stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="bad-8">
+    <path d="M 146.380894 261.983783 
+C 146.558505 261.983783 146.728866 261.913217 146.854457 261.787627 
+C 146.980047 261.662036 147.050613 261.491675 147.050613 261.314064 
+C 147.050613 261.136452 146.980047 260.966091 146.854457 260.840501 
+C 146.728866 260.71491 146.558505 260.644345 146.380894 260.644345 
+C 146.203282 260.644345 146.032921 260.71491 145.907331 260.840501 
+C 145.78174 260.966091 145.711174 261.136452 145.711174 261.314064 
+C 145.711174 261.491675 145.78174 261.662036 145.907331 261.787627 
+C 146.032921 261.913217 146.203282 261.983783 146.380894 261.983783 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #8a8a8a; stroke: #000000; stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="bad-10">
+    <path d="M 126.932246 224.586658 
+L 129.611123 224.586658 
+L 129.611123 222.979332 
+L 126.932246 222.979332 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="bad-11">
+    <path d="M 159.936012 224.586658 
+L 162.614889 224.586658 
+L 162.614889 222.979332 
+L 159.936012 222.979332 
+z
+" clip-path="url(#p3913fba63a)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="ok-6">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="53.691745" y="238.050011" transform="rotate(-0 53.691745 238.050011)">15</text>
+   </g>
+   <g id="bad-9">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="144.773567" y="238.050011" transform="rotate(-0 144.773567 238.050011)">15</text>
+   </g>
+   <g id="ok-9">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(27.65612 350.048273)">ép: folytonos</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(32.581745 359.97046)">olvadószál</text>
+   </g>
+   <g id="bad-12">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(110.802942 349.888273)">kiolvadt: szakadt</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(107.721692 359.81046)">szál, kormos ablak</text>
+   </g>
+  </g>
+  <g id="axes_3">
+   <g id="m-1">
+    <path d="M 300.405481 306.772649 
+L 401.680104 306.772649 
+L 401.680104 246.007875 
+L 300.405481 246.007875 
+L 300.405481 306.772649 
+z
+" clip-path="url(#p02bd53f9d8)" style="fill: none; stroke-dasharray: 2.96,1.28; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-11">
+    <path d="M 409.782074 274.364769 
+L 442.189954 274.364769 
+Q 446.240938 274.364769 446.240938 270.313784 
+L 446.240938 221.701965 
+Q 446.240938 217.65098 442.189954 217.65098 
+L 409.782074 217.65098 
+Q 405.731089 217.65098 405.731089 221.701965 
+L 405.731089 270.313784 
+Q 405.731089 274.364769 409.782074 274.364769 
+z
+" clip-path="url(#p02bd53f9d8)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-12">
+    <path d="M 411.807567 239.931397 
+L 440.164461 239.931397 
+L 440.164461 223.727458 
+L 411.807567 223.727458 
+z
+" clip-path="url(#p02bd53f9d8)" style="fill: #ececec; stroke: #000000; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-16">
+    <path d="M 332.89438 232.842174 
+L 336.135168 232.842174 
+L 334.514774 244.995128 
+z
+" clip-path="url(#p02bd53f9d8)" style="stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-18">
+    <path d="M 357.848447 232.842174 
+L 361.089235 232.842174 
+L 359.468841 244.995128 
+z
+" clip-path="url(#p02bd53f9d8)" style="stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-4">
+    <path d="M 328.276257 330.67346 
+L 340.753291 330.67346 
+L 340.753291 290.568709 
+L 328.276257 290.568709 
+z
+" clip-path="url(#p02bd53f9d8)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-5">
+    <path d="M 353.230325 330.67346 
+L 365.707358 330.67346 
+L 365.707358 290.568709 
+L 353.230325 290.568709 
+z
+" clip-path="url(#p02bd53f9d8)" style="fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-15">
+    <path d="M 334.514774 244.995128 
+L 334.514774 210.561757 
+L 425.986014 210.561757 
+L 425.986014 217.65098 
+" clip-path="url(#p02bd53f9d8)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="m-17">
+    <path d="M 359.468841 244.995128 
+L 359.468841 226.765696 
+L 405.731089 226.765696 
+" clip-path="url(#p02bd53f9d8)" style="fill: none; stroke-dasharray: 4.44,1.92; stroke-dashoffset: 0; stroke: #000000; stroke-width: 1.2"/>
+   </g>
+   <g id="text_4">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="377.374195" y="191.396056" transform="rotate(-0 377.374195 191.396056)">(c) Feszültségesés mérése terhelés alatt</text>
+   </g>
+   <g id="m-3">
+    <path d="M 330.058691 290.568709 
+L 363.924925 290.568709 
+Q 369.272225 290.568709 369.272225 285.221409 
+L 369.272225 251.355175 
+Q 369.272225 246.007875 363.924925 246.007875 
+L 330.058691 246.007875 
+Q 324.711391 246.007875 324.711391 251.355175 
+L 324.711391 285.221409 
+Q 324.711391 290.568709 330.058691 290.568709 
+z
+" clip-path="url(#p02bd53f9d8)" style="fill: #ececec; stroke: #000000; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-6">
+    <path d="M 330.058691 285.221409 
+L 363.924925 285.221409 
+L 363.924925 262.940992 
+L 330.058691 262.940992 
+z
+" clip-path="url(#p02bd53f9d8)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-7">
+    <path d="M 333.623558 274.0812 
+L 334.076719 273.23064 
+L 334.52988 272.401738 
+L 334.983041 271.6156 
+L 335.436202 270.892245 
+L 335.889363 270.250091 
+L 336.342524 269.70549 
+L 336.795685 269.272308 
+L 337.248846 268.961577 
+L 337.702007 268.781209 
+L 338.155168 268.735795 
+L 338.608329 268.826493 
+L 339.06149 269.050994 
+L 339.514651 269.403579 
+L 339.967812 269.875273 
+L 340.420973 270.454063 
+L 340.874134 271.125212 
+L 341.327295 271.871631 
+L 341.780456 272.674312 
+L 342.233617 273.512817 
+L 342.686778 274.365795 
+L 343.139939 275.211527 
+L 343.5931 276.028476 
+L 344.046261 276.795842 
+L 344.499422 277.494083 
+L 344.952583 278.105422 
+L 345.405744 278.614291 
+L 345.858905 279.007732 
+L 346.312066 279.275727 
+L 346.765227 279.411453 
+L 347.218388 279.411453 
+L 347.671549 279.275727 
+L 348.12471 279.007732 
+L 348.577871 278.614291 
+L 349.031032 278.105422 
+L 349.484193 277.494083 
+L 349.937354 276.795842 
+L 350.390515 276.028476 
+L 350.843676 275.211527 
+L 351.296838 274.365795 
+L 351.749999 273.512817 
+L 352.20316 272.674312 
+L 352.656321 271.871631 
+L 353.109482 271.125212 
+L 353.562643 270.454063 
+L 354.015804 269.875273 
+L 354.468965 269.403579 
+L 354.922126 269.050994 
+L 355.375287 268.826493 
+L 355.828448 268.735795 
+L 356.281609 268.781209 
+L 356.73477 268.961577 
+L 357.187931 269.272308 
+L 357.641092 269.70549 
+L 358.094253 270.250091 
+L 358.547414 270.892245 
+L 359.000575 271.6156 
+L 359.453736 272.401738 
+L 359.906897 273.23064 
+L 360.360058 274.0812 
+" clip-path="url(#p02bd53f9d8)" style="fill: none; stroke: #000000; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="m-9">
+    <path d="M 333.502028 246.311699 
+L 335.52752 246.311699 
+L 335.52752 245.096403 
+L 333.502028 245.096403 
+z
+" clip-path="url(#p02bd53f9d8)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-10">
+    <path d="M 358.456095 246.311699 
+L 360.481588 246.311699 
+L 360.481588 245.096403 
+L 358.456095 245.096403 
+z
+" clip-path="url(#p02bd53f9d8)" style="fill: #ffffff; stroke: #000000; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="m-8">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="346.991808" y="256.998166" transform="rotate(-0 346.991808 256.998166)">15</text>
+   </g>
+   <g id="m-2">
+    <text style="font-size: 7.5px; font-family: 'DejaVu Sans'" transform="translate(371.297717 291.879869)">biztosító-</text>
+    <text style="font-size: 7.5px; font-family: 'DejaVu Sans'" transform="translate(371.297717 301.18192)">tábla</text>
+   </g>
+   <g id="m-13">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle" x="425.986014" y="233.907552" transform="rotate(-0 425.986014 233.907552)">… mV</text>
+   </g>
+   <g id="m-14">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle" x="425.986014" y="258.992759" transform="rotate(-0 425.986014 258.992759)">V</text>
+   </g>
+   <g id="m-19">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(285.01607 346.585334)">a fogyasztó bekapcsolva, a biztosító a helyén;</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'" transform="translate(313.21982 356.507522)">értékelés: gyártói/táblázati adat</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pc315197207">
+   <rect x="65.957524" y="19.758438" width="362.659603" height="158.181316"/>
+  </clipPath>
+  <clipPath id="p3913fba63a">
+   <rect x="13.508588" y="197.396056" width="171.448136" height="166.090382"/>
+  </clipPath>
+  <clipPath id="p02bd53f9d8">
+   <rect x="296.354496" y="197.396056" width="162.039397" height="166.090382"/>
+  </clipPath>
+ </defs>
+</svg>
+
 </div>
-<p class="small">Tanulási példa; a gyártói kezelési utasítás (pl. kijelölt segédindító pont, start-stop rendszer) az irányadó. Védőszemüveg, saválló kesztyű; nyílt láng és szikra tilos.</p>
+<div class="parts" id="parts" aria-label="Részek"></div>
+<p class="small">Sematikus rajz, a méretek közelítők; a színkód és a névleges értékek gyártói/szabványi adatok (ellenőrizendő).</p>
 <script>
-// ---- Adat: lépések (a Python-szkript számolja ki és illeszti be, a könyv példájával egyezően) ----
-// Minden lépés: {msg: "állapotsor szövege", line: kiemelt pszeudokódsor indexe vagy -1, ...saját mezők}
-let STEPS = [{"c": [], "msg": "Kiinduló helyzet: a segítő jármű motorja áll, a két jármű nem ér össze, a kábelfogók nem érnek egymáshoz."}, {"c": [1], "k": 1, "msg": "1. Piros kábel a lemerült akkumulátor pozitív pólusára (30)."}, {"c": [1, 2], "k": 2, "msg": "2. Piros kábel a segítő akkumulátor pozitív pólusára – a + ág kész."}, {"c": [1, 2, 3], "k": 3, "msg": "3. Fekete kábel a segítő akkumulátor negatív pólusára (31)."}, {"c": [1, 2, 3, 4], "k": 4, "msg": "4. Fekete kábel a lemerült jármű motortestére, távol az akkumulátortól – NEM a negatív pólusra: az utolsó csatlakozás szikrája így nem a durranógáz közelében keletkezik."}, {"c": [1, 2, 3, 4], "run": 1, "msg": "Indítás: a segítő jármű motorja jár, majd a lemerült jármű indul (a gyártói előírás szerint)."}, {"c": [1, 2, 3], "k": 4, "off": 1, "msg": "Lekötés 1.: először a fekete kábel a motortestről – az esetleges szikra itt is távol van az akkumulátortól."}, {"c": [1, 2], "k": 3, "off": 1, "msg": "Lekötés 2.: fekete kábel le a segítő akkumulátor negatív pólusáról."}, {"c": [1], "k": 2, "off": 1, "msg": "Lekötés 3.: piros kábel le a segítő akkumulátor pozitív pólusáról."}, {"c": [], "k": 1, "off": 1, "msg": "Lekötés 4.: végül a piros kábel le a lemerült akkumulátor pozitív pólusáról. A kábelfogók ne érjenek össze."}];
-const CODE = [];          // pszeudokód sorai (üres lista: a panel elrejtve)
-
-// ---- Rajzolás: ezt a függvényt kell az ábrához igazítani ----
-const NS = "http://www.w3.org/2000/svg";
-function el(tag, attrs, text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;svg.appendChild(e);return e;}
-const svg = document.getElementById("v");
-function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
-function render(s){
-  // Példa: tömb cellákként, s.a = értékek, s.hl = kiemelt indexek
-  svg.innerHTML = "";
-  const a = s.a || [], w = 48, x0 = (560 - a.length * w) / 2, y0 = 110;
-  a.forEach((v, i) => {
-    const on = (s.hl || []).includes(i);
-    el("rect", {x: x0 + i * w, y: y0, width: w, height: w, fill: on ? css("--cellhl") : css("--cell"), stroke: css("--line"), "stroke-width": on ? 3 : 1.2});
-    el("text", {x: x0 + i * w + w / 2, y: y0 + w / 2 + 6, "text-anchor": "middle", "font-size": 18}, String(v));
-    el("text", {x: x0 + i * w + w / 2, y: y0 + w + 18, "text-anchor": "middle", "font-size": 12, fill: css("--muted")}, String(i));
-  });
-}
-
-const P={"hp": [1.3, 2.6], "hm": [3.3, 2.6], "dp": [9.1, 2.6], "dm": [11.1, 2.6], "eng": [6.1, 3.4]}, ENDS={1:"dp",2:"hp",3:"hm",4:"eng"};
-function X(x){return 20+x*50;} function Y(y){return 300-y*50;}
-function render(s){
-  svg.setAttribute("viewBox","0 0 700 380"); svg.innerHTML="";
-  const line=css("--line")||"#000", fg=css("--fg")||"#000";
-  const box=(x,y,w,h,f,t)=>{el("rect",{x:X(x),y:Y(y+h),width:w*50,height:h*50,rx:8,fill:f,stroke:line,"stroke-width":2});
-     if(t)el("text",{x:X(x+w/2),y:Y(y)+18,"text-anchor":"middle","font-size":13},t);};
-  box(0.6,0.6,3.4,2.0,"#ececec","segítő akkumulátor"); box(8.4,0.6,3.4,2.0,"#ececec","lemerült akkumulátor");
-  box(5.0,0.0,2.2,3.4,"#f6f6f6","motorblokk (test)");
-  for(const k in P){const [x,y]=P[k];el("rect",{x:X(x)-12,y:Y(y)-17,width:24,height:17,fill:"#999",stroke:line});
-    if(k!=="eng")el("text",{x:X(x),y:Y(y)+22,"text-anchor":"middle","font-size":14,"font-weight":"bold"},k.endsWith("p")?"+ (30)":"− (31)");}
-  const on=new Set(s.c);
-  function cable(a,b,yy,red,ka,kb){const A=P[a],B=P[b];const ca=on.has(ka),cb=on.has(kb);
-    const st={fill:"none",stroke:red?"#c62828":"#111","stroke-width":red?8:5,"stroke-dasharray":red?"":"10 6","stroke-linecap":"round"};
-    if(ca&&cb){el("polyline",Object.assign({points:[X(A[0]),Y(A[1]+0.35),X(A[0]),Y(yy),X(B[0]),Y(yy),X(B[0]),Y(B[1]+0.35)].join(" ")},st));}
-    else if(ca||cb){const E=ca?A:B;const lx=E[0]+(ca?1.3:-1.3);
-      el("polyline",Object.assign({points:[X(E[0]),Y(E[1]+0.35),X(E[0]),Y(yy),X(lx),Y(yy),X(lx),Y(yy-0.9)].join(" ")},st));
-      el("rect",{x:X(lx)-9,y:Y(yy-0.9),width:18,height:22,fill:red?"#c62828":"#111",stroke:line});}}
-  cable("dp","hp",4.6,true,1,2); cable("hm","eng",3.9,false,3,4);
-  // tilos kapcsolat jele
-  const [mx,my]=P["dm"]; el("text",{x:X(mx),y:Y(my+1.0),"text-anchor":"middle","font-size":26,fill:css("--bad")||"#b71c1c","font-weight":"bold"},"✗");
-  el("text",{x:X(mx),y:Y(my+1.6),"text-anchor":"middle","font-size":12},"ide NEM (szikra!)");
-  if(s.k){const [x,y]=P[ENDS[s.k]];el("circle",{cx:X(x)+(s.k===4?38:26),cy:Y(y)-(s.k===4?24:52),r:16,fill:s.off?"#fff":"#ffd54f",stroke:line,"stroke-width":2.5});
-    el("text",{x:X(x)+(s.k===4?38:26),y:Y(y)-(s.k===4?19:47),"text-anchor":"middle","font-size":15,"font-weight":"bold",fill:"#111"},String(s.k));}
-  if(s.run){el("text",{x:X(2.3),y:Y(5.6),"text-anchor":"middle","font-size":15,"font-weight":"bold"},"motor jár ↻");}
-  el("text",{x:X(6.5),y:Y(-1.1),"text-anchor":"middle","font-size":13},"piros: folytonos vastag (+)   fekete: szaggatott (−)");
-}
+const PARTS=[{"k": "t1", "n": "", "name": "mini késes biztosító", "d": "Személygépkocsik biztosítótábláiban gyakori, kis és közepes áramú körökhöz."}, {"k": "t2", "n": "", "name": "standard (normál) késes biztosító", "d": "A „hagyományos” lapos biztosító; régebbi és haszonjárművek táblái."}, {"k": "t3", "n": "", "name": "maxi késes biztosító", "d": "Nagyobb áramú körök: ventilátor, fűtés, elosztó ágak."}, {"k": "t4", "n": "", "name": "alacsony profilú mini", "d": "Kis beépítési magasság; kihúzása biztosítékkihúzóval."}, {"k": "t5", "n": "", "name": "kazettás (patronos) biztosító", "d": "Nagyáramú elosztó ágak a motortéri dobozban."}, {"k": "t6", "n": "", "name": "csavaros főbiztosíték (szalag)", "d": "Az akkumulátor közelében, pl. a generátor fővezetékénél; csak feszültségmentesítve cserélhető."}, {"k": "ok", "n": "", "name": "ép biztosító", "d": "Folytonos olvadószál – az ablakon át vagy a mérőpontokon mérve ellenőrizhető."}, {"k": "bad", "n": "", "name": "kiolvadt biztosító", "d": "Szakadt szál; csere előtt keresd meg a túláram okát, és csak azonos értékűre cseréld."}, {"k": "m", "n": "", "name": "mérés a mérőpontokon", "d": "A két felső fém mérőponton mért feszültségesés terhelés alatt jelzi a kört és a biztosító átmeneti ellenállását – kihúzás nélkül."}], LAYERS=[],
+FRAMES=[], HIDE=[], STEPPER=true,
+ZOOM=true, SHOWALL=true, START=0, DELAY=1600,
+ALLMSG="Mutass egy biztosítóra: megjelenik a típusa és a tipikus felhasználása.";
 
 
-// ---- Vezérlés (általában nem kell módosítani) ----
-let k = 0, timer = null;
-const pos = document.getElementById("pos"), status = document.getElementById("status");
-const codeEl = document.getElementById("code");
-if (!CODE.length) codeEl.style.display = "none";
-else codeEl.innerHTML = CODE.map((l, i) => `<span id="L${i}">${l.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</span>`).join("");
-pos.max = STEPS.length - 1;
-// Új lépéssor betöltése (pl. saját bemenetből számolva): setSteps(lista)
-function setSteps(list){ stop(); STEPS = list; pos.max = STEPS.length - 1; show(0); }
-function show(i){
-  k = Math.max(0, Math.min(STEPS.length - 1, i));
-  const s = STEPS[k];
-  pos.value = k;
-  document.getElementById("cnt").textContent = `${k + 1}/${STEPS.length}`;
-  status.innerHTML = s.msg || "";   // a lépésszöveg saját, megbízható HTML-t (<b>, <i>) tartalmazhat
-  codeEl.querySelectorAll("span").forEach(x => x.classList.remove("on"));
-  if (s.line !== undefined && s.line >= 0) { const L = document.getElementById("L" + s.line); if (L) L.classList.add("on"); }
-  render(s);
-}
-function stop(){ if (timer) { clearInterval(timer); timer = null; } document.getElementById("play").textContent = "▶ Lejátszás"; }
-document.getElementById("first").onclick = () => { stop(); show(0); };
-document.getElementById("prev").onclick = () => { stop(); show(k - 1); };
-document.getElementById("next").onclick = () => { stop(); show(k + 1); };
-document.getElementById("play").onclick = () => {
-  if (timer) { stop(); return; }
-  if (k >= STEPS.length - 1) show(0);
-  document.getElementById("play").textContent = "⏸ Szünet";
-  timer = setInterval(() => { if (k >= STEPS.length - 1) stop(); else show(k + 1); }, 2600);
-};
-pos.oninput = () => { stop(); show(+pos.value); };
-document.addEventListener("keydown", e => { if (e.key === "ArrowRight") { stop(); show(k + 1); } if (e.key === "ArrowLeft") { stop(); show(k - 1); } });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => show(k));
-show(0);
+const SVG=document.getElementById("fig"), ST=document.getElementById("status");
+const VB0=SVG.getAttribute("viewBox");
+const q=k=>Array.from(SVG.querySelectorAll('[id^="'+k+'-"]')).concat(Array.from(SVG.querySelectorAll('[id="'+k+'"]')));
+function status(h){ST.innerHTML=h;}
+/* --- kiemelhető részek --- */
+let cur=null;
+function hl(k,on){q(k).forEach(e=>e.classList.toggle("hl",on));}
+function pick(p){if(cur)hl(cur.k,false);cur=p;if(p){hl(p.k,true);status("<b>"+(p.n?p.n+" – ":"")+p.name+"</b>"+(p.d?": "+p.d:""));}
+  document.querySelectorAll(".parts button").forEach(b=>b.setAttribute("aria-pressed",p&&b.dataset.k===p.k?"true":"false"));}
+if(PARTS.length){const box=document.getElementById("parts");
+  PARTS.forEach(p=>{const b=document.createElement("button");b.type="button";b.dataset.k=p.k;b.textContent=(p.n?p.n+" ":"")+p.name;
+    b.addEventListener("mouseenter",()=>pick(p));b.addEventListener("focus",()=>pick(p));b.addEventListener("click",()=>pick(p));box.appendChild(b);
+    q(p.k).forEach(e=>{e.style.cursor="pointer";e.addEventListener("mouseenter",()=>pick(p));e.addEventListener("click",()=>pick(p));});});}
+/* --- rétegek --- */
+LAYERS.forEach(L=>{const c=document.getElementById("ly_"+L.k);const f=()=>{L.k.split(",").forEach(k=>q(k).forEach(e=>e.classList.toggle("off",!c.checked)));};
+  c.addEventListener("change",f);f();});
+/* --- képkockák / nézetek --- */
+let fi=-1,timer=null;
+function zoomTo(k){const g=q(k);if(!g.length)return;let b=null;
+  g.forEach(e=>{const r=e.getBBox();if(!b)b={x:r.x,y:r.y,x2:r.x+r.width,y2:r.y+r.height};else{b.x=Math.min(b.x,r.x);b.y=Math.min(b.y,r.y);b.x2=Math.max(b.x2,r.x+r.width);b.y2=Math.max(b.y2,r.y+r.height);}});
+  const p=6;SVG.setAttribute("viewBox",(b.x-p)+" "+(b.y-p)+" "+(b.x2-b.x+2*p)+" "+(b.y2-b.y+2*p));}
+function show(i){if(!FRAMES.length)return;fi=(i+FRAMES.length)%FRAMES.length;
+  FRAMES.forEach((F,j)=>F.k.split(",").forEach(k=>q(k).forEach(e=>e.classList.toggle("off",j!==fi))));
+  (FRAMES[fi].hide||"").split(",").filter(Boolean).forEach(k=>q(k).forEach(e=>e.classList.add("off")));
+  HIDE.forEach(k=>q(k).forEach(e=>e.classList.add("off")));
+  if(ZOOM)zoomTo(FRAMES[fi].k.split(",")[0]);
+  status("<b>"+(fi+1)+"/"+FRAMES.length+"</b> – "+FRAMES[fi].c);
+  document.querySelectorAll(".fr").forEach((b,j)=>b.setAttribute("aria-pressed",j===fi?"true":"false"));
+  if(typeof onFrame==="function")onFrame(fi);}
+function all(){stop();fi=-1;FRAMES.forEach(F=>F.k.split(",").forEach(k=>q(k).forEach(e=>e.classList.remove("off"))));
+  HIDE.forEach(k=>q(k).forEach(e=>e.classList.remove("off")));SVG.setAttribute("viewBox",VB0);status(ALLMSG);
+  document.querySelectorAll(".fr").forEach(b=>b.setAttribute("aria-pressed","false"));if(typeof onFrame==="function")onFrame(-1);}
+function stop(){if(timer){clearInterval(timer);timer=null;const b=document.getElementById("play");if(b)b.textContent="▶ lejátszás";}}
+if(FRAMES.length){const bar=document.getElementById("frames");
+  const mkb=(t,f,id)=>{const b=document.createElement("button");b.type="button";b.textContent=t;if(id)b.id=id;b.addEventListener("click",f);bar.appendChild(b);return b;};
+  if(STEPPER){mkb("⏮",()=>{stop();show(0);});mkb("◀",()=>{stop();show(fi<0?0:fi-1);});mkb("▶",()=>{stop();show(fi+1);});
+    mkb("▶ lejátszás",()=>{if(timer){stop();return;}document.getElementById("play").textContent="⏸ megállítás";if(fi<0)show(0);
+      timer=setInterval(()=>{if(fi>=FRAMES.length-1){stop();return;}show(fi+1);},DELAY);},"play");}
+  FRAMES.forEach((F,j)=>{const b=mkb(F.b||String(j+1),()=>{stop();show(j);});b.className="fr";});
+  if(SHOWALL)mkb("Teljes ábra",all);
+  document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="ArrowRight"){stop();show(fi+1);}if(e.key==="ArrowLeft"){stop();show(fi<0?0:fi-1);}});
+  if(START>=0)show(START);else all();}
+else status(ALLMSG);
+
 </script>
 <script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
 </html>

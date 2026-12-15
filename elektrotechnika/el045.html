@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>15.1 A MOSFET működése és adatlapja – Elektronika és
+elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz5">V. RÉSZ – Félvezetők és aktív áramkörök</a> › <a href="index.html#elch14">15 MOSFET</a></p>
+<div class="links"><a class="prev" rel="prev" href="el044.html">← 14.3 Erősítő alapkapcsolások és a kisjelű modell</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el046.html">15.2 MOSFET kapcsolóként: low-side és high-side →</a></div>
+</nav>
+<h2 data-number="15.1" id="el045"><span
+class="header-section-number">15.1</span> A MOSFET működése és
+adatlapja</h2>
+<p>Ebben az alfejezetben megtanulod, hogyan kapcsol egy MOSFET
+<strong>feszültséggel</strong>, miért nem folyik a vezérlő kivezetésén
+egyenáram, hogyan döntöd el, melyik üzemi tartományban van, és hogyan
+olvasod ki az adatlapból azt az egyetlen számot, amelyre a legtöbb
+kapcsolót méretezed: a bekapcsolt ellenállást. A végén ki tudod számolni
+a vezetési veszteséget, és tudod, miért nem „be” egy MOSFET a
+küszöbfeszültségén.</p>
+<h3 data-number="15.1.1" id="motiváció"><span
+class="header-section-number">15.1.1</span> Motiváció</h3>
+<p>A szenzormodul egyik kimenete egy szolenoidot (kis behúzómágnest)
+kapcsol: 12 V-on 12 Ω, tehát 1 A folyik rajta. A mikrovezérlő egy
+kimeneti lába (GPIO) 3,3 V-os jelet ad, és ajánlott árama legfeljebb 8
+mA (mintaadat). Közvetlenül tehát nem hajthatja meg a terhelést,
+kapcsoló kell közéjük.</p>
+<p>Az <a href="el043.html">A BJT mint kapcsoló</a> alfejezet bipoláris
+tranzisztora <strong>árammal</strong> vezérelhető: telítésbe vinni 1
+A-es kollektoráramnál tízszeres túlvezérléssel nagyjából 100 mA
+bázisáram kellene – ez a GPIO képességének tízszeresén felüli érték, és
+még a bekapcsolt tranzisztoron is néhány tized volt maradna. A
+<strong>MOSFET</strong> (metal–oxide–semiconductor field-effect
+transistor, fém–oxid–félvezető térvezérlésű tranzisztor) más elven
+működik: a vezérlő kivezetése egy vékony szigetelőréteggel el van
+választva az áram útjától. Bekapcsolva tartáshoz nem kell áram, és a
+bekapcsolt eszköz néhány tíz milliohmos ellenállásként viselkedik.</p>
+<h3 data-number="15.1.2" id="szemlélet"><span
+class="header-section-number">15.1.2</span> Szemlélet</h3>
+<h4 data-number="15.1.2.1" id="mi-van-a-tokban"><span
+class="header-section-number">15.1.2.1</span> Mi van a tokban?</h4>
+<p>Egy <strong>n-csatornás növekményes</strong> (enhancement) MOSFET
+leegyszerűsített metszete a következő. Egy p típusú félvezető hordozóban
+(<strong>test</strong>, body) két erősen adalékolt n+ sziget van: a
+<strong>forrás</strong> (source, S) és a <strong>nyelő</strong> (drain,
+D). A kettő közti sáv fölött egy nagyon vékony oxidréteg, azon a vezető
+<strong>kapu</strong> (gate, G). (A magyar szövegekben a „gate”,
+„source”, „drain” angol szó is bevett; a rajzjeleken és a képletekben G,
+S, D szerepel.)</p>
+<p>Gate-feszültség nélkül a forrás és a nyelő közötti út két, egymással
+szemben kötött pn-átmenet: az egyik mindig záróirányú, ezért alig folyik
+áram. A gate-re pozitív feszültséget adva (a forráshoz képest) a gate és
+a hordozó úgy viselkedik, mint egy kondenzátor két fegyverzete. A
+pozitív gate először <strong>eltaszítja</strong> a hordozó pozitív
+töltéshordozóit (a lyukakat) a felület alól: <strong>kiürített
+réteg</strong> (depletion layer) keletkezik, amelyben nincs szabad
+töltés. Ha a feszültség elég nagy, a gate már <strong>odavonzza</strong>
+az elektronokat, és a felület alatt vékony, elektronokban gazdag sáv jön
+létre: a <strong>csatorna</strong> (channel, más néven inverziós réteg).
+Ez köti össze a forrást a nyelővel. Az a gate–source feszültség,
+amelynél a csatorna éppen megjelenik, a
+<strong>küszöbfeszültség</strong>.</p>
+<figure id="fig-el045-mosfet-csatorna">
+<div class="fig-interactive"><iframe src="figures/html/el045-mosfet-csatorna.html" title="Öt metszeti rajz: a gate-feszültség növelésével kiürített réteg, majd csatorna jön létre; nagy drain-feszültségnél a csatorna a nyelőnél elzáródik" loading="lazy" style="width:100%;border:0;height:520px"></iframe><noscript><img src="figures/img/el045-mosfet-csatorna.png" style="width:95.0%"
+alt="Öt metszeti rajz: a gate-feszültség növelésével kiürített réteg, majd csatorna jön létre; nagy drain-feszültségnél a csatorna a nyelőnél elzáródik" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el045-mosfet-csatorna.png" style="width:95.0%"
+alt="Öt metszeti rajz: a gate-feszültség növelésével kiürített réteg, majd csatorna jön létre; nagy drain-feszültségnél a csatorna a nyelőnél elzáródik" /></details></div>
+<figcaption>A csatorna kialakulása: lezárt (1–2.), ohmos tartomány kis
+(3.) és nagy (4.) gate-feszültségnél, valamint a csatorna elzáródása
+nagy drain-feszültségnél (5.)</figcaption>
+</figure>
+<p>A képsoron a küszöb 1,0 V (az MN1 mintatípus tipikus értéke). A 2.
+képen 0,8 V van a gate-en: a kiürített réteg már mély, de elektron még
+nincs a felületen. A 3. és 4. képen a csatorna végigér, és a nagyobb
+gate-feszültséghez vastagabb csatorna, tehát kisebb ellenállás tartozik.
+Az 5. képen a nyelő feszültsége nagy: a nyelő közelében a gate és a
+félvezető közti feszültség már a küszöb alá csökken, ezért ott a
+csatorna elvékonyodik, „elzáródik”.</p>
+<p><strong>Analógia és korlátja.</strong> A MOSFET olyan, mint egy
+zsilip: a gate-feszültség nyitja a kaput, a nyelő „nyomása” hajtja a
+vizet. Az analógia a vezérlés energiaigényét jól mutatja (a zsilipet
+nyitva tartani nem kerül vízbe), de rossz a zárt állapotnál (a MOSFET-en
+kikapcsolva is folyik pici szivárgási áram), és nem mutatja, hogy a kapu
+mozgatásához töltés kell – erről a <a href="el047.html">Kapcsolási
+folyamat: gate-töltés, Miller-plató és meghajtás</a> alfejezet szól.</p>
+<p>A valódi teljesítmény-MOSFET-ben a nyelő a chip alján van, az áram
+függőlegesen halad, és egy tokban sok ezer párhuzamos cella dolgozik. A
+működés elve ugyanaz. Létezik <strong>kiürítéses</strong> (depletion
+mode) típus is, amely 0 V gate-feszültségnél vezet; ez ritka, a könyvben
+a növekményes típust használjuk.</p>
+<h4 data-number="15.1.2.2" id="a-rajzjel"><span
+class="header-section-number">15.1.2.2</span> A rajzjel</h4>
+<figure>
+<img src="assets/el045-diagram-1.png"
+alt="n- és p-csatornás növekményes MOSFET - Három darabból álló csatorna: növekményes; a nyíl a típust jelzi; test-dióda" />
+<figcaption aria-hidden="true">n- és p-csatornás növekményes MOSFET -
+Három darabból álló csatorna: növekményes; a nyíl a típust jelzi;
+test-dióda</figcaption>
+</figure>
+<p>A rajzjel mindent elmond a szerkezetről: a gate vonala nem érinti a
+csatornát (szigetelés), a csatorna három darabból áll (alapállapotban
+megszakított, azaz növekményes), a középső darabhoz tartozó nyíl a
+test–csatorna pn-átmenet irányát mutatja. <strong>n-csatornás</strong>
+eszköznél a nyíl a csatorna felé mutat, a
+<strong>p-csatornásnál</strong> kifelé. A test a tokban a source-hoz van
+kötve.</p>
+<h3 data-number="15.1.3" id="formalizmus"><span
+class="header-section-number">15.1.3</span> Formalizmus</h3>
+<h4 data-number="15.1.3.1"
+id="küszöbfeszültség-és-üzemi-tartományok"><span
+class="header-section-number">15.1.3.1</span> Küszöbfeszültség és üzemi
+tartományok</h4>
+<p><strong>Definíció.</strong> A <strong>küszöbfeszültség</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">U_{GS(th)}</annotation></semantics></math>
+(rövidebben
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">U_{th}</annotation></semantics></math>)
+az a gate–source feszültség, amelynél a csatorna kialakulni kezd. Az
+adatlap egy meghatározott, kicsi drain-áramhoz rendeli (például 250 µA –
+mintaadat), és legkisebb, tipikus és legnagyobb értéket ad. Az MN1
+mintatípusnál 0,6 V / 1,0 V / 1,4 V.</p>
+<p><strong>Definíció.</strong> A <strong>túlvezérlés</strong>
+(overdrive)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{ov} = U_{GS} - U_{th}</annotation></semantics></math>
+azt mondja meg, mennyivel van a gate a küszöb fölött.</p>
+<p>Az n-csatornás MOSFET három tartománya (a feszültségek a source-hoz
+képest):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tartomány</th>
+<th>Feltétel</th>
+<th>Viselkedés</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>lezárt (cut-off)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>≤</mo><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{GS} \le U_{th}</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">I_D \approx 0</annotation></semantics></math>
+(csak szivárgás)</td>
+</tr>
+<tr>
+<td>ohmos vagy lineáris (triode)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">U_{ov} \gt 0</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>&lt;</mo><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{DS} \lt U_{ov}</annotation></semantics></math></td>
+<td>feszültséggel vezérelt ellenállás</td>
+</tr>
+<tr>
+<td>telítés (saturation)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">U_{ov} \gt 0</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>≥</mo><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{DS} \ge U_{ov}</annotation></semantics></math></td>
+<td>feszültséggel vezérelt áramforrás</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Vigyázz a „telítés” szóra!</strong> A BJT-nél a telítés a
+<strong>teljesen bekapcsolt</strong> állapot, kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>C</mi><mi>E</mi></mrow></msub><annotation encoding="application/x-tex">U_{CE}</annotation></semantics></math>-vel.
+A MOSFET-nél a telítés az, amikor a <strong>drain-áram</strong>
+telítődik (nem nő tovább), miközben a feszültség a tranzisztoron nagy –
+ez a BJT aktív tartományának felel meg. A jó kapcsoló MOSFET az
+<strong>ohmos</strong> tartományban van.</p>
+<h4 data-number="15.1.3.2" id="a-négyzetes-modell"><span
+class="header-section-number">15.1.3.2</span> A négyzetes modell</h4>
+<p>A legegyszerűbb, kézzel is számolható modell (négyzetes vagy
+Shichman–Hodges-modell):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><mo>≤</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>−</mo><mstyle displaystyle="true"><mfrac><msubsup><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow><mn>2</mn></msubsup><mn>2</mn></mfrac></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>&lt;</mo><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mstyle displaystyle="true"><mfrac><mi>k</mi><mn>2</mn></mfrac></mstyle><msubsup><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow><mn>2</mn></msubsup></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>≥</mo><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">I_D = \begin{cases}
+0 &amp; U_{ov} \le 0 \\
+k\left(U_{ov}U_{DS} - \dfrac{U_{DS}^2}{2}\right) &amp; U_{DS} \lt U_{ov} \\
+\dfrac{k}{2}U_{ov}^2 &amp; U_{DS} \ge U_{ov}
+\end{cases}</annotation></semantics></math></p>
+<p>Itt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+a transzkonduktancia-paraméter, egysége
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">/</mi><msup><mi mathvariant="normal">V</mi><mn mathvariant="normal">2</mn></msup></mrow><annotation encoding="application/x-tex">\mathrm{A/V^2}</annotation></semantics></math>:
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mspace width="0.167em"></mspace><msup><mi>U</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">k\,U^2</annotation></semantics></math>
+szorzat valóban amper. A két képlet a határon,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{DS} = U_{ov}</annotation></semantics></math>-nál
+ugyanazt adja
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="false"><mfrac><mi>k</mi><mn>2</mn></mfrac></mstyle><msubsup><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\tfrac{k}{2}U_{ov}^2</annotation></semantics></math>),
+a görbe tehát folytonos. (A telítési ágon a valóságban az áram még kissé
+nő
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS}</annotation></semantics></math>-sel;
+ezt most elhanyagoljuk.)</p>
+<p><strong>Ohmos tartomány, kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS}</annotation></semantics></math>.</strong>
+Ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>≪</mo><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{DS} \ll U_{ov}</annotation></semantics></math>,
+a négyzetes tag elhanyagolható:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>≈</mo><mi>k</mi><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub></mrow><annotation encoding="application/x-tex">I_D \approx kU_{ov}U_{DS}</annotation></semantics></math>.
+Az áram arányos a feszültséggel, tehát a MOSFET ellenállás:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo>=</mo><mfrac><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><msub><mi>I</mi><mi>D</mi></msub></mfrac><mo>≈</mo><mfrac><mn>1</mn><mrow><mi>k</mi><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">R_{DS(on)} = \frac{U_{DS}}{I_D} \approx \frac{1}{kU_{ov}}</annotation></semantics></math></p>
+<p>Szavakkal: a bekapcsolt ellenállás annál kisebb, minél nagyobb a
+túlvezérlés. Egység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">/</mi><msup><mi mathvariant="normal">V</mi><mn mathvariant="normal">2</mn></msup></mrow><mo>⋅</mo><mi mathvariant="normal">V</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">1/(\mathrm{A/V^2}\cdot\mathrm{V}) = \mathrm{V/A} = \Omega</annotation></semantics></math>.</p>
+<p><strong>Telítés: transzkonduktancia.</strong> Telítésben a MOSFET
+áramforrás, amelyet a gate-feszültség vezérel. A meredekséget a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mi>m</mi></msub><mo>=</mo><mi>k</mi><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub></mrow><annotation encoding="application/x-tex">g_m = kU_{ov}</annotation></semantics></math>
+adja (egysége siemens); ugyanaz a szerep, mint a BJT
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>m</mi></msub><annotation encoding="application/x-tex">g_m</annotation></semantics></math>-je
+az <a href="el044.html">Erősítő alapkapcsolások és a kisjelű modell</a>
+alfejezetben. Erősítőben ez a tartomány a hasznos, kapcsolóban ez a
+veszélyes: az eszközön egyszerre nagy a feszültség és az áram.</p>
+<p>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+értéke attól függ, melyik pontra illeszted a modellt. A könyv az
+<code>elkit</code> MN1 mintatípusánál a 4,5 V-os garantált pontot
+használja:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>35</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">Ω</mi></mrow><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>16</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">/</mi><msup><mi mathvariant="normal">V</mi><mn mathvariant="normal">2</mn></msup></mrow></mrow><annotation encoding="application/x-tex">k = 1/(35\,\mathrm{m\Omega}\cdot(4{,}5-1{,}0)\,\mathrm{V}) \approx 8{,}16\,\mathrm{A/V^2}</annotation></semantics></math>.
+A valódi eszközök eltérnek a négyzetes törvénytől, ezért a modell a
+viselkedés <strong>megértésére</strong> való; méretezni az adatlap
+garantált értékeiből fogunk.</p>
+<h4 data-number="15.1.3.3"
+id="a-küszöbnél-a-mosfet-még-nincs-bekapcsolva"><span
+class="header-section-number">15.1.3.3</span> A küszöbnél a MOSFET még
+nincs bekapcsolva</h4>
+<p><strong>Gondolkodj előre:</strong> a szolenoid 12 Ω-os, a gate-re
+pontosan a tipikus küszöböt, 1,0 V-ot adsz. Mekkora áram folyik? És 1,3
+V-nál? Jósolj, mielőtt tovább olvasnál.</p>
+<p>A terhelés és a MOSFET sorba van kötve a 12 V-ra, ezért két
+egyenletnek kell egyszerre teljesülnie: a MOSFET karakterisztikájának és
+a <strong>terhelési egyenesnek</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>12</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>−</mo><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>12</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">I_D = (12\,\mathrm{V} - U_{DS})/12\,\Omega</annotation></semantics></math>
+(lásd <a href="el012.html">Nemlineáris elemek és a munkapont</a>). A
+metszéspont a munkapont.</p>
+<figure id="fig-el045-karakterisztika">
+<div class="fig-interactive"><iframe src="figures/html/el045-karakterisztika.html" title="Drain-áram a drain-source feszültség függvényében több gate-feszültségnél, a terhelési egyenessel és a tartományhatárral" loading="lazy" style="width:100%;border:0;height:450px"></iframe><noscript><img src="figures/img/el045-karakterisztika.png" style="width:95.0%"
+alt="Drain-áram a drain-source feszültség függvényében több gate-feszültségnél, a terhelési egyenessel és a tartományhatárral" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el045-karakterisztika.png" style="width:95.0%"
+alt="Drain-áram a drain-source feszültség függvényében több gate-feszültségnél, a terhelési egyenessel és a tartományhatárral" /></details></div>
+<figcaption>Kimeneti karakterisztikák a 12 Ω-os terhelés egyenesével
+(bal) és az ohmos–telítés határ nagyítva (jobb); négyzetes modell,
+mintaadat</figcaption>
+</figure>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">U_{GS} = 1{,}0</annotation></semantics></math>
+V: a modell szerint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">I_D = 0</annotation></semantics></math>
+(az adatlap szerint ott néhányszor száz mikroamper folyhat). A szolenoid
+gyakorlatilag nem kap semmit.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">U_{GS} = 1{,}3</annotation></semantics></math>
+V:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">U_{ov} = 0{,}3</annotation></semantics></math>
+V, telítést feltételezve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mstyle displaystyle="false"><mfrac><mrow><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>16</mn></mrow><mn>2</mn></mfrac></mstyle><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>3</mn><mn>2</mn></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>367</mn></mrow><annotation encoding="application/x-tex">I_D = \tfrac{8{,}16}{2}\cdot 0{,}3^2 = 0{,}367</annotation></semantics></math>
+A, a terhelésen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>367</mn><mo>⋅</mo><mn>12</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">0{,}367\cdot 12 = 4{,}4</annotation></semantics></math>
+V esik, a MOSFET-en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">U_{DS} = 7{,}6</annotation></semantics></math>
+V marad. Ez nagyobb, mint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><annotation encoding="application/x-tex">U_{ov}</annotation></semantics></math>,
+a feltevés tehát helyes. A MOSFET disszipációja
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>367</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">7{,}6\cdot 0{,}367 = 2{,}8</annotation></semantics></math>
+W – egy kis SMD tok
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><mo>=</mo><mn>125</mn></mrow><annotation encoding="application/x-tex">R_{\theta JA} = 125</annotation></semantics></math>
+K/W) ettől néhány száz fokkal melegedne, azaz tönkremenne.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">U_{GS} = 3{,}3</annotation></semantics></math>
+V:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>54</mn></mrow><annotation encoding="application/x-tex">U_{DS} \approx 54</annotation></semantics></math>
+mV,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>996</mn></mrow><annotation encoding="application/x-tex">I_D \approx 0{,}996</annotation></semantics></math>
+A, a veszteség néhányszor tíz milliwatt. Ez a bekapcsolt állapot.</li>
+</ul>
+<p>Ha a példány küszöbe a legnagyobb 1,4 V, akkor 1,5 V
+gate-feszültségnél csak 41 mA folyik, a tipikus példánynál viszont közel
+1 A. A küszöb tehát <strong>szórás</strong>, nem kapcsolási pont.</p>
+<h4 data-number="15.1.3.4" id="a-p-csatornás-mosfet"><span
+class="header-section-number">15.1.3.4</span> A p-csatornás MOSFET</h4>
+<p>A p-csatornás eszközben minden előjel fordított: akkor vezet, ha a
+gate <strong>negatívabb</strong> a source-nál, azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mi>S</mi></msub><mo>−</mo><msub><mi>U</mi><mi>G</mi></msub></mrow><annotation encoding="application/x-tex">U_{SG} = U_S - U_G</annotation></semantics></math>
+nagyobb a küszöb nagyságánál. Az adatlap gyakran abszolút értékeket
+közöl. A lyukak lassabbak az elektronoknál, ezért azonos chipméretnél a
+p-csatornás eszköz bekapcsolt ellenállása nagyobb. Ahol mégis hasznos: a
+terhelés „felső” oldalán (a tápsín felől) kapcsolni (<a
+href="el046.html">MOSFET kapcsolóként: low-side és high-side</a>).</p>
+<h4 data-number="15.1.3.5" id="a-test-dióda"><span
+class="header-section-number">15.1.3.5</span> A test-dióda</h4>
+<p>A test és a nyelő közötti pn-átmenet nem tűnik el, hiszen a test a
+source-hoz van kötve. Így a source és a drain között mindig ott egy
+dióda, a <strong>test-dióda</strong> (body diode): n-csatornánál az anód
+a source, a katód a drain. Következmények:</p>
+<ul>
+<li>Ha a drain a source-nál kb. 0,6–1 V-tal <strong>negatívabb</strong>,
+a dióda nyit, <strong>a gate-től függetlenül</strong>. A MOSFET
+egymagában tehát csak egy irányban tud megszakítani.</li>
+<li>Fordított irányban bekapcsolt gate mellett a csatorna a diódával
+párhuzamosan vezet (a csatorna szimmetrikus). Ezt használja a MOSFET-es
+polaritásvédelem (<a href="el057.html">Tápbemeneti védelmek: biztosíték,
+polaritás, túlfeszültség, áramlökés</a>) és a félhíd (<a
+href="el048.html">Biztonságos működési tartomány, lavina és induktív
+terhelés</a>).</li>
+</ul>
+<h4 data-number="15.1.3.6" id="az-adatlap-fő-paraméterei"><span
+class="header-section-number">15.1.3.6</span> Az adatlap fő
+paraméterei</h4>
+<p>Az MN1 egy kitalált, de valószerű, logikai szintű n-csatornás
+mintatípus (nem konkrét termék):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Paraméter</th>
+<th>MN1 (mintaadat)</th>
+<th>Mit jelent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS,max}</annotation></semantics></math></td>
+<td>40 V</td>
+<td>abszolút határérték; tartalékkal használd</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS,max}</annotation></semantics></math></td>
+<td>±12 V</td>
+<td>az oxid átütési védelme; túllépése végleges hiba</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>D</mi></msub><annotation encoding="application/x-tex">I_D</annotation></semantics></math>
+(folyamatos)</td>
+<td>4 A</td>
+<td>meghatározott hűtési feltételek mellett</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">U_{GS(th)}</annotation></semantics></math></td>
+<td>0,6 / 1,0 / 1,4 V</td>
+<td>a csatorna megjelenése, <strong>nem</strong> a bekapcsolás</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math></td>
+<td>max. 50 mΩ @ 2,5 V; max. 35 mΩ @ 4,5 V</td>
+<td>25 °C-on, a megadott gate-feszültségen garantált</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>g</mi></msub><annotation encoding="application/x-tex">Q_g</annotation></semantics></math></td>
+<td>8 nC @ 4,5 V</td>
+<td>a bekapcsoláshoz szükséges gate-töltés</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{iss}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{oss}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{rss}</annotation></semantics></math></td>
+<td>600 / 90 / 55 pF</td>
+<td>parazita kapacitások</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><annotation encoding="application/x-tex">R_{\theta JA}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mrow><mi>J</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">T_{J,max}</annotation></semantics></math></td>
+<td>125 K/W, 150 °C</td>
+<td>hőadatok</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Abszolút határérték</strong> nem üzemi tartomány: a túllépése
+károsodást okozhat, a közelében a megbízhatóság romlik. Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>D</mi></msub><annotation encoding="application/x-tex">I_D</annotation></semantics></math>
+4 A-es értéke sem azt jelenti, hogy a kis tok 4 A-rel hűtés nélkül
+üzemelhet.</p>
+<p>Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+görbe a legfontosabb: csak a <strong>tesztpontokban</strong> garantált.
+Közöttük a tipikus görbe tájékoztat, a legkisebb tesztpont alatt pedig
+semmi sem garantált. A 3,3 V-os GPIO-ról hajtott MN1-nél a tervezési
+érték ezért a <strong>2,5 V-os tesztpont maximuma, 50 mΩ</strong> (a
+mintagörbe 3,3 V-on kb. 41 mΩ-ot mutat, de ez tipikus jellegű). Ezt
+hívjuk <strong>logikai szintű</strong> MOSFET-nek: a gyártó 2,5 V-on
+(vagy 4,5 V-on, 1,8 V-on) is garantál ellenállást. A hagyományos, „10
+V-os” típus (MN_STD) csak 10 V-on ad garanciát, 3,3 V-ról nem
+használható.</p>
+<p><strong>Adatlapolvasás első szabályai.</strong> Ez az első alkalom,
+hogy valódi adatlapi táblázatból tervezünk; a szabályok a könyv további
+részében mindenütt érvényesek, a teljes rendszerezést az <a
+href="el065.html">Az adatlap olvasása</a> adja.</p>
+<ol type="1">
+<li>Az <strong>abszolút határérték</strong> nem üzemi tartomány: ott
+maradandó károsodás következhet, a tartós üzem az ajánlott üzemi
+tartományban zajlik.</li>
+<li>A <strong>min/tipikus/max</strong> oszlopból a rád nézve kedvezőtlen
+garantált határt használd (a legnagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>-t,
+a legkisebb áramerősítést); a tipikus érték csak tájékoztat.</li>
+<li>Minden szám csak a mellé írt <strong>feltételek</strong>
+(hőmérséklet,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS}</annotation></semantics></math>,
+áram) mellett igaz; a görbék tipikus jellegűek, a tesztpontokon kívül
+nincs garancia.</li>
+<li>A hőmérsékleti és a tokozásfüggő adatot (pl.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>D</mi></msub><annotation encoding="application/x-tex">I_D</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><annotation encoding="application/x-tex">R_{\theta JA}</annotation></semantics></math>)
+mindig a saját hűtési viszonyaidra vedd.</li>
+</ol>
+<p>A bekapcsolt ellenállás <strong>nő a hőmérséklettel</strong> (pozitív
+hőfoktényező): a mintaadatban 100 °C-on 1,36-szoros, 150 °C-on
+1,65-szörös a 25 °C-ra vonatkozó érték.</p>
+<figure id="fig-el045-rdson-gorbe">
+<div class="fig-interactive"><iframe src="figures/html/el045-rdson-gorbe.html" title="Bekapcsolt ellenállás a gate-feszültség függvényében 25, 100 és 150 fokon, és a hőfoktényező görbéje" loading="lazy" style="width:100%;border:0;height:490px"></iframe><noscript><img src="figures/img/el045-rdson-gorbe.png" style="width:95.0%"
+alt="Bekapcsolt ellenállás a gate-feszültség függvényében 25, 100 és 150 fokon, és a hőfoktényező görbéje" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el045-rdson-gorbe.png" style="width:95.0%"
+alt="Bekapcsolt ellenállás a gate-feszültség függvényében 25, 100 és 150 fokon, és a hőfoktényező görbéje" /></details></div>
+<figcaption>Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+a gate-feszültség és a záróréteg-hőmérséklet függvényében (mintaadat); a
+sraffozott tartományban nincs garantált adat</figcaption>
+</figure>
+<p><strong>Vezetési veszteség.</strong> Bekapcsolt állapotban a MOSFET
+ellenállás, ezért</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>v</mi><mi>e</mi><mi>z</mi></mrow></msub><mo>=</mo><msubsup><mi>I</mi><mrow><mi>D</mi><mo>,</mo><mtext mathvariant="normal">eff</mtext></mrow><mn>2</mn></msubsup><mspace width="0.167em"></mspace><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>T</mi><mi>J</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">P_{vez} = I_{D,\text{eff}}^2\,R_{DS(on)}(T_J)</annotation></semantics></math></p>
+<p>ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mrow><mi>D</mi><mo>,</mo><mtext mathvariant="normal">eff</mtext></mrow></msub><annotation encoding="application/x-tex">I_{D,\text{eff}}</annotation></semantics></math>
+az áram effektív értéke (állandó áramnál maga az áram; PWM-nél négyszög
+alakú áramra
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><msqrt><mi>D</mi></msqrt></mrow><annotation encoding="application/x-tex">I\sqrt{D}</annotation></semantics></math>,
+azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mi>D</mi><mspace width="0.167em"></mspace><msup><mi>I</mi><mn>2</mn></msup><mi>R</mi></mrow><annotation encoding="application/x-tex">P = D\,I^2 R</annotation></semantics></math>).
+Egység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="normal">A</mi><mn mathvariant="normal">2</mn></msup><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">Ω</mi><mo mathvariant="normal">=</mo><mi mathvariant="normal">W</mi></mrow><annotation encoding="application/x-tex">\mathrm{A^2\cdot\Omega = W}</annotation></semantics></math>.
+A hőmérsékletet a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><msub><mi>T</mi><mi>A</mi></msub><mo>+</mo><mi>P</mi><mspace width="0.167em"></mspace><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex">T_J = T_A + P\,R_{\theta JA}</annotation></semantics></math>
+egyenlet adja; mivel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+függ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>-től,
+a kettőt <strong>iterációval</strong> (próbálgatás, amíg nem változik)
+kell egyszerre megoldani.</p>
+<h4 data-number="15.1.3.7" id="a-gate-sebezhetősége"><span
+class="header-section-number">15.1.3.7</span> A gate sebezhetősége</h4>
+<p>A gate-oxid néhány tíz voltos elektrosztatikus kisüléstől is átüthet,
+mert a gate kapacitása kicsi, így kevés töltés nagy feszültséget hoz
+létre
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mi>Q</mi><mi>/</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">U = Q/C</annotation></semantics></math>).
+Ha az MN1 600 pF-os bemeneti kapacitására csak 12 nC jut, az már 20 V –
+a ±12 V-os határ fölött. Ezért kell a gate-et védeni (<a
+href="el015.html">Elektrosztatikus kisülés (ESD)</a>), és ezért nem
+szabad lebegve hagyni.</p>
+<p><strong>Továbbvitt eredmény.</strong> Kapcsolóként a MOSFET az
+<strong>ohmos tartományban</strong> van:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>&lt;</mo><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{DS} \lt U_{GS} - U_{th}</annotation></semantics></math>,
+és ellenállásként a <strong>tesztfeszültségen garantált</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>-nal
+számolunk, a hőmérséklet-szorzóval;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>v</mi><mi>e</mi><mi>z</mi></mrow></msub><mo>=</mo><msubsup><mi>I</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>T</mi><mi>J</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">P_{vez} = I_{eff}^2R_{DS(on)}(T_J)</annotation></semantics></math>.
+Ezt használja a <a href="el046.html">MOSFET kapcsolóként: low-side és
+high-side</a>, a <a href="el047.html">Kapcsolási folyamat: gate-töltés,
+Miller-plató és meghajtás</a>, a <a href="el048.html">Biztonságos
+működési tartomány, lavina és induktív terhelés</a>, <a
+href="el058.html">A buck konverter</a> és <a href="el065.html">Az
+adatlap olvasása</a>. A <strong>test-dióda</strong> (anód: source,
+katód: drain n-csatornánál) a low-side/high-side kapcsolóknál és a
+polaritásvédelemnél (<a href="el046.html">MOSFET kapcsolóként: low-side
+és high-side</a>, <a href="el057.html">Tápbemeneti védelmek: biztosíték,
+polaritás, túlfeszültség, áramlökés</a>, <a href="el058.html">A buck
+konverter</a>) tér vissza, a pozitív hőfoktényező pedig a
+párhuzamosításnál és a hőtervezésnél (<a href="el048.html">Biztonságos
+működési tartomány, lavina és induktív terhelés</a>, <a
+href="el067.html">Hőtervezés és vezetőmelegedés</a>).</p>
+<h3 data-number="15.1.4" id="kézi-számpélda"><span
+class="header-section-number">15.1.4</span> Kézi számpélda</h3>
+<p><strong>Feladat.</strong> A szolenoidot (1 A) MN1 kapcsolja tartósan,
+a gate-en 3,3 V, a környezet 60 °C (a szenzormodul legmagasabb
+környezeti hőmérséklete). Mekkora a záróréteg-hőmérséklet és a
+veszteség?</p>
+<ol type="1">
+<li><strong>Melyik ellenállás?</strong> 3,3 V-on nincs saját tesztpont;
+a legnagyobb, 3,3 V-nál nem nagyobb tesztpont a 2,5 V-os: 50 mΩ (25 °C,
+maximum).</li>
+<li><strong>Első becslés</strong> 25 °C-os ellenállással:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mn>1</mn><mn>2</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>050</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>050</mn></mrow><annotation encoding="application/x-tex">P = 1^2\cdot 0{,}050 = 0{,}050</annotation></semantics></math>
+W,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>050</mn><mo>⋅</mo><mn>125</mn><mo>=</mo><mn>66</mn><mtext mathvariant="normal">,</mtext><mn>25</mn></mrow><annotation encoding="application/x-tex">T_J = 60 + 0{,}050\cdot 125 = 66{,}25</annotation></semantics></math>
+°C.</li>
+<li><strong>Hőmérséklet-korrekció.</strong> A mintagörbe 50 °C-on 1,11,
+75 °C-on 1,23; 66,25 °C-ra lineárisan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>11</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>12</mn><mo>⋅</mo><mn>16</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mi>/</mi><mn>25</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>188</mn></mrow><annotation encoding="application/x-tex">1{,}11 + 0{,}12\cdot 16{,}25/25 = 1{,}188</annotation></semantics></math>.
+Tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>59</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">R = 59{,}4</annotation></semantics></math>
+mΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>59</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">P = 59{,}4</annotation></semantics></math>
+mW,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>67</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">T_J = 67{,}4</annotation></semantics></math>
+°C.</li>
+<li><strong>Még egy kör</strong> (a változás már kicsi):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>≈</mo><mn>59</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">R \approx 59{,}7</annotation></semantics></math>
+mΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>≈</mo><mn>59</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">P \approx 59{,}7</annotation></semantics></math>
+mW,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>67</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">T_J \approx 67{,}5</annotation></semantics></math>
+°C. Megállhatunk.</li>
+<li><strong>Józanész-ellenőrzés.</strong> A MOSFET-en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">A</mi><mo>⋅</mo><mn>60</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">U_{DS} = 1\,\mathrm{A}\cdot 60\,\mathrm{m\Omega} = 60</annotation></semantics></math>
+mV esik, a szolenoid a 12 V 99,5 %-át kapja. A 67 °C messze a 150 °C-os
+határ alatt van.</li>
+</ol>
+<p>Ha ugyanez a MOSFET csak 1,3 V-os gate-feszültséget kapna, a fenti
+tartománypélda szerint 2,8 W-ot disszipálna: majdnem ötvenszer
+annyit.</p>
+<h3 data-number="15.1.5" id="kód"><span
+class="header-section-number">15.1.5</span> Kód</h3>
+<p>Az <code>elkit.devices</code> modul a mintatípusok adatait és a
+négyzetes modellt is tartalmazza.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> devices <span class="im">as</span> dv, units</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>m <span class="op">=</span> dv.MN1</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> u_gs <span class="kw">in</span> (<span class="fl">2.5</span>, <span class="fl">3.3</span>, <span class="fl">4.5</span>):</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    g, t <span class="op">=</span> m.rds_on_guaranteed(u_gs), m.rds_on(u_gs)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;U_GS = </span><span class="sc">{</span>u_gs<span class="sc">}</span><span class="ss"> V: garantált </span><span class="sc">{</span>units<span class="sc">.</span>fmt(g, <span class="st">&#39;Ω&#39;</span>)<span class="sc">}</span><span class="ss">, tipikus görbe </span><span class="sc">{</span>units<span class="sc">.</span>fmt(t, <span class="st">&#39;Ω&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name <span class="kw">in</span> (<span class="st">&quot;MN_STD&quot;</span>, <span class="st">&quot;MN1&quot;</span>):</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(name, units.fmt(dv.MOSFETS[name].rds_on_guaranteed(<span class="fl">2.0</span>), <span class="st">&quot;Ω&quot;</span>))</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span> <span class="im">as</span> err:</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;nincs adat:&quot;</span>, <span class="bu">str</span>(err).split(<span class="st">&quot; – &quot;</span>)[<span class="dv">0</span>].split(<span class="st">&quot;: &quot;</span>, <span class="dv">1</span>)[<span class="dv">1</span>])</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>t_j <span class="op">=</span> <span class="fl">25.0</span>                      <span class="co"># első kör: 25 °C-os ellenállással</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">4</span>):</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> m.rds_on_guaranteed(<span class="fl">3.3</span>, t_j)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> <span class="fl">1.0</span> <span class="op">**</span> <span class="dv">2</span> <span class="op">*</span> r</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    t_j <span class="op">=</span> <span class="fl">60.0</span> <span class="op">+</span> p <span class="op">*</span> m.r_thja</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>k <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">. kör: R = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(r, <span class="st">&#39;Ω&#39;</span>)<span class="sc">}</span><span class="ss">, P = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(p, <span class="st">&#39;W&#39;</span>)<span class="sc">}</span><span class="ss">, T_J = </span><span class="sc">{</span>t_j<span class="sc">:.1f}</span><span class="ss"> °C&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>U_GS = 2.5 V: garantált 50 mΩ, tipikus görbe 50 mΩ
+U_GS = 3.3 V: garantált 50 mΩ, tipikus görbe 41 mΩ
+U_GS = 4.5 V: garantált 35 mΩ, tipikus görbe 35 mΩ
+nincs adat: |U_GS| = 2 V-on nincs garantált R_DS(on) (a legkisebb tesztpont 10 V)
+nincs adat: |U_GS| = 2 V-on nincs garantált R_DS(on) (a legkisebb tesztpont 2.5 V)
+1. kör: R = 50 mΩ, P = 50 mW, T_J = 66.2 °C
+2. kör: R = 59.4 mΩ, P = 59.4 mW, T_J = 67.4 °C
+3. kör: R = 59.7 mΩ, P = 59.7 mW, T_J = 67.5 °C
+4. kör: R = 59.7 mΩ, P = 59.7 mW, T_J = 67.5 °C</code></pre>
+<p>A kézi számolás és a program egyezik. A függvény
+<code>ValueError</code>-t dob, ha olyan gate-feszültségre kérsz
+ellenállást, amelyre nincs adat – ez szándékos: nem extrapolál.</p>
+<p>A munkapontot a négyzetes modell és a terhelési egyenes metszése
+adja:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>sq <span class="op">=</span> dv.SquareLawMosfet.from_data(dv.MN1)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;k = </span><span class="sc">{</span>sq<span class="sc">.</span>k<span class="sc">:.2f}</span><span class="ss"> A/V², U_th = </span><span class="sc">{</span>sq<span class="sc">.</span>u_th<span class="sc">}</span><span class="ss"> V&quot;</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> u_gs <span class="kw">in</span> (<span class="fl">1.0</span>, <span class="fl">1.2</span>, <span class="fl">1.3</span>, <span class="fl">1.5</span>, <span class="fl">3.3</span>):</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    u_ds, i_d, region <span class="op">=</span> dv.mosfet_operating_point(sq, <span class="fl">12.0</span>, <span class="fl">12.0</span>, u_gs)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;U_GS = </span><span class="sc">{</span>u_gs<span class="sc">}</span><span class="ss"> V: </span><span class="sc">{</span>region<span class="sc">:8s}</span><span class="ss"> I_D = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(i_d, <span class="st">&#39;A&#39;</span>)<span class="sc">:&gt;8}</span><span class="ss">, &quot;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;U_DS = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(u_ds, <span class="st">&#39;V&#39;</span>)<span class="sc">:&gt;8}</span><span class="ss">, P = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(u_ds <span class="op">*</span> i_d, <span class="st">&#39;W&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>k = 8.16 A/V², U_th = 1.0 V
+U_GS = 1.0 V: lezárt   I_D =  1.02 µA, U_DS =     12 V, P = 12.2 µW
+U_GS = 1.2 V: telítés  I_D =   163 mA, U_DS =     10 V, P = 1.64 W
+U_GS = 1.3 V: telítés  I_D =   367 mA, U_DS =   7.59 V, P = 2.79 W
+U_GS = 1.5 V: ohmos    I_D =   968 mA, U_DS =   386 mV, P = 374 mW
+U_GS = 3.3 V: ohmos    I_D =   996 mA, U_DS =  53.6 mV, P = 53.4 mW</code></pre>
+<p>A „lezárt” sorban látható mikroamper a test-dióda záróirányú
+szivárgásának modellje.</p>
+<h3 data-number="15.1.6" id="próbáld-ki"><span
+class="header-section-number">15.1.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>Csatorna-animáció</strong> (az első ábra lapja): húzd lassan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS}</annotation></semantics></math>-t
+0-ról 4,5 V-ra
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">U_{DS} = 0{,}1</annotation></semantics></math>
+V mellett. Mikor mélyül a kiürített réteg, és mikor jelenik meg a
+csatorna? Majd nyomd meg a „telítés” gombot, és növeld, illetve
+csökkentsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS}</annotation></semantics></math>-t:
+hol „záródik el” a csatorna?</li>
+<li><strong>Terhelési egyenes</strong> (karakterisztika-lap): állítsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS}</annotation></semantics></math>-t
+1,3 V-ra, és olvasd le a veszteséget. Válts a legkisebb, majd a
+legnagyobb küszöbű példányra. Mekkora gate-feszültség kell ahhoz, hogy
+mindhárom példány az ohmos tartományban legyen? (Kulcs: a túlvezérlésnek
+a legrosszabb küszöbhöz képest kell elég nagynak lennie.)</li>
+<li><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>-görbe:</strong>
+MN_STD típusnál állítsd a gate-et 4,5 V-ra, majd 3,3 V-ra. Miért mutat a
+mintagörbe 4,5 V-on értéket, de garantált érték nincs?</li>
+<li>Ugyanott 150 °C-on és 4 A-en hasonlítsd a vezetési veszteséget a 25
+°C-oshoz: hányszoros, és miért?</li>
+</ol>
+<h3 data-number="15.1.7" id="tipikus-hibák"><span
+class="header-section-number">15.1.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>„A küszöb fölött már be van kapcsolva.”</strong>
+<em>Tünet:</em> forró MOSFET, a terhelés gyenge. <em>Ok:</em> a küszöbön
+csak néhány száz mikroamper folyik, a gate a telítési (áramforrás-szerű)
+tartományban tartja az eszközt. <em>Javítás:</em> a gate-feszültséghez
+tartozó garantált
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>-t
+keresd az adatlapon.</li>
+<li><strong>Tipikus értékre tervezés.</strong> <em>Tünet:</em> a
+prototípus jó, egyes gyártott példányok melegek. <em>Ok:</em> a 3,3 V-os
+tipikus görbepontot (41 mΩ) vetted garanciának. <em>Javítás:</em> a
+legközelebbi alsó tesztpont maximumát (50 mΩ) és a hőmérséklet-szorzót
+használd.</li>
+<li><strong>Elfelejtett test-dióda.</strong> <em>Tünet:</em> a
+„kikapcsolt” MOSFET-en át áram folyik vissza (pl. akkumulátor a terhelés
+oldalán). <em>Ok:</em> a test-dióda fordított irányban mindig vezet.
+<em>Javítás:</em> gondold végig mindkét polaritást; teljes
+megszakításhoz két MOSFET egymással szembekötve (közös source).</li>
+<li><strong>Lebegő gate.</strong> <em>Tünet:</em> a terhelés magától
+bekapcsol, érintésre reagál, a MOSFET átüt. <em>Ok:</em> a gate töltése
+nem tud elfolyni. <em>Javítás:</em> lehúzó ellenállás a gate és a source
+közé (lásd a következő alfejezetet).</li>
+<li><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>D</mi></msub><annotation encoding="application/x-tex">I_D</annotation></semantics></math>
+a címlapról.</strong> <em>Tünet:</em> a „4 A-es” MOSFET 3 A-nél
+túlmelegszik. <em>Ok:</em> a folyamatos áram ideális hűtésre vonatkozik.
+<em>Javítás:</em> számolj veszteséget és hőemelkedést a saját
+tokodra.</li>
+</ul>
+<h3 data-number="15.1.8" id="önellenőrzés"><span
+class="header-section-number">15.1.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Miért nem folyik egyenáram a gate-en, és mikor folyik mégis
+gate-áram?</li>
+<li>Mi a különbség a BJT és a MOSFET „telítése” között?</li>
+<li>Mit jelent az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">U_{GS(th)}</annotation></semantics></math>,
+és miért nem elég tudni, hogy a vezérlőjel nagyobb nála?</li>
+<li>Milyen irányban vezet egy n-csatornás MOSFET test-diódája?</li>
+<li>Egy adatlap
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+= 20 mΩ-ot ad 10 V-on. Mit tudsz az ellenállásról 3,3 V-os
+gate-nél?</li>
+<li>Miért nő a veszteség melegedéskor, és miért kell iterálni?</li>
+</ol>
+<h3 data-number="15.1.9" id="feladatok"><span
+class="header-section-number">15.1.9</span> Feladatok</h3>
+<p><strong>A1.</strong> Az MN1 gate-jén 4,5 V van, a draináram 2 A, a
+záróréteg 25 °C. Mekkora a vezetési veszteség és az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS}</annotation></semantics></math>?</p>
+<p><strong>A2.</strong> A négyzetes modellben
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>16</mn></mrow><annotation encoding="application/x-tex">k = 8{,}16</annotation></semantics></math>
+A/V²,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">U_{th} = 1{,}0</annotation></semantics></math>
+V) add meg a tartományt és az áramot: (a)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">U_{GS} = 2{,}0</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">U_{DS} = 0{,}5</annotation></semantics></math>
+V; (b)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">U_{GS} = 1{,}5</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">U_{DS} = 5</annotation></semantics></math>
+V; (c)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">U_{GS} = 0{,}9</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">U_{DS} = 5</annotation></semantics></math>
+V.</p>
+<p><strong>B3.</strong> A GPIO-jel 1,8 V-os, a terhelés a 12 V-os sínen
+van (16 V legnagyobb bemenet, 30 V egyszerűsített tranziens). Alkalmas-e
+az MN1, az MN_STD vagy az MN_LL18 (1,8 V-on garantált,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">U_{DS,max} = 20</annotation></semantics></math>
+V)? Indokolj.</p>
+<p><strong>B4.</strong> Az MN1 (3,3 V-os gate) 1,5 A-t kapcsol tartósan,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>A</mi></msub><mo>=</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">T_A = 60</annotation></semantics></math>
+°C. Mekkora a záróréteg-hőmérséklet? (A mintagörbe: 50 °C → 1,11; 75 °C
+→ 1,23; 100 °C → 1,36.)</p>
+<p><strong>B5.</strong> Mekkora legnagyobb tartós áramot enged meg a 125
+°C-os saját tervezési határ 3,3 V-os gate-tel, 60 °C-os környezetben?
+Miért kisebb ez az adatlap 4 A-énél?</p>
+<p><strong>C6.</strong> (Programozás) Írj rövid kódot, amely 12 V-os
+táp, 12 Ω-os terhelés és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">U_{GS} = 1{,}5</annotation></semantics></math>
+V mellett kiszámolja az áramot és a disszipációt a három küszöbértékre
+(0,6; 1,0; 1,4 V), azonos
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+mellett. Mit mutat az eredmény a tervezés szempontjából?</p>
+<p><strong>C7.</strong> Az n-csatornás low-side kapcsoló tápját fordítva
+kötik be (a terhelés teteje −12 V a GND-hez képest), a gate 0 V. Mi
+történik, és mekkora feszültség jut a terhelésre?</p>
+<h3 data-number="15.1.10" id="rövid-összefoglaló"><span
+class="header-section-number">15.1.10</span> Rövid összefoglaló</h3>
+<p>A MOSFET gate-feszültséggel vezérelt eszköz: a gate szigetelt,
+egyenáramon nem folyik rajta áram. Az n-csatornás típus a küszöb fölött
+csatornát hoz létre; tartományai a lezárt, az ohmos
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>&lt;</mo><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{DS} \lt U_{GS} - U_{th}</annotation></semantics></math>)
+és a telítés (áramforrás-szerű). Kapcsolóként az ohmos tartományban kell
+lennie. A küszöbnél még nincs bekapcsolva, és a küszöb példányonként
+szór. Méretezni a gate-feszültséghez tartozó <strong>garantált</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>-nal
+kell (MN1, 3,3 V: 50 mΩ), hőfokszorzóval:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msubsup><mi>I</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow><mn>2</mn></msubsup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>T</mi><mi>J</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">P = I_{eff}^2R_{DS(on)}(T_J)</annotation></semantics></math>.
+A test-dióda a source-tól a drain felé mindig vezethet. A gate
+ESD-érzékeny, lebegni nem szabad. A négyzetes modell a tartományok
+megértésére való; a méretezés alapja mindig az adatlap garantált
+tesztpontja és a hőmérséklet-függés, a legkisebb tesztpont alatt pedig
+semmilyen ellenállás nem garantált.</p>
+<h3 data-number="15.1.11" id="megoldások"><span
+class="header-section-number">15.1.11</span> Megoldások</h3>
+<h4 data-number="15.1.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">15.1.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>A gate és a csatorna között szigetelő oxid van, ez kondenzátor:
+állandó feszültségen nincs áram (csak elhanyagolható szivárgás). Be- és
+kikapcsoláskor, amíg a gate töltődik vagy kisül, folyik áram.</li>
+<li>A BJT telítése a teljesen bekapcsolt, kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>C</mi><mi>E</mi></mrow></msub><annotation encoding="application/x-tex">U_{CE}</annotation></semantics></math>-jű
+állapot. A MOSFET telítése az áramforrás-szerű tartomány nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS}</annotation></semantics></math>-sel;
+a bekapcsolt állapot az ohmos tartomány.</li>
+<li>A csatorna megjelenésének feszültsége, kis áramnál mérve, szórással.
+A küszöb fölött kevéssel a MOSFET még nagy ellenállású vagy
+áramkorlátozó; a bekapcsolás a garantált
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+feszültségén biztosított.</li>
+<li>A source-tól (anód) a drain felé (katód): akkor nyit, ha a drain
+negatívabb a source-nál.</li>
+<li>Semmi garantáltat: 3,3 V nincs a tesztpontok fölött, lehet nagyon
+nagy is. Más alkatrész vagy meghajtó kell.</li>
+<li>Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+pozitív hőfoktényezőjű: melegebben nagyobb, ettől nő a veszteség, ami
+tovább melegít. A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>
+és az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+egymástól függ, ezért ismételve számoljuk, amíg beáll.</li>
+</ol>
+<p><strong>A1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>35</mn></mrow><annotation encoding="application/x-tex">R = 35</annotation></semantics></math>
+mΩ.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>2</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>035</mn><mo>=</mo><mn>70</mn></mrow><annotation encoding="application/x-tex">U_{DS} = 2\cdot 0{,}035 = 70</annotation></semantics></math>
+mV,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mn>2</mn><mn>2</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>035</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>14</mn></mrow><annotation encoding="application/x-tex">P = 2^2\cdot 0{,}035 = 0{,}14</annotation></semantics></math>
+W.</p>
+<p><strong>A2.</strong> (a)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">U_{ov} = 1{,}0</annotation></semantics></math>
+V
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&gt;</mo><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\gt U_{DS}</annotation></semantics></math>:
+ohmos.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>16</mn><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>125</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>06</mn></mrow><annotation encoding="application/x-tex">I_D = 8{,}16\cdot(1{,}0\cdot 0{,}5 - 0{,}125) = 3{,}06</annotation></semantics></math>
+A. (b)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">U_{ov} = 0{,}5</annotation></semantics></math>
+V
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&lt;</mo><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\lt U_{DS}</annotation></semantics></math>:
+telítés.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>08</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>02</mn></mrow><annotation encoding="application/x-tex">I_D = 4{,}08\cdot 0{,}25 = 1{,}02</annotation></semantics></math>
+A. (c)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>o</mi><mi>v</mi></mrow></msub><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">U_{ov} \lt 0</annotation></semantics></math>:
+lezárt,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>D</mi></msub><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">I_D \approx 0</annotation></semantics></math>.</p>
+<p><strong>B3.</strong> MN1: a legkisebb garantált tesztpont 2,5 V – 1,8
+V-ról nincs garancia, nem alkalmas. MN_STD: csak 10 V-on garantál – nem
+alkalmas. MN_LL18: 1,8 V-on garantált (80 mΩ), de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">U_{DS,max} = 20</annotation></semantics></math>
+V: a tranziens 30 V (és már a 16 V-os bemenet plusz a dióda kb. 16,45
+V-ja is a határ 82 %-a), nem alkalmas. Egyik sem felel meg mindkét
+feltételnek: vagy 40 V-os, 1,8 V-on garantált típus kell, vagy
+gate-meghajtó, amely 4,5 V-ot ad (MN1).</p>
+<p><strong>B4.</strong> Kiindulás:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">R = 50</annotation></semantics></math>
+mΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>050</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1125</mn></mrow><annotation encoding="application/x-tex">P = 2{,}25\cdot 0{,}050 = 0{,}1125</annotation></semantics></math>
+W,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>60</mn><mo>+</mo><mn>14</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>=</mo><mn>74</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">T_J = 60 + 14{,}1 = 74{,}1</annotation></semantics></math>
+°C. Szorzó 74,1 °C-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>226</mn></mrow><annotation encoding="application/x-tex">\approx 1{,}226</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>61</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">R = 61{,}3</annotation></semantics></math>
+mΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>138</mn></mrow><annotation encoding="application/x-tex">P = 0{,}138</annotation></semantics></math>
+W,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>77</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">T_J = 77{,}2</annotation></semantics></math>
+°C. Szorzó 77,2 °C-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>23</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>13</mn><mo>⋅</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mi>/</mi><mn>25</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>241</mn></mrow><annotation encoding="application/x-tex">1{,}23 + 0{,}13\cdot 2{,}2/25 = 1{,}241</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>62</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">R = 62{,}1</annotation></semantics></math>
+mΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>140</mn></mrow><annotation encoding="application/x-tex">P = 0{,}140</annotation></semantics></math>
+W,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>77</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">T_J = 77{,}5</annotation></semantics></math>
+°C. Eredmény: <strong>≈ 77,5 °C</strong>, bőven a határ alatt.</p>
+<p><strong>B5.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>125</mn><mo>−</mo><mn>60</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>125</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>52</mn></mrow><annotation encoding="application/x-tex">P_{max} = (125 - 60)/125 = 0{,}52</annotation></semantics></math>
+W. 125 °C-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>50</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">R = 50\cdot 1{,}5 = 75</annotation></semantics></math>
+mΩ.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><msqrt><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>52</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>075</mn></mrow></msqrt><mo>=</mo><msqrt><mrow><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>93</mn></mrow></msqrt><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">I_{max} = \sqrt{0{,}52/0{,}075} = \sqrt{6{,}93} \approx 2{,}6</annotation></semantics></math>
+A. A 4 A-es adatlapérték jobb hűtést (alacsonyabb tok- vagy
+panelhőmérsékletet) feltételez.</p>
+<p><strong>C6.</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> dv.SquareLawMosfet.from_data(dv.MN1).k</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> u_th <span class="kw">in</span> (<span class="fl">0.6</span>, <span class="fl">1.0</span>, <span class="fl">1.4</span>):</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    model <span class="op">=</span> dv.SquareLawMosfet(k<span class="op">=</span>k, u_th<span class="op">=</span>u_th)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    u_ds, i_d, region <span class="op">=</span> dv.mosfet_operating_point(model, <span class="fl">12.0</span>, <span class="fl">12.0</span>, <span class="fl">1.5</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;U_th = </span><span class="sc">{</span>u_th<span class="sc">}</span><span class="ss"> V: I_D = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(i_d, <span class="st">&#39;A&#39;</span>)<span class="sc">}</span><span class="ss">, P = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(u_ds <span class="op">*</span> i_d, <span class="st">&#39;W&#39;</span>)<span class="sc">}</span><span class="ss">, &quot;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;</span><span class="sc">{</span>region<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>U_th = 0.6 V: I_D = 988 mA, P = 145 mW, ohmos
+U_th = 1.0 V: I_D = 968 mA, P = 374 mW, ohmos
+U_th = 1.4 V: I_D = 40.8 mA, P = 470 mW, telítés</code></pre>
+<p>Ugyanaz a vezérlőjel az egyik példányt bekapcsolja, a másikat alig
+nyitja: a szórás miatt 1,5 V-ra nem szabad tervezni.</p>
+<p><strong>C7.</strong> A drain a terhelésen át −12 V-hoz kapcsolódik, a
+source a GND-n van: a drain negatívabb a source-nál, ezért a test-dióda
+nyit. Az áram a GND-ből a diódán és a terhelésen át a negatív sínre
+folyik, a terhelésre kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo>≈</mo><mn>11</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">12 - 0{,}8 \approx 11{,}2</annotation></semantics></math>
+V jut, fordított polaritással, <strong>a gate állapotától
+függetlenül</strong>. Polaritásra érzékeny terhelésnél (vagy
+elektrolitkondenzátornál) ez kárt okozhat; a védelmet a <a
+href="el057.html">Tápbemeneti védelmek: biztosíték, polaritás,
+túlfeszültség, áramlökés</a> tárgyalja.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el044.html">← 14.3 Erősítő alapkapcsolások és a kisjelű modell</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el046.html">15.2 MOSFET kapcsolóként: low-side és high-side →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

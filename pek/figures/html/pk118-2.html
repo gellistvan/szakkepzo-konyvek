@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A vaj bedolgozási időpontja és a sikérváz</title><style>
+:root{--fg:#1a1a1a;--bg:#fff;--mut:#666;--a:#2a6f97;--g:#2e7d32;--r:#c62828;--bd:#bbb}
+@media(prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--mut:#aaa;--a:#6bb6e0;--g:#7bd07f;--r:#ff7b72;--bd:#555}}
+body{font:15px/1.4 system-ui,sans-serif;color:var(--fg);background:var(--bg);margin:0;padding:10px}
+h1{font-size:1.05rem;margin:.2em 0}.note{color:var(--mut);font-size:.85rem}
+label{display:block;font-size:.85rem;margin:.35em 0 0}input[type=range]{width:100%}
+.row{display:flex;gap:14px;flex-wrap:wrap}.col{flex:1 1 260px}
+table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border-bottom:1px solid var(--bd);padding:2px 5px;text-align:right}
+th:first-child,td:first-child{text-align:left}.warn{color:var(--r);font-weight:600}.ok{color:var(--g);font-weight:600}
+button{font:inherit;padding:3px 10px}svg{max-width:100%}
+</style></head><body><h1>A vaj bedolgozási időpontja és a sikérváz</h1><div class="note">Szemléltető animáció, nem mért adat: sikérváz-index 0–100; a vaj bevitelekor a növekedés 60%-kal lassul, ha az index &lt; 40.</div>
+<div class="row"><div class="col"><label>Dagasztási idő: <b id="tv">0</b> perc <input id="t" type="range" min="0" max="15" step="0.5" value="0"></label>
+<label>A vaj bedolgozása: <b id="bv">7</b>. percben <input id="b" type="range" min="0" max="12" step="1" value="7"></label>
+<p><button id="play">▶ lejátszás</button> <button id="rst">⏮</button></p></div>
+<div class="col"><p>Hőmérséklet: <b id="tmp"></b> °C <span id="tw"></span></p></div></div>
+<div class="row">
+<div class="col"><b>Vaj később (a csúszkán beállított percben)</b><svg id="s1" viewBox="0 0 160 110"></svg><div id="r1"></div></div>
+<div class="col"><b>Vaj az elején (0. perc)</b><svg id="s2" viewBox="0 0 160 110"></svg><div id="r2"></div></div></div>
+<p class="note">Statikus tartalék: három állókép (3. perc, vajbevitel, 12. perc) és az ablaktesztek (vékony hártya: jó; szakadó tészta: rossz) a PNG-ben látható görbékből olvasható le.</p>
+<script>
+const RATE=100/12,SLOW=0.4,LIM=40;
+function idx(t,tb){let s=Math.min(100,RATE*Math.min(t,tb));if(t>tb){const k=(RATE*tb<LIM)?SLOW:1;s=Math.min(100,s+RATE*k*(t-tb));}return s;}
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const R=rng(7),L=[];for(let i=0;i<90;i++){L.push([R()*160,R()*110,R()*160,R()*110]);}
+function draw(svg,s){let h='<rect x="1" y="1" width="158" height="108" fill="none" stroke="currentColor"/>';const n=Math.round(s*0.9);
+for(let i=0;i<n;i++){const l=L[i];h+='<line x1="'+l[0]+'" y1="'+l[1]+'" x2="'+l[2]+'" y2="'+l[3]+'" stroke="currentColor" stroke-width="0.6" opacity="0.55"/>';}
+document.getElementById(svg).innerHTML=h;}
+function res(id,s){document.getElementById(id).innerHTML='Sikérváz-index: <b>'+s.toFixed(0)+'</b> &nbsp; Ablaktesztre: '+(s>=70?'<span class="ok">vékony hártya (jó)</span>':'<span class="warn">szakad (rossz)</span>');}
+const T=document.getElementById('t'),B=document.getElementById('b');
+function upd(){const t=+T.value,b=+B.value;document.getElementById('tv').textContent=t;document.getElementById('bv').textContent=b;
+const tm=22+0.5*t;document.getElementById('tmp').textContent=tm.toFixed(1).replace('.',',');
+document.getElementById('tw').innerHTML=tm>=28?'<span class="warn">28 °C fölött: a vaj olvad</span>':(tm>=24&&tm<=26?'<span class="ok">célsávban</span>':'');
+const s1=idx(t,b),s2=idx(t,0);draw('s1',s1);draw('s2',s2);res('r1',s1);res('r2',s2);}
+T.oninput=B.oninput=upd;let tmr=null;
+document.getElementById('play').onclick=function(){if(tmr){clearInterval(tmr);tmr=null;this.textContent='▶ lejátszás';return;}
+this.textContent='⏸ megállít';if(+T.value>=15)T.value=0;tmr=setInterval(function(){T.value=Math.min(15,+T.value+0.5);upd();if(+T.value>=15){clearInterval(tmr);tmr=null;document.getElementById('play').textContent='▶ lejátszás';}},250);};
+document.getElementById('rst').onclick=function(){T.value=0;upd();};upd();
+</script><script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body></html>

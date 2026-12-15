@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>32.2 Buszhibák és az adatbusz-hálózatok diagnosztikája –
+  <title>32.1 Adatbusz-hálózatok: CAN, LIN, FlexRay, MOST és Ethernet –
 Autószerelő</title>
   <link rel="stylesheet" href="pandoc.css" />
   <link rel="stylesheet" href="math.css" />
@@ -13,759 +13,624 @@ Autószerelő</title>
 </head>
 <body>
 <nav class="pagenav top" aria-label="Lapozás">
-<p class="crumbs"><a href="index.html#resz7">VII. RÉSZ – Gépjármű-villamosság és -elektronika</a> › <a href="index.html#auch31">32 Adatbuszok és vezetőtámogató rendszerek</a></p>
-<div class="links"><a class="prev" rel="prev" href="au114.html">← 32.1 Adatbusz-hálózatok: CAN, LIN, FlexRay, MOST és Ethernet</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au116.html">32.3 Vezetőtámogató rendszerek és kalibrálásuk →</a></div>
+<p class="crumbs"><a href="index.html#resz7">VII. RÉSZ – Gépjármű-villamosság és -elektronika</a> › <a href="index.html#auch31">32 Adatbuszok</a></p>
+<div class="links"><a class="prev" rel="prev" href="au114.html">← 31.3 Beavatkozók: injektorok, gyújtótekercsek, fojtószelep, alapjárat-szabályozó, EGR-szelep</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au116.html">33.1 Passzív biztonsági elektronika: légzsák és övfeszítő →</a></div>
 </nav>
-<h2 data-number="32.2" id="au115"><span
-class="header-section-number">32.2</span> Buszhibák és az
-adatbusz-hálózatok diagnosztikája</h2>
-<h3 data-number="32.2.1" id="motiváció"><span
-class="header-section-number">32.2.1</span> Motiváció</h3>
-<p>Egy autó úgy érkezik a műhelybe, hogy az ABS-lámpa ég, a motorvezérlő
-hibakódjai között pedig az U0121 kód olvasható: „nincs kommunikáció az
-ABS/ESP vezérlővel”. A jármű motorja jár, a teszter mégis csak néhány
-vezérlővel tud kapcsolatot felépíteni. Ilyenkor a szerelő nem cserélheti
-ki azonnal az ABS-vezérlőt; előbb azt kell eldöntenie, hogy maga a
-vezérlő hibás, vagy a hozzá tartozó adatbusz-vonal szakadt meg,
-zárlatos, esetleg egy csatlakozó korrodált. Ebben az alfejezetben a
-leggyakoribb CAN-buszhibákat, azok multiméteres és oszcilloszkópos
-mérését, valamint a hálózati hibakódok értelmezését tanuljuk meg.</p>
-<h3 data-number="32.2.2"
-id="szemléletes-kép-két-vezérlő-két-lezáró-ellenállás"><span
-class="header-section-number">32.2.2</span> Szemléletes kép: két
-vezérlő, két lezáró ellenállás</h3>
-<p>A buszhálózatot két lezáró ellenállással rendelkező, közös
-kétvezetékes adatcsatornának érdemes elképzelni. A következő kapcsolási
-rajz két vezérlőt (ECU1, ECU2), valamint a busz két végén elhelyezett
-lezáró ellenállásokat mutatja:</p>
-<figure>
-<img src="assets/au115-diagram-1.png"
-alt="CAN busz két vezérlővel és két lezáró ellenállással - Szemléltető kapcsolási rajz, nem gyártói áramútrajz. Az R1 és R2 lezáró ellenállás a busz két legszélső pontján van; a vezérlők (ECU 1, ECU 2) a kettő között csatlakoznak. A lezáró ellenállások értéke jellemzően 120 Ω, de a tényleges érték és hely (külön ellenállás vagy ECU-n belül) a gyártói specifikáció szerint ellenőrizendő." />
-<figcaption aria-hidden="true">CAN busz két vezérlővel és két lezáró
-ellenállással - Szemléltető kapcsolási rajz, nem gyártói áramútrajz. Az
-R1 és R2 lezáró ellenállás a busz két legszélső pontján van; a vezérlők
-(ECU 1, ECU 2) a kettő között csatlakoznak. A lezáró ellenállások értéke
-jellemzően 120 Ω, de a tényleges érték és hely (külön ellenállás vagy
-ECU-n belül) a gyártói specifikáció szerint ellenőrizendő.</figcaption>
-</figure>
-<p>Az ábrán a CAN-H és a CAN-L vezeték párhuzamosan fut. Az R1 és R2
-lezáró ellenállások a busz végein a CAN-H és a CAN-L közé vannak kötve,
-hogy a nagysebességű jelváltozások ne verődjenek vissza a
-vezetékvégekről. A diagnosztikai csatlakozón (DLC) jellemzően a CAN-H a
-6-os, a CAN-L a 14-es kapocshoz tartozik, de ez gyártófüggő lehet
-<strong>(ellenőrizendő: a gyártói kapcsolási rajz szerint)</strong>.</p>
-<p>Az oszcilloszkópon egészséges busz esetén a két jel tükörképszerűen
-változik:</p>
-<figure>
-<img src="assets/au115-plot-1.png"
-alt="CAN-H és CAN-L jelalak egy szemléltető bitsorozatnál - Szemléltető, nem mért jelalak; a feszültségszintek típusfüggők (ellenőrizendő: gyártói adat)." />
-<figcaption aria-hidden="true">CAN-H és CAN-L jelalak egy szemléltető
-bitsorozatnál - Szemléltető, nem mért jelalak; a feszültségszintek
-típusfüggők (ellenőrizendő: gyártói adat).</figcaption>
-</figure>
-<p>Az ábrán a nyugalmi (recesszív) szinten mindkét vonal körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>-on
-van. Amikor egy adó domináns bitet küld, a CAN-H körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">3{,}5\,\text{V}</annotation></semantics></math>-ra
-emelkedik, a CAN-L pedig körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">1{,}5\,\text{V}</annotation></semantics></math>-ra
-süllyed.</p>
-<h3 data-number="32.2.3" id="definíciók-és-összefüggések"><span
-class="header-section-number">32.2.3</span> Definíciók és
-összefüggések</h3>
-<p><strong>Definíció. Domináns és recesszív bitszint.</strong> A
-nagysebességű CAN-hálózaton a busznak két logikai állapota van.
-Recesszív állapotban (logikai 1) a CAN-H és a CAN-L feszültsége közel
-azonos, jellemzően egyaránt körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>.
-Domináns állapotban (logikai 0) a CAN-H és a CAN-L eltávolodik
-egymástól: jellemzően
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>≈</mo><mn>3</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-H}} \approx 3{,}5\,\text{V}</annotation></semantics></math>
-és
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub><mo>≈</mo><mn>1</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-L}} \approx 1{,}5\,\text{V}</annotation></semantics></math>
-<strong>(ellenőrizendő: a járműtípus és a CAN-szabvány
-szerint)</strong>.</p>
-<p><strong>Összefüggés. Differenciális feszültség.</strong></p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>−</mo><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub></mrow><annotation encoding="application/x-tex">
-U_{\text{diff}} = U_{\text{CAN-H}} - U_{\text{CAN-L}}
-</annotation></semantics></math></p>
-<p>Egészséges domináns bitnél:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>≈</mo><mn>3</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>1</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>2</mn><mo>,</mo><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
-U_{\text{diff}} \approx 3{,}5\,\text{V} - 1{,}5\,\text{V} = 2{,}0\,\text{V}
-</annotation></semantics></math></p>
-<p>Recesszív bitnél:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>≈</mo><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
-U_{\text{diff}} \approx 2{,}5\,\text{V} - 2{,}5\,\text{V} = 0\,\text{V}
-</annotation></semantics></math></p>
-<p>A vevő nem az egyes vezetékek földhöz viszonyított feszültségét,
-hanem ezt a különbséget érzékeli. Ezért a CAN kevésbé érzékeny a közös
-módusú zavarokra, amelyek mindkét vezetéket egyszerre emelik vagy
-süllyesztik.</p>
-<p><strong>Összefüggés. Lezáró ellenállások párhuzamos eredője.</strong>
-Ha a busz mindkét végén
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
-lezáró ellenállás van, akkor a diagnosztikai csatlakozón CAN-H és CAN-L
-között mérhető eredő:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">mért</mtext></msub><mo>=</mo><mfrac><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mrow><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>120</mn><mo>⋅</mo><mn>120</mn></mrow><mrow><mn>120</mn><mo>+</mo><mn>120</mn></mrow></mfrac><mo>=</mo><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">
-R_{\text{mért}} = \frac{R_1 R_2}{R_1 + R_2} = \frac{120 \cdot 120}{120 + 120} = 60\,\Omega
-</annotation></semantics></math></p>
-<p>Ha az egyik lezáró ellenállás kiesik vagy a hozzá vezető szakasz
-szakadt, akkor a mérés körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
-lesz. Ha a CAN-H és a CAN-L rövidre zár, a mérés közel
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">0\,\Omega</annotation></semantics></math>.</p>
-<h3 data-number="32.2.4" id="meghibásodások-a-buszvonalakon"><span
-class="header-section-number">32.2.4</span> Meghibásodások a
-buszvonalakon</h3>
-<p>A buszhálózat hibái ritkán az elektronika belsejéből indulnak;
-gyakrabban a vezeték, a csatlakozó vagy az illesztés hibásodik meg.</p>
-<h4 data-number="32.2.4.1" id="szakadás"><span
-class="header-section-number">32.2.4.1</span> Szakadás</h4>
-<p>A CAN-H vagy CAN-L vezeték szakadása miatt az érintett vezérlő nem
-tud kommunikálni, vagy csak időszakosan kommunikál. A szakadás lehet
-teljes, amikor a vezeték két vége fizikailag eltávolodik, vagy
-bizonytalan szakadás, amikor a vezeték mozgatás hatására néha
-érintkezik. A teszter gyakran „nincs kommunikáció” vagy „bus off”
-jellegű hibát mutat.</p>
-<h4 data-number="32.2.4.2" id="can-h-és-can-l-közötti-rövidzár"><span
-class="header-section-number">32.2.4.2</span> CAN-H és CAN-L közötti
-rövidzár</h4>
-<p>Ha a két buszvezeték egymáshoz ér, az oszcilloszkópon a
-differenciális jel eltűnik, mert a CAN-H és a CAN-L feszültsége közel
-azonos lesz. A vonalak egymással való zárlata gyakran sérült szigetelés,
-becsípődött kábel vagy átázott csatlakozó következménye.</p>
-<h4 data-number="32.2.4.3" id="testzárlat-és-tápzárlat"><span
-class="header-section-number">32.2.4.3</span> Testzárlat és
-tápzárlat</h4>
-<p>Testzárlat esetén az egyik buszvezeték a testre, vagyis a jármű
-földpotenciáljára záródik. Ha például a CAN-H testzárlatos, akkor az
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><annotation encoding="application/x-tex">U_{\text{CAN-H}}</annotation></semantics></math>
-gyakorlatilag
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">0\,\text{V}</annotation></semantics></math>
-körül marad, így a differenciális jel deformálódik. Tápzárlatnál a
-vezeték a
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">12\,\text{V}</annotation></semantics></math>-os
-fedélzeti hálózatra záródik; ekkor az adott vonal állandóan magas
-feszültségen lehet, és a vevők nem tudják értelmezni a kereteket.</p>
-<h4 data-number="32.2.4.4" id="nedvesség-és-korrózió"><span
-class="header-section-number">32.2.4.4</span> Nedvesség és korrózió</h4>
-<p>A járműkülső területeken, például a kerékjáratban, az alvázon vagy az
-ajtóban futó csatlakozókba nedvesség juthat. A korrózió megnöveli az
-átmeneti ellenállást, félvezető jellegű utat képezhet a buszvezetékek és
-a test között, és időszakos hibákat okoz. Gyakori jel a zöldes, fehér
-oxidréteg és a felpuhult, megbarnult szigetelés.</p>
-<h4 data-number="32.2.4.5" id="lezárási-hiba"><span
-class="header-section-number">32.2.4.5</span> Lezárási hiba</h4>
-<p>Ha a lezáró ellenállás hiányzik, az adatkeretek visszaverődhetnek,
-ezért a kommunikáció időnként vagy folyamatosan hibás lehet. Ha pedig a
-buszon a szükséges kettőnél több lezáró ellenállás kerül valahova, az
-eredő ellenállás túl kicsi lesz, és a busz szintjei is torzulhatnak.</p>
-<h3 data-number="32.2.5"
-id="mérés-multiméterrel-és-oszcilloszkóppal"><span
-class="header-section-number">32.2.5</span> Mérés multiméterrel és
-oszcilloszkóppal</h3>
-<p><strong>Figyelem.</strong> A lezáró ellenállást, a
-vezetékfolytonosságot és a zárlatokat csak feszültségmentes állapotban
-mérjük! A feszültség alatt lévő busz ellenállásmérése hamis értéket
-adhat, és a multimétert is károsíthatja. A mérés előtt a gyújtást
-kapcsoljuk ki, az akkumulátort a gyártói előírás szerint kössük le, és
-várjuk meg a gyártó által megadott kondenzátorkisülési időt
-<strong>(ellenőrizendő: gyártói előírás)</strong>.</p>
-<h4 data-number="32.2.5.1" id="lezáró-ellenállás-mérése"><span
-class="header-section-number">32.2.5.1</span> Lezáró ellenállás
-mérése</h4>
-<p>A diagnosztikai csatlakozón a CAN-H és a CAN-L között mérünk.
-Egészséges, két darab
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
-lezáró ellenállást tartalmazó buszon a mért érték körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>.
-A mérés önmagában nem bizonyítja, hogy a busz minden vezérlővel
-kommunikál, de gyorsan kimutatja a súlyos lezárási hibát, a CAN-H/CAN-L
-zárlatot és a teljes szakadást.</p>
-<h4 data-number="32.2.5.2" id="nyugalmi-feszültségek"><span
-class="header-section-number">32.2.5.2</span> Nyugalmi feszültségek</h4>
-<p>Ha a multimétert feszültségmérésre kapcsoljuk, és a busz nyugalomban
-van, a CAN-H és a CAN-L is körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>
-közelében lehet. Aktív kommunikáció közben a váltakozó jel miatt a
-digitális multiméter átlagértéket vagy zavart értéket mutathat, ezért a
-busz állapotát a nyugalmi feszültségmérésből csak korlátozottan szabad
-megítélni. Ha például az egyik vezetéken tartósan
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">0\,\text{V}</annotation></semantics></math>
-mérhető, testzárlatra, ha tartósan
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">12\,\text{V}</annotation></semantics></math>
-közeli feszültség, tápzárlatra gyanakodhatunk.</p>
-<h4 data-number="32.2.5.3" id="oszcilloszkópos-jelalak"><span
-class="header-section-number">32.2.5.3</span> Oszcilloszkópos
-jelalak</h4>
-<p>A pontosabb vizsgálathoz kétcsatornás oszcilloszkópot használunk. Az
-egyik csatornát a CAN-H-ra, a másikat a CAN-L-re kötjük, és a készülék
-matematikai funkciójával képezzük az A−B különbséget. Egészséges buszon
-a következő képet várjuk:</p>
-<ul>
-<li>recesszív szinten mindkét jel körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>;</li>
-<li>domináns bitnél a CAN-H felfelé, a CAN-L lefelé mozdul;</li>
-<li>a differenciális jel domináns csúcsa körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2\,\text{V}</annotation></semantics></math>;</li>
-<li>a jel éles, szabályos, nincs erős csengetés vagy lassú, ferde
-él.</li>
-</ul>
-<p>A tipikus buszhibák jelképét az ép jellel összevetve mutatja a
-következő ábra; minden panel alatt a feszültségmentesen mért CAN-H–CAN-L
-ellenállás várható értéke is szerepel (a fenti táblázattal
-egyezően).</p>
-<figure id="fig-au115-1">
-<div class="fig-interactive"><iframe src="figures/html/au115-1.html" title="Ép CAN-jel és öt tipikus buszhiba oszcilloszkópos képe." loading="lazy" style="width:100%;border:0;height:480px"></iframe><noscript><img src="figures/img/au115-1.png" style="width:90.0%"
-alt="Ép CAN-jel és öt tipikus buszhiba oszcilloszkópos képe." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/au115-1.png" style="width:90.0%"
-alt="Ép CAN-jel és öt tipikus buszhiba oszcilloszkópos képe." /></details></div>
-<figcaption>Ép CAN-jel és öt tipikus buszhiba szemléltető
-oszcilloszkópos képe (CAN-H folytonos, CAN-L szaggatott vonal): H–L
-zárlatnál nincs domináns szint, CAN-H testzárlatnál a CAN-H ≈ 0 V, CAN-L
-tápzárlatnál a CAN-L ≈ 12 V, hiányzó lezárásnál csengetés az éleken,
-korróziónál lekerekített élek (képletből számolt, nem mért
-jelek)</figcaption>
-</figure>
-<p>Az interaktív változatban a hibafajta választható, és a különbségi
-(A−B) jel is bekapcsolható; a jel mellett a várható ellenállásérték is
-megjelenik.</p>
-<p>Az alábbi táblázat a gyakori lezárási mérési eredményeket foglalja
-össze.</p>
+<h2 data-number="32.1" id="au115"><span
+class="header-section-number">32.1</span> Adatbusz-hálózatok: CAN, LIN,
+FlexRay, MOST és Ethernet</h2>
+<h3 data-number="32.1.1" id="motiváció"><span
+class="header-section-number">32.1.1</span> Motiváció</h3>
+<p>Egy mai autóban harminc–hetven elektronikus vezérlőegység (ECU) is
+dolgozhat: motorvezérlő, ABS, légzsák, műszeregység, klíma, ajtómodulok,
+kamerák, radar. Ha minden egyes jelhez – például a vízhőmérséklet, a
+kerékfordulatszám, a gázpedálállás – külön vezetéket és külön bemenetet
+kellene kihúzni, akkor a kábelköteg tömege és hossza (ma kb. 2–5 km
+vezeték, több tíz kg; ellenőrizendő) jelentősen tovább nőne. Ráadásul
+minden új funkciónál újabb vezetékeket kellene tervezni, a csatlakozók
+száma megsokszorozódna, a hiba­keresés pedig áttekinthetetlenné válna. A
+járművekben ezért a vezérlőegységek egy-egy közös adatátviteli
+rendszeren, <strong>buszrendszeren</strong> osztoznak: a jeleket
+digitális üzenetek formájában, címzéssel és hiba­kezeléssel továbbítják.
+A legismertebb és legelterjedtebb járműipari adatbusz a
+<strong>CAN</strong> (Controller Area Network), de mellette a komfort-
+és prémiumrendszerekben LIN, FlexRay, MOST és a gyorsan terjedő
+autóipari Ethernet is előfordul. Ahhoz, hogy a hibrid diagnosztikai,
+valamint a vezetőtámogató rendszerek kalibrálását és a fedélzeti
+diagnosztikát megértsd, először látnod kell a buszok felépítését és az
+adatátvitel alapjait.</p>
+<h3 data-number="32.1.2" id="szemléletes-kép"><span
+class="header-section-number">32.1.2</span> Szemléletes kép</h3>
+<p>Képzelj el egy hosszú, két eres, összesodort vezetékpárt, amely
+keresztülfut az autón az első fényszórótól a hátsó lökhárítóig. A
+vezetékpár két ágát CAN-High (CAN-H) és CAN-Low (CAN-L) néven jelöljük,
+a csavart érpár a mágneses zavarokat igyekszik kioltani. A busz mindkét
+végén egy-egy <strong>120 Ω-os lezáró ellenállás</strong> ül a CAN-H és
+CAN-L között. A buszra több vezérlőegység csatlakozik, mindegyik egy
+CAN-kontrolleren és egy CAN-adó­vevőn (transceiveren) keresztül. Amikor a
+motor-ECU elküldi a hűtőfolyadék-hőmérsékletet, a jel nem egyetlen
+vezetéken halad, hanem a két szál feszültségkülönbsége változik. A
+műszeregység ezt a különbséget figyeli, ezért a közös zavarófeszültség
+(például egy gyújtászaj) mindkét vezetéken egyszerre jelenik meg, és a
+különbségképzés kiejti. Ez a <strong>differenciális jelátvitel</strong>
+a CAN robusztusságának egyik kulcsa.</p>
+<h3 data-number="32.1.3" id="definíciók-és-alapfogalmak"><span
+class="header-section-number">32.1.3</span> Definíciók és
+alapfogalmak</h3>
+<p><strong>Definíció.</strong> <strong>Adatbusz</strong> a járműben
+olyan közös átviteli közeg, amelyre több elektronikus vezérlőegység
+csatlakozik, és amelyen digitális üzeneteket cserélnek meghatározott
+protokoll szerint. A busz nem csak a fizikai vezetéket jelenti, hanem a
+hozzá tartozó szabályrendszert (protokollt) is, amely meghatározza, ki
+mikor beszélhet, milyen formátumban és mi történik hiba esetén.</p>
+<p><strong>Definíció.</strong> <strong>Differenciális
+jelátvitel</strong> esetén az információt nem egyetlen vezeték
+földpotenciálhoz képest mért feszültsége, hanem két vezeték
+feszültségkülönbsége hordozza. A CAN esetében a vevő a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>−</mo><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub></mrow><annotation encoding="application/x-tex">U_{\text{diff}} = U_{\text{CAN-H}} - U_{\text{CAN-L}}</annotation></semantics></math>
+értéket figyeli; a nagy abszolútértékű különbség domináns, a nulla
+körüli recesszív bitet jelent.</p>
+<p><strong>Definíció.</strong> <strong>Gateway</strong> (átjáró) olyan
+csomópont, amely különböző buszrendszerek között továbbítja, szűri,
+adott esetben konvertálja az üzeneteket. Például a motorfordulatszám a
+hajtáslánci CAN-ról a komfort-CAN-ra vagy a LIN hálózatra a gatewayen
+keresztül jut el.</p>
+<p><strong>Definíció.</strong> <strong>Arbitráció</strong> a CAN-ben az
+az eljárás, amellyel több egység egyidejű adási kísérletekor a hálózat
+eldönti, melyik üzenet kapott jogot az adat továbbítására. A CAN
+esetében ez bitenként, az azonosító mezőben történik: a domináns bitet
+adó üzenet nyer, a vesztes pedig azonnal vétel üzemmódba vált.</p>
+<h3 data-number="32.1.4" id="a-járműipari-buszok-áttekintése"><span
+class="header-section-number">32.1.4</span> A járműipari buszok
+áttekintése</h3>
+<p>A buszrendszerek megválasztása mindig kompromisszum: a gyors,
+determinisztikus és hibatűrő rendszerek drágák, az olcsóbb buszok
+viszont lassúak vagy kevésbé megbízhatóak. A következő táblázat a
+legfontosabb jellemzőket foglalja össze.</p>
 <table>
 <colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
 </colgroup>
 <thead>
 <tr>
-<th>Mért ellenállás CAN-H–CAN-L között</th>
-<th>Lehetséges állapot</th>
+<th>Busz</th>
+<th>Jellemző adatsebesség</th>
+<th>Topológia</th>
+<th>Költségszint</th>
+<th>Jellemző alkalmazás</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>kb. 60 Ω</td>
-<td>Egészséges busz két 120 Ω-os lezáróval</td>
+<td>CAN High-speed</td>
+<td>125 kbit/s – 1 Mbit/s</td>
+<td>kétvezetékes busz</td>
+<td>alacsony</td>
+<td>hajtáslánc, fék, menetdinamika</td>
 </tr>
 <tr>
-<td>kb. 120 Ω</td>
-<td>Egy lezáró vagy az ahhoz vezető szakasz hiányzik</td>
+<td>CAN Low-speed</td>
+<td>125 kbit/s</td>
+<td>kétvezetékes, hibatűrő</td>
+<td>alacsony</td>
+<td>komfort, ajtómodulok</td>
 </tr>
 <tr>
-<td>kb. 0 Ω</td>
-<td>CAN-H és CAN-L közötti rövidzár</td>
+<td>LIN</td>
+<td>19,2 kbit/s</td>
+<td>egyvezetékes, master–slave</td>
+<td>nagyon alacsony</td>
+<td>ablakemelő, ülés, kapcsolók</td>
 </tr>
 <tr>
-<td>végtelen vagy nagyon nagy</td>
-<td>Mindkét lezáró hiánya, vagy teljes buszszakadás</td>
+<td>FlexRay</td>
+<td>10 Mbit/s</td>
+<td>kétcsatornás, busz/csillag</td>
+<td>magas</td>
+<td>futómű, x-by-wire, hajtáslánc</td>
+</tr>
+<tr>
+<td>MOST</td>
+<td>150 Mbit/s (MOST150)</td>
+<td>optikai gyűrű</td>
+<td>magas</td>
+<td>multimédia, infotainment</td>
+</tr>
+<tr>
+<td>Ethernet</td>
+<td>100 Mbit/s – 1 Gbit/s</td>
+<td>csillag, switch</td>
+<td>változó</td>
+<td>kamera, radar, OTA frissítés</td>
 </tr>
 </tbody>
 </table>
-<p>Az értékek tanulási példák (ellenőrizendő: a gyártói adat és a
-tényleges hálózati topológia).</p>
-<h3 data-number="32.2.6"
-id="hálózati-hibakódok-alvó-üzem-nyugalmi-áram-és-ébresztés"><span
-class="header-section-number">32.2.6</span> Hálózati hibakódok, alvó
-üzem, nyugalmi áram és ébresztés</h3>
-<p><strong>Előírás.</strong> A fedélzeti diagnosztika hibakódjainak
-formátuma az ISO 15031 szabványsorozaton és az OBD-re vonatkozó
-nemzetközi DTC-megállapodáson alapul <strong>(ellenőrizendő: a hatályos
-ISO 15031 / SAE J2012 kiadás)</strong>. A hálózati hibákat a kód első
-karaktere, az „U” jelöli. A pontos kódértelmezést mindig a gyártói
-diagnosztikai adatbázis vagy a rendszerteszter súgója adja.</p>
-<table>
-<thead>
-<tr>
-<th>Példa U-kód</th>
-<th>Jelentés</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>U0001</td>
-<td>CAN busz alapvető kommunikációs hiba</td>
-</tr>
-<tr>
-<td>U0100</td>
-<td>Nincs kommunikáció a motorvezérlővel</td>
-</tr>
-<tr>
-<td>U0121</td>
-<td>Nincs kommunikáció az ABS/ESP vezérlővel</td>
-</tr>
-<tr>
-<td>U0140</td>
-<td>Nincs kommunikáció a karosszériavezérlővel</td>
-</tr>
-</tbody>
-</table>
-<p>A kódok tanulási példák; a pontos járműspecifikus értelmezés
-ellenőrizendő a gyártói diagnosztikai utasításban.</p>
-<p>Az U-kódok csak a tünetet mutatják, nem az okot. Az U0121 például azt
-jelenti, hogy az ABS-vezérlő nem válaszol a hálózaton, de nem mondja
-meg, hogy a tápegysége hiányzik, a buszvezetéke szakadt, vagy maga a
-vezérlő hibás.</p>
-<p><strong>Szabály. Alvó üzem és nyugalmi áram.</strong> A jármű
-lezárása után a vezérlők egy része nem kapcsol ki azonnal. A biztonsági
-és komfortrendszerek meghatározott ideig éberek maradnak, majd a
-hálózatmenedzsment alvó üzembe küldi őket. A busz alvó állapotában a
-jármű nyugalmi árama a gyártói határ alá csökken; jellemző célértékként
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>30</mn><annotation encoding="application/x-tex">30</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">40\,\text{mA}</annotation></semantics></math>
-alatti áram szerepel, de ez típusfüggő <strong>(ellenőrizendő: a gyártói
-karbantartási adat)</strong>. Ha például egy vezérlő nem alszik el, mert
-épített ébresztőjele miatt folyamatosan kommunikál, a nyugalmi áram
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>180</mn><annotation encoding="application/x-tex">180</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>250</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">250\,\text{mA}</annotation></semantics></math>
-lehet, és az akkumulátor néhány nap alatt lemerül.</p>
-<p><strong>Ébresztés.</strong> A fedélzeti hálózatot gyújtásráadás,
-ajtónyitás, távirányító, ülésfoglalás-érzékelő vagy más buszüzenet
-ébresztheti fel. Az ébresztés diagnosztikájában azt vizsgáljuk, hogy az
-alvó jármű nyugalmi árama indokolt, vagy egy hibás vezérlő tartja ébren
-a hálózatot.</p>
-<h3 data-number="32.2.7"
-id="hibakeresési-algoritmus-vezérlők-leválasztása-csillagpont-csatlakozó-vizsgálat"><span
-class="header-section-number">32.2.7</span> Hibakeresési algoritmus:
-vezérlők leválasztása, csillagpont, csatlakozó-vizsgálat</h3>
-<p>A hálózati hiba behatárolásának általános lánca a következő:</p>
-<ol type="1">
-<li>Olvassuk ki az összes hibakódot minden vezérlőből, és jegyezzük fel,
-mely vezérlők nem válaszolnak.</li>
-<li>Ellenőrizzük az érintett vezérlő tápfeszültségét, testpontját és
-biztosítékait.</li>
-<li>Mérjük meg a busz lezáró ellenállását feszültségmentes
-állapotban.</li>
-<li>Vizsgáljuk meg a busz nyugalmi feszültségeit és az oszcilloszkópos
-jelalakot.</li>
-<li>Ha a hiba továbbra is fennáll, nézzük meg a csatlakozókat, a
-vezetékek külső sérüléseit és a gyári hálózati topológiát.</li>
-<li>Csillagpontos vagy átjáró (gateway) hálózaton először azt állapítsuk
-meg, hogy az adott buszág önállóan hibás-e, vagy a közös átjáróhoz
-tartozó több ág is érintett.</li>
-<li>Vezérlőnként bontsuk le egyenként az érintett buszág résztvevőit, és
-minden leválasztás után ismételjük meg a mérést. A leválasztás új
-hibakódokat írhat be, ezért a javítás végén törölni kell a hibakódokat,
-és újra kell olvasni a vezérlőket.</li>
-<li>A megtalált hibás vezetéket vagy csatlakozót a gyártói javítási
-útmutató szerint javítsuk, majd ellenőrizzük a nyugalmi áramot, a
-hibakód-mentességet és a kommunikációt.</li>
-</ol>
-<h3 data-number="32.2.8" id="kidolgozott-példák"><span
-class="header-section-number">32.2.8</span> Kidolgozott példák</h3>
-<h4 data-number="32.2.8.1"
-id="példa-lezáró-ellenállás-értelmezése"><span
-class="header-section-number">32.2.8.1</span> 1. példa: lezáró
-ellenállás értelmezése</h4>
-<p><strong>Számítás.</strong> Egy nagysebességű CAN-buszon két darab
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
-lezáró ellenállás van, ahogyan a kapcsolási rajz is mutatja. A
-diagnosztikai csatlakozón CAN-H és CAN-L között mért eredő
-ellenállás:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">mért</mtext></msub><mo>=</mo><mfrac><mrow><mn>120</mn><mo>⋅</mo><mn>120</mn></mrow><mrow><mn>120</mn><mo>+</mo><mn>120</mn></mrow></mfrac><mo>=</mo><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">
-R_{\text{mért}} = \frac{120 \cdot 120}{120 + 120} = 60\,\Omega
-</annotation></semantics></math></p>
-<p>Ha a mérés
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
-körüli értéket ad, az arra utal, hogy a két lezáró közül csak az egyik
-vesz részt az áramkörben. Ha a mérés
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">0\,\Omega</annotation></semantics></math>
-közeli, a CAN-H és a CAN-L vezeték egymással rövidrezárt.</p>
-<h4 data-number="32.2.8.2"
-id="példa-differenciális-feszültség-számítása"><span
-class="header-section-number">32.2.8.2</span> 2. példa: differenciális
-feszültség számítása</h4>
-<p><strong>Számítás.</strong> Az oszcilloszkóp egy adott pillanatban a
-következő feszültségeket mutatja:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>=</mo><mn>3</mn><mo>,</mo><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-H}} = 3{,}6\,\text{V}</annotation></semantics></math>
+<p>Az értékek tanulási példák (ellenőrizendő: aktuális szabványkiadás és
+gyártói adat).</p>
+<p><strong>Összefüggés.</strong> A busz kiválasztásakor a fő szempontok:
+a szükséges átviteli sebesség, a determinizmus (a válaszidő
+garantálhatósága), a hibatűrés, a kábelezés költsége és a tömeg. A
+lassú, de olcsó LIN a nem idő­kritikus komfortfunkciókra ideális, a gyors
+FlexRay a x-by-wire rendszerekhez, a nagy sávszélességű Ethernet pedig a
+kamerás- és radaros vezetőtámogató rendszerekhez kell.</p>
+<h3 data-number="32.1.5" id="a-can-hálózat-fizikai-felépítése"><span
+class="header-section-number">32.1.5</span> A CAN hálózat fizikai
+felépítése</h3>
+<p>A CAN High-speed (HS-CAN, ISO 11898 – ellenőrizendő: aktuális kiadás)
+a járműhajtás és a menetbiztonsági rendszerek leggyakoribb busza.
+Fizikailag két, egymáshoz csavart, árnyékolatlan vagy árnyékolt vezeték
+alkotja: a CAN-H és a CAN-L. A csavart érpár csökkenti a külső
+elektromágneses zavarok behatolását, mert a zavar többnyire közös módusú
+feszültséget indukál mindkét szálban, amit a különbség­képzés kiejt. A
+busz nagy sebessége ellenére (akár 1 Mbit/s) a hosszúság és a sebesség
+összefügg: rövid, néhány tíz méteres járműhálózaton az 1 Mbit/s
+elérhető, nagyobb hossz esetén kisebb sebességet kell választani.</p>
+<p>A busz <strong>lezárása</strong> a két végén – és csak a két végén –
+egy-egy 120 Ω-os ellenállással történik (2 × 120 Ω). Ez az ellenállás a
+csavart érpár hullámimpedanciájához igazodik, és megakadályozza, hogy a
+jelfrontok a busz végéről visszaverődjenek, ami torzítaná a jelet. A két
+párhuzamosan kapcsolt lezáró ellenállás egyenáramú ellenállása épp 60 Ω:
+ha tehát a gyújtás kikapcsolása és megfelelő várakozás után a busz CAN-H
+és CAN-L ága között ellenállást mérünk, ép hálózaton körülbelül 60 Ω-ot
+kell kapnunk (a tényleges érték típusonként eltérhet, ezért a gyártói
+javítási adat az irányadó). Ha csak 120 Ω-ot mérünk, akkor valamelyik
+lezáró ellenállás hiányzik vagy szakadt; ha ennél sokkal kisebbet, akkor
+rövidzár vagy több lezáró ellenállás van a hálózatban.</p>
+<p>A következő kapcsolási rajz a CAN-hálózat fizikai felépítését
+szemlélteti: két vezérlőegység csatlakozik a buszra, a CAN-H és CAN-L
+vezeték a két végén 120 Ω-os ellenállással van lezárva.</p>
+<figure>
+<img src="assets/au115-diagram-1.png"
+alt="CAN High-speed busz két ECU-val - Tanulási vázlat: a CAN-H és CAN-L párhuzamos vezetékpár; az ECU A és az ECU B adóvevője rövid leágazással csatlakozik mindkét vezetékre, a 120 Ω-os lezárások (R1, R2) a busz két végén vannak. A valódi járműben a lezáró ellenállások az ECU-kben vagy a csatlakozókon lehetnek (ellenőrizendő: gyártói rajz)." />
+<figcaption aria-hidden="true">CAN High-speed busz két ECU-val -
+Tanulási vázlat: a CAN-H és CAN-L párhuzamos vezetékpár; az ECU A és az
+ECU B adóvevője rövid leágazással csatlakozik mindkét vezetékre, a 120
+Ω-os lezárások (R1, R2) a busz két végén vannak. A valódi járműben a
+lezáró ellenállások az ECU-kben vagy a csatlakozókon lehetnek
+(ellenőrizendő: gyártói rajz).</figcaption>
+</figure>
+<p>Az ECU A és az ECU B rövid leágazással csatlakozik a buszra (mindkét
+vezérlő adóvevője a CAN-H és a CAN-L vezetékre is); a 120 Ω-os lezárások
+a busz két végén vannak. A valódi járműben a lezáró ellenállás gyakran
+az ECU-n belül van, ezért a rajzon látható „külön” ellenállás a
+kábelkötegben nem mindig található meg (ellenőrizendő: gyártói
+rajz).</p>
+<p>A CAN-adóvevő a digitális jeleket a következő módon alakítja
+feszültségszintekké: nyugalmi (<strong>recesszív</strong>) állapotban
+mindkét vezeték körülbelül 2,5 V-on van (a közös módusú feszültség), így
+a differenciális feszültség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>≈</mo><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{diff}} \approx 0\,\text{V}</annotation></semantics></math>.
+<strong>Domináns</strong> bitnél a CAN-H körülbelül 3,5 V-ra emelkedik,
+a CAN-L pedig körülbelül 1,5 V-ra süllyed, így a különbség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{diff}} \approx 2{,}0\,\text{V}</annotation></semantics></math>
+lesz. A vevő oldalon az adatot tehát nem a testhez, hanem egymáshoz
+képest kell mérni. Ha például egy zavar mindkét vezetéken +1 V-ot emel,
+a recesszív szintből 3,5 V és 3,5 V lesz, a különbség pedig továbbra is
+0 V – ezért a CAN nagyon zavartűrő.</p>
+<p><strong>Számítás.</strong> Ha domináns bitnél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-H}} = 3{,}5\,\text{V}</annotation></semantics></math>
 és
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub><mo>=</mo><mn>1</mn><mo>,</mo><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-L}} = 1{,}4\,\text{V}</annotation></semantics></math>.</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><mn>3</mn><mo>,</mo><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>1</mn><mo>,</mo><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>2</mn><mo>,</mo><mn>2</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
-U_{\text{diff}} = 3{,}6\,\text{V} - 1{,}4\,\text{V} = 2{,}2\,\text{V}
-</annotation></semantics></math></p>
-<p>Ez domináns bitként értelmezhető. Ha egy későbbi pillanatban mindkét
-vezeték
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>-ot
-mutat, akkor a differenciális feszültség:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
-U_{\text{diff}} = 2{,}5\,\text{V} - 2{,}5\,\text{V} = 0\,\text{V}
-</annotation></semantics></math></p>
-<p>ez recesszív állapot.</p>
-<h4 data-number="32.2.8.3"
-id="példa-nyugalmi-áram-és-akkumulátor-lemerülés"><span
-class="header-section-number">32.2.8.3</span> 3. példa: nyugalmi áram és
-akkumulátor-lemerülés</h4>
-<p><strong>Számítás.</strong> Egy jármű gyári nyugalmi áram-határa
-legyen
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">40\,\text{mA}</annotation></semantics></math>,
-a beépített akkumulátor kapacitása
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>70</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Ah</mtext></mrow><annotation encoding="application/x-tex">70\,\text{Ah}</annotation></semantics></math>.
-Tegyük fel, hogy egy hibás vezérlő miatt a mért nyugalmi áram
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>200</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">200\,\text{mA}</annotation></semantics></math>,
-vagyis
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>20</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow><annotation encoding="application/x-tex">0{,}20\,\text{A}</annotation></semantics></math>.
-Ha az akkumulátor a hasznos kapacitásának feléig engedhető le, akkor a
-rendelkezésre álló töltésmennyiség:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mtext mathvariant="normal">felhasználható</mtext></msub><mo>≈</mo><mn>70</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Ah</mtext><mo>⋅</mo><mn>0</mn><mo>,</mo><mn>5</mn><mo>=</mo><mn>35</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Ah</mtext></mrow><annotation encoding="application/x-tex">
-C_{\text{felhasználható}} \approx 70\,\text{Ah} \cdot 0{,}5 = 35\,\text{Ah}
-</annotation></semantics></math></p>
-<p>A merülési idő hozzávetőlegesen:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mn>35</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Ah</mtext></mrow><mrow><mn>0</mn><mo>,</mo><mn>20</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow></mfrac><mo>=</mo><mn>175</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">h</mtext><mo>≈</mo><mn>7</mn><mo>,</mo><mn>3</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">nap</mtext></mrow><annotation encoding="application/x-tex">
-t = \frac{35\,\text{Ah}}{0{,}20\,\text{A}} = 175\,\text{h} \approx 7{,}3\,\text{nap}
-</annotation></semantics></math></p>
-<p>Ha a jármű valódi nyugalmi árama a gyári határon belül, például
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">40\,\text{mA}</annotation></semantics></math>
-lenne, akkor:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mn>35</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Ah</mtext></mrow><mrow><mn>0</mn><mo>,</mo><mn>040</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow></mfrac><mo>=</mo><mn>875</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">h</mtext><mo>≈</mo><mn>36</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">nap</mtext></mrow><annotation encoding="application/x-tex">
-t = \frac{35\,\text{Ah}}{0{,}040\,\text{A}} = 875\,\text{h} \approx 36\,\text{nap}
-</annotation></semantics></math></p>
-<p>Ez szemlélteti, miért okozhat egyetlen éber vezérlő néhány nap alatt
-lemerült akkumulátort. A számítás erős egyszerűsítés; a tényleges
-merülési időt a hőmérséklet, az akkumulátor öregedése és a rendszeres
-indítások is befolyásolják.</p>
-<h3 data-number="32.2.9" id="minőségellenőrzés"><span
-class="header-section-number">32.2.9</span> Minőségellenőrzés</h3>
-<p>A buszjavítás minőségét csak többlépéses ellenőrzéssel szabad
-elfogadni.</p>
-<p><strong>Ellenőrzőlista buszjavítás után</strong></p>
-<ul>
-<li>A gyújtás bekapcsolása után a rendszerteszter minden korábban nem
-válaszoló vezérlőt elér.</li>
-<li>A hibakódok törölhetők, és próbaút után nem térnek vissza.</li>
-<li>A CAN-H–CAN-L lezáró ellenállás a gyártói adat szerinti tartományban
-van, feszültségmentes állapotban mérve.</li>
-<li>Az oszcilloszkópos jelalak éles, a domináns és recesszív szintek a
-gyártói tűrésen belül vannak.</li>
-<li>A sérült csatlakozó tisztítása vagy cseréje után nincs zöld oxid, a
-tömítőelemek vissza vannak szerelve.</li>
-<li>Az alvó üzem után a nyugalmi áram a gyártói határ alatt van.</li>
-<li>A javítás dokumentálva van, a hibakódok és a mérési értékek a
-munkalapon szerepelnek.</li>
-</ul>
-<h3 data-number="32.2.10" id="valós-életbeli-alkalmazás"><span
-class="header-section-number">32.2.10</span> Valós életbeli
-alkalmazás</h3>
-<p><strong>Ügyfélpanasz.</strong> Egy dízel személyautó
-ABS-visszajelzője menet közben kigyulladt, és a teszter az U0121 kódot
-tárolta: nincs kommunikáció az ABS/ESP vezérlővel. A motorvezérlővel a
-teszter tudott kommunikálni, tehát a diagnosztikai műszer és a DLC
-alapműködése rendben volt.</p>
-<p><strong>Vizsgálat.</strong> A szerelő először az ABS-vezérlő
-biztosítékait, tápfeszültségét és testpontját ellenőrizte; ezek rendben
-voltak. Feszültségmentesítés után a DLC-n CAN-H és CAN-L között
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>
-körüli ellenállást mért, ezért a lezáró ellenállásokkal nem volt gond. A
-gyújtás ráadása után a multiméter a CAN-L vonalon gyanúsan alacsony,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>2</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">1{,}2\,\text{V}</annotation></semantics></math>
-körüli feszültséget mutatott. Oszcilloszkópon a CAN-L jel nem a várt
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">1{,}5</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>
-között mozgott, hanem erősen zajos volt, és a busz időnként
-hibakereteket küldött.</p>
-<p><strong>Ok.</strong> A bal első kerékjárat mögött futó kábelköteg
-egyik gumitömítése sérült volt, a csatlakozóba nedvesség jutott. A CAN-L
-érintkezőn zöld korróziós réteg képződött, ami időszakos testzárlatot
-okozott. A hiba hőmérséklet- és rázkódásfüggő volt, ezért csak időnként
-jelentkezett.</p>
-<p><strong>Javítás és ellenőrzés.</strong> A szerelő a gyártói javítási
-utasítás szerint kicserélte a sérült csatlakozóházat és a CAN-L
-javítóvezetéket, majd visszaállította a kábelköteg tömítését. A javítás
-után az oszcilloszkópos jelalak tiszta lett, az U0121 kód törölhető
-volt, és próbaút után nem tért vissza. A nyugalmi áram alvó üzemben a
-gyári határon belül maradt.</p>
-<h3 data-number="32.2.11"
-id="gyakorlati-útmutató-can-buszhiba-behatárolása"><span
-class="header-section-number">32.2.11</span> Gyakorlati útmutató:
-CAN-buszhiba behatárolása</h3>
-<p><strong>Cél:</strong> A nem kommunikáló vezérlő hátterének
-behatárolása anélkül, hogy alkatrészt cserélnénk találomra.</p>
-<p><strong>Jármű- és adatazonosítás:</strong> Alvázszám, motorszám,
-modellév, felszereltség, gyártói diagnosztikai utasítás és aktuális
-kapcsolási rajz.</p>
-<p><strong>Szerszámok, mérőeszközök, anyagok:</strong> Multiméter CAT
-III besorolással, kétcsatornás oszcilloszkóp megfelelő szondákkal,
-rendszerteszter, gyártói javítóhuzal és vízzáró hüvely,
-csatlakozótisztító, hőzsugor cső, kéziszerszámok, munkalap.</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-L}} = 1{,}5\,\text{V}</annotation></semantics></math>,
+akkor<br />
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>−</mo><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+U_{\text{diff}} &amp;= U_{\text{CAN-H}} - U_{\text{CAN-L}} \\
+&amp;= 3{,}5\,\text{V} - 1{,}5\,\text{V} = 2{,}0\,\text{V} .
+\end{aligned}</annotation></semantics></math><br />
+Recesszív bitnél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-H}} \approx 2{,}5\,\text{V}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-L}} \approx 2{,}5\,\text{V}</annotation></semantics></math>,
+tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>≈</mo><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{diff}} \approx 0\,\text{V}</annotation></semantics></math>.
+Ez a kettes számrendszerbeli
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0</mn><annotation encoding="application/x-tex">0</annotation></semantics></math>
+megfeleltetése (domináns = logikai
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0</mn><annotation encoding="application/x-tex">0</annotation></semantics></math>,
+recesszív = logikai
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>
+a CAN keretben).</p>
+<p>A Low-speed (hibatűrő) CAN (ISO 11898-3) 125 kbit/s-ig, magasabb
+jelszintekkel és vonalankénti lezárással dolgozik, így egyik vezeték
+hibája (szakadás, testzárlat) esetén is továbbítani képes az adatot
+egyvezetékes üzemben. Itt a nagy sebességű CAN-nál tanult 60 Ω nem
+érvényes; a lezárási értékek gyártói adatok (ellenőrizendő).</p>
+<h3 data-number="32.1.6" id="a-can-üzenetkeret-és-az-arbitráció"><span
+class="header-section-number">32.1.6</span> A CAN üzenetkeret és az
+arbitráció</h3>
+<p>A CAN klasszikus adatkerete a következő fő részekből áll:
+<strong>SOF</strong> (start of frame, a keret kezdete),
+<strong>azonosító</strong> (identifier, standard esetben 11 bit,
+kiterjesztett változatban 29 bit), <strong>vezérlőmező</strong>, amely
+az adatbájtok számát (DLC) és a formátumjelzőket tartalmazza,
+<strong>adatmező</strong> (klasszikus CAN: 0–8 bájt),
+<strong>CRC</strong> ellenőrzőösszeg, <strong>ACK</strong> nyugtázó
+mező, és <strong>EOF</strong> (end of frame). A CAN FD (Flexible
+Data-rate) további fejlesztése nagyobb adatmezőt (gyakorlatilag 64
+bájtig, ellenőrizendő: aktuális ISO 11898-1 kiadás) és az adatfázisban
+nagyobb bitsebességet tesz lehetővé, miközben az arbitrációs fázis
+lassabb marad a kompatibilitás miatt.</p>
+<p>Az <strong>arbitráció</strong> során az azonosító mező bitjeit minden
+adó egyszerre küldi, és egyszerre figyeli a buszt. Ha egy adó recesszív
+bitet írna, de a buszon domináns bitet lát, akkor elveszítette az
+arbitrációt, és azonnal vételi módba kapcsol. Mivel a domináns bit a
+logikai
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0</mn><annotation encoding="application/x-tex">0</annotation></semantics></math>,
+és a busz bitértékét a domináns határozza meg, az <strong>alacsonyabb
+numerikus értékű azonosító</strong> élvez prioritást. Például ha a
+motor-ECU üzenetének azonosítója
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>100</mn></mrow><annotation encoding="application/x-tex">0x100</annotation></semantics></math>
+(azaz 256 decimálisan), az ABS üzeneté pedig
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>0</mn><mi>F</mi><mn>0</mn></mrow><annotation encoding="application/x-tex">0x0F0</annotation></semantics></math>
+(240 decimálisan), akkor az ABS üzenet nyer, mert 11 biten
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>100</mn><mo>=</mo><mn>001</mn><mspace width="0.167em"></mspace><mn>0000</mn><mspace width="0.167em"></mspace><mn>0000</mn></mrow><annotation encoding="application/x-tex">0x100 = 001\,0000\,0000</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>0</mn><mi>F</mi><mn>0</mn><mo>=</mo><mn>000</mn><mspace width="0.167em"></mspace><mn>1111</mn><mspace width="0.167em"></mspace><mn>0000</mn></mrow><annotation encoding="application/x-tex">0x0F0 = 000\,1111\,0000</annotation></semantics></math>;
+az első eltérő bitnél (balról a 3.) az ABS domináns
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0</mn><annotation encoding="application/x-tex">0</annotation></semantics></math>-t
+küld, a motor-ECU recesszív
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>-et,
+ezért a motor-ECU elveszíti az arbitrációt.</p>
+<figure id="fig-au115-1">
+<div class="fig-interactive"><iframe src="figures/html/au115-1.html" title="CAN-H és CAN-L jelszintek domináns és recesszív bitnél, valamint három azonosító bitenkénti arbitrációja." loading="lazy" style="width:100%;border:0;height:520px"></iframe><noscript><img src="figures/img/au115-1.png" style="width:90.0%"
+alt="CAN-H és CAN-L jelszintek domináns és recesszív bitnél, valamint három azonosító bitenkénti arbitrációja." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/au115-1.png" style="width:90.0%"
+alt="CAN-H és CAN-L jelszintek domináns és recesszív bitnél, valamint három azonosító bitenkénti arbitrációja." /></details></div>
+<figcaption>CAN-jelszintek és arbitráció: (a) CAN-H (folytonos) és CAN-L
+(szaggatott) egy 10 bites mintán, alatta a különbségi feszültség; (b) a
+3. feladat három azonosítójának bitenkénti arbitrációja – A a 3. átvitt
+bitnél (8-as bitindex), B az 5. átvitt bitnél (6-os bitindex) esik ki, C
+nyer (szemléltető, nem mért jel)</figcaption>
+</figure>
+<p>Az ábra (a) részén látszik, hogy domináns bitnél a két vezeték
+szétválik (3,5 V és 1,5 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>≈</mo><mn>2</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{diff}} \approx 2\,\text{V}</annotation></semantics></math>),
+recesszív bitnél mindkettő 2,5 V-on van. A (b) rész a busz „huzalozott
+ÉS” viselkedését mutatja: a busz szintje minden bitnél a domináns 0, ha
+legalább egy adó 0-t küld; az az adó, amely 1-et küld, de 0-t lát a
+buszon, kiesik. Az ábra a „kiesik a N. bitnél” felirattal a bitindexet
+(a 10-től 0-ig visszaszámolt helyiértéket) adja, a szöveg az átvitt bit
+sorszámát (balról számolva): a 8-as bitindex a 3., a 6-os az 5. átvitt
+bit. Az interaktív változatban az arbitráció bitenként léptethető, és
+saját hexadecimális azonosítók is kipróbálhatók.</p>
+<h3 data-number="32.1.7"
+id="lin-flexray-most-és-autóipari-ethernet"><span
+class="header-section-number">32.1.7</span> LIN, FlexRay, MOST és
+autóipari Ethernet</h3>
+<p>A <strong>LIN</strong> (Local Interconnect Network) egy
+<strong>egyvezetékes, master–slave</strong> busz, jellemzően 19,2 kbit/s
+sebességgel. A LIN-hálózaton egy master egység ütemezi a kommunikációt,
+a slave-ek csak válaszolnak. A LIN olcsó, ezért az ablakemelők, tükrök,
+eső­szenzor, ülésállítás, kapcsolópanelek és hasonló, nem idő­kritikus
+komfortfunkciók hálózata. A LIN jele nem differenciális, hanem egyetlen
+vezetéken a járműtesthez képest változik, így zavartűrése kisebb, mint a
+CAN-é. Nyugalmi (recesszív) állapotban a LIN-vezeték az
+akkumulátorfeszültség közelében van (a master felhúzó ellenállása
+miatt), domináns bitnél a test közelébe húzzák; multiméterrel forgalom
+közben az átlag az akkumulátorfeszültség és a test közötti érték,
+oszcilloszkóppal kb. 0–12 V közötti négyszögjel látható (ellenőrizendő:
+gyártói adat). A LIN-t sokszor egy CAN-ról kapott gateway-en keresztül
+érik el.</p>
+<p>A <strong>FlexRay</strong> nagy sebességű (10 Mbit/s),
+determinisztikus, hibatűrő busz, amelyet elsősorban a futómű, x-by-wire
+és nagy biztonság­kritikus hajtáslánci rendszerek használnak. Két
+független csatornával és időosztásos ütemezéssel dolgozik, így
+garantálható, hogy egy üzenet adott időn belül célba ér. A FlexRay
+fizikai rétege is differenciális, és gyakran csillagtopológiát használ
+aktív hubokkal. A költsége magas, ezért a tömegpiaci autókban ritkább, a
+prémium és a biztonság­kritikus alkalmazásokban viszont elterjedt.</p>
+<p>A <strong>MOST</strong> (Media Oriented Systems Transport) elsősorban
+<strong>optikai szálas gyűrű</strong>, amely a multimédia- és
+infotainment-rendszerek nagy sávszélességű összeköttetésére szolgál. A
+MOST150 már 150 Mbit/s sebességet érhet el, és az audio-, video- és
+navigációs adatok átvitelére optimalizálták. Az optikai szál immunis az
+elektromágneses zavarokra, nem sugároz, de a csatlakozók és a szálak
+kezelése gondos munkát igényel, és a törés, szennyeződés azonnal hibát
+okoz.</p>
+<p>Az <strong>autóipari Ethernet</strong> az utóbbi években terjed
+leginkább a vezetőtámogató rendszerek (ADAS) kameráinak, radarjainak és
+a fedélzeti szoftverfrissítés (OTA) adatforgalmának kiszolgálására. A
+szabványos Ethernet a hagyományos irodai hálózatból származik, de a
+járműipari változat <strong>egyetlen csavart érpáron</strong> is működik
+(100BASE-T1, 1000BASE-T1), ami csökkenti a kábel súlyát és költségét. Az
+Ethernet csillagtopológiát használ switch-ekkel, jól skálázható, és
+lehetővé teszi a TCP/IP protokollcsalád használatát, ami a gyártói és
+diagnosztikai kommunikációt is modernizálja.</p>
+<h3 data-number="32.1.8" id="topológiák-és-a-gateway"><span
+class="header-section-number">32.1.8</span> Topológiák és a gateway</h3>
+<p>A busz­hálózat topológiája azt írja le, hogy a csomópontok milyen
+elrendezésben kapcsolódnak egymáshoz. A CAN alapvetően
+<strong>busz</strong> topológiájú: minden résztvevő ugyanarra a közös
+vezetékre csatlakozik, a busz végein lezárásokkal. A LIN többnyire
+egyvezetékes busz vagy kis csillag, a FlexRay busz vagy csillag, a MOST
+gyűrű, az Ethernet pedig csillag. A gyakorlatban a modern járművekben
+több különböző busz létezik egymás mellett, és ezeket
+<strong>gateway</strong> köti össze. A gateway lehet külön
+vezérlőegység, vagy egy meglévő egység (például műszeregység,
+komfort-ECU) része. A feladata, hogy az egyik buszról érkező üzenetet a
+másik buszra átemelje, szűrje és konvertálja; ezen keresztül éri el a
+diagnosztikai műszer is a különböző hálózatokat. Ha a gateway nem
+működik, egyes alrendszerek közötti kommunikáció megszakad, bár a
+lokális buszokon az adatforgalom még fennállhat.</p>
+<p>A következő rétegábra a járműhálózati hierarchiát szemlélteti: alul
+az olcsó érzékelő/aktuátor szintek, felette a funkcionális buszok, majd
+a központi gateway, végül a nagy sávszélességű infotainment és ADAS
+hálózatok.</p>
+<figure>
+<img src="assets/au115-diagram-2.png"
+alt="Járműhálózati hierarchia (szemléltető vázlat) - A mai járművekben a LIN érzékelő/aktuátor szinten, a CAN és FlexRay a funkcionális ECU-k között, az Ethernet és MOST pedig a nagy sávszélességű rendszerek felé használatos. A konkrét architektúra gyártónként eltér (ellenőrizendő: gyártói adat)." />
+<figcaption aria-hidden="true">Járműhálózati hierarchia (szemléltető
+vázlat) - A mai járművekben a LIN érzékelő/aktuátor szinten, a CAN és
+FlexRay a funkcionális ECU-k között, az Ethernet és MOST pedig a nagy
+sávszélességű rendszerek felé használatos. A konkrét architektúra
+gyártónként eltér (ellenőrizendő: gyártói adat).</figcaption>
+</figure>
+<h3 data-number="32.1.9" id="minőségellenőrzés"><span
+class="header-section-number">32.1.9</span> Minőségellenőrzés</h3>
+<p>A CAN-hálózat ellenőrzésekor a három leggyakoribb művelet a lezáró
+ellenállás mérése, a differenciális feszültségek mérése multiméterrel,
+valamint az oszcilloszkópos jelalak­vizsgálat. Fontos, hogy a
+vezérlőegységek csatlakozóinak bontása és mérése előtt a gyújtást ki
+kell kapcsolni, a gyártói várakozási időt be kell tartani, és a gyártói
+rajz alapján kell azonosítani a CAN-H, CAN-L és a testpontokat. A mérés
+során a csatlakozókat óvatosan kell kezelni, hogy a sérülékeny tűk ne
+hajoljanak meg.</p>
 <p><strong>Biztonsági korlát.</strong> A feladat tanműhelyi környezetre,
 oktató felügyeletére és a gyártói javítási utasítás betartására
-vonatkozik; a megadott értékek tanulási példák. A mérést
-feszültségmentes állapotban és a gyártói óvintézkedések szerint
-végezzük. Nagyfeszültségű (HV) járművön előbb a HV-feszültségmentesítést
-csak arra kiképzett, jogosult személy végezheti el.</p>
-<p><strong>Környezetvédelem.</strong> A csatlakozótisztítóból és a
-sérült vezetékdarabokból származó hulladékot az anyagbiztonsági adatlap
-és a helyi veszélyeshulladék-szabályzat szerint gyűjtsük, ne öntsük
-csatornába.</p>
-<p><strong>Lépések</strong></p>
+vonatkozik; a megadott értékek tanulási példák. A gyújtás kikapcsolását
+és az akkumulátor lekötését a gyártói eljárás szerint, a hibrid és
+elektromos járművek nagyfeszültségű rendszerére vonatkozó előírások
+betartásával kell végezni (ha releváns).</p>
+<p><strong>Gyakorlat.</strong> A lezáró ellenállás ellenőrzéséhez a
+járművön keresd meg a CAN-busz legkönnyebben elérhető csatlakozóját,
+általában a diagnosztikai csatlakozó közelében vagy a gyártói kapcsolási
+rajz szerint. Kapcsold ki a gyújtást, vedd el a kulcsot, kösd le az
+akkumulátor negatív saruját a gyártói eljárás szerint (adatmentés!), és
+várd meg a gyártó előírta időt (ellenőrizendő); csak ezután, a hálózat
+feszültségmentes állapotában mérd meg multiméterrel a CAN-H és a CAN-L
+közötti ellenállást. Ép hálózaton a várt érték körülbelül 60 Ω (két 120
+Ω párhuzamosan), de a gyártói előírás ettől eltérhet. Ha 120 Ω-ot mérsz,
+az egyik lezárás szakadt vagy hiányzik; ha nagyon alacsony értéket,
+akkor rövidzárra vagy harmadik lezáró ellenállásra gyanakodj. A mérés
+után győződj meg arról, hogy a csatlakozókat visszaillesztetted.</p>
+<p><strong>Figyelem.</strong> A CAN-hálózaton multiméterrel feszültséget
+mérni csak a gyártói áramútrajz és a megfelelő mérési pontok ismeretében
+szabad. A buszvezetékeket tilos testre vagy tápfeszültségre kötni, mert
+a vezérlőegységek megsérülhetnek.</p>
+<h3 data-number="32.1.10" id="valós-életbeli-alkalmazás"><span
+class="header-section-number">32.1.10</span> Valós életbeli
+alkalmazás</h3>
+<p>Egy szervizbe érkezik egy személygépkocsi azzal a panasszal, hogy a
+műszeregység időnként nem mutatja a hűtőfolyadék-hőmérsékletet és a
+motorfordulatszámot, a hibakódmemóriában pedig kommunikációs hibák
+találhatók a hajtáslánci CAN buszra vonatkozóan. A járművön a
+hajtáslánci CAN csatlakozóját megkeresve a gyújtás kikapcsolása után a
+CAN-H és CAN-L között 120 Ω-ot mérünk, nem pedig a várt 60 Ω-ot. Ez arra
+utal, hogy az egyik 120 Ω-os lezáró ellenállás hiányzik vagy szakadt. A
+gyártói rajz szerint az egyik lezárás a motor-ECU-ban, a másik egy jobb
+oldali csatlakozó­házban található. A csatlakozóház megbontásánál
+kiderül, hogy az egyik tű korrodált, és a lezáró ellenállás nem
+érintkezik. A csatlakozó tisztítása, a tű kicserélése és a csatlakozó­ház
+rögzítése után az ellenállásmérés már 60 Ω-ot mutat. A hibakódok törlése
+és próbaút után a műszeregység ismét megbízhatóan dolgozik. A hiba
+gyökere a korrózió okozta szakadás volt; a lezárás hiánya a
+jelvisszaverődések miatt adatvesztést okozott.</p>
+<h3 data-number="32.1.11" id="tipikus-hibák"><span
+class="header-section-number">32.1.11</span> Tipikus hibák</h3>
+<p><strong>Hiba.</strong> A technikus a testhez mért CAN-H vagy CAN-L
+feszültségből (multiméteres átlagból) az üzenetforgalom épségére
+következtet. A testhez mért feszültség (jellemzően kb. 2,6 V a CAN-H és
+kb. 2,4 V a CAN-L vezetéken forgalom közben; ellenőrizendő) a zárlatok –
+testzárlat, tápzárlat, CAN-H–CAN-L zárlat – felismerésére jó, a bitek és
+a keretek vizsgálatához azonban kétcsatornás oszcilloszkóp kell, amelyen
+a két jel tükörképe és a különbségük is látszik; a vevő a két vezeték
+különbségét értékeli.</p>
+<p><strong>Hiba.</strong> A lezáró ellenállás mérésénél a busz
+feszültség alatt vagy túl korán, a kondenzátorok kisülése előtt mérnek,
+így a mért érték torz. Mindig a gyártói utasítás szerinti nyugalmi
+állapotban és megfelelő várakozási idő után mérjünk.</p>
+<p><strong>Hiba.</strong> A CAN, LIN és FlexRay buszokat összekeverik,
+mert mindegyiknek van „CAN-jellegű” diagnosztikája. Pedig fizikai
+rétegükben és protokolljukban alapvetően eltérnek; a LIN egyvezetékes, a
+FlexRay kétcsatornás, időosztásos, a CAN pedig arbitrációs. A hibát az
+áramútrajz és a gyártói besorolás figyelmen kívül hagyása okozza.</p>
+<h3 data-number="32.1.12" id="önellenőrzés"><span
+class="header-section-number">32.1.12</span> Önellenőrzés</h3>
 <ol type="1">
-<li><strong>Tünet és hibakódok rögzítése.</strong> Olvassuk ki az összes
-vezérlő hibakódját, és jegyezzük fel, mely vezérlők nem
-válaszolnak.</li>
-<li><strong>Tápellátás ellenőrzése.</strong> Az érintett vezérlő
-biztosítékait, testpontjait és tápfeszültségét mérjük meg.</li>
-<li><strong>Feszültségmentesítés.</strong> Kapcsoljuk ki a gyújtást,
-kössük le az akkumulátort a gyártói előírás szerint, és várjunk a
-megadott ideig.</li>
-<li><strong>Lezáró ellenállás mérése.</strong> A DLC-n CAN-H és CAN-L
-között mérjünk ellenállást. Egészséges kétterminálos buszon jellemzően
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>
-körüli értéket várunk <strong>(ellenőrizendő: gyártói
-adat)</strong>.</li>
-<li><strong>Zárlatvizsgálat.</strong> Mérjünk ellenállást a CAN-H és a
-test, a CAN-L és a test, majd a CAN-H és a
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">12\,\text{V}</annotation></semantics></math>-os
-táp, valamint a CAN-L és a táp között. Szakadás vagy zárlat jele esetén
-a gyártói kapcsolási rajz alapján keressük meg a hibás szakaszt.</li>
-<li><strong>Feszültség-visszakapcsolás után nyugalmi feszültség
-mérése.</strong> Gyújtás bekapcsolva mérjük a CAN-H és a CAN-L testhez
-mért feszültségét (multiméterrel forgalom közben kb. 2,5–2,7 V, illetve
-2,3–2,5 V átlag, ellenőrizendő). A tartós
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">0\,\text{V}</annotation></semantics></math>
-vagy
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">12\,\text{V}</annotation></semantics></math>
-közeli érték zárlatra utal.</li>
-<li><strong>Oszcilloszkópos vizsgálat.</strong> Két csatornával mérjük a
-CAN-H és a CAN-L jelet, és értékeljük az A−B differenciális jelet.
-Keressünk ellaposodó, ferde vagy hiányzó jelet.</li>
-<li><strong>Vezérlők szakszerű leválasztása.</strong> Egyesével bontsuk
-le az érintett buszág vezérlőit, és figyeljük, hogy a jel visszatér-e. A
-leválasztás előtt a gyújtás legyen kikapcsolva.</li>
-<li><strong>Csatlakozók és kábelköteg ellenőrzése.</strong> Vizsgáljuk
-meg a csatlakozókat korrózió, sérült tömítés, kihúzódott érintkező és
-becsípődött vezeték szempontjából.</li>
-<li><strong>Javítás.</strong> Cseréljük a sérült vezetéket vagy
-csatlakozót a gyártói javítási eljárás szerint.</li>
-<li><strong>Záró ellenőrzés.</strong> Töröljük a hibakódokat, végezzünk
-próbaút, majd ellenőrizzük az újraolvasás eredményét, a kommunikációt és
-a nyugalmi áramot.</li>
-<li><strong>Dokumentálás.</strong> A munkalapon rögzítsük a mért
-ellenállásokat, a hibakódokat, a javítás módját és a záró
-méréseket.</li>
+<li>Igaz-e, hogy a CAN-H és CAN-L közötti lezáró ellenállások párhuzamos
+eredője miatt 60 Ω a várt érték, ha mindkét 120 Ω-os lezáró ellenállás
+ép? Indokold röviden.</li>
+<li>Mi a különbség a domináns és a recesszív bit között a CAN fizikai
+rétegén?</li>
+<li>Melyik üzenet nyer CAN arbitráció esetén: az azonosító
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>200</mn></mrow><annotation encoding="application/x-tex">0x200</annotation></semantics></math>
+vagy az azonosító
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>1</mn><mi>A</mi><mn>0</mn></mrow><annotation encoding="application/x-tex">0x1A0</annotation></semantics></math>?
+Miért?</li>
+<li>Miért van szükség gatewayre egy modern járműben, ha több különböző
+busz (CAN, LIN, FlexRay, Ethernet) van?</li>
+<li>Igaz-e, hogy a LIN busz sebessége nagyobb, mint a CAN High-speed
+sebessége? Indokold.</li>
+<li>Milyen mérési eredmény utal szakadt lezáró ellenállásra, ha a CAN-H
+és CAN-L közötti ellenállást mérjük?</li>
 </ol>
-<h3 data-number="32.2.12" id="tipikus-hibák"><span
-class="header-section-number">32.2.12</span> Tipikus hibák</h3>
-<p><strong>Hiba: feszültség alatt mérünk ellenállást.</strong> A szerelő
-a gyújtást bekapcsolva méri a CAN-H és CAN-L közötti ellenállást. A
-műszer akár sérülhet, a mért érték pedig használhatatlan. Helyes:
-feszültségmentesítés után mérni.</p>
-<p><strong>Hiba: a multiméter átlagértékéből ítéljük meg a
-buszt.</strong> Aktív kommunikáció közben a digitális feszültségmérő
-változó, zajos értéket mutathat, ezért a szerelő tévesen vezérlőhibát
-állapít meg. Helyes: oszcilloszkóppal vizsgálni a busz időbeli
-jelalakját.</p>
-<p><strong>Hiba: csak a lezáró ellenállásra hagyatkozunk.</strong> A
-lezáró ellenállás mérése lehet
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>,
-miközben egy vezérlő mégsem kommunikál, mert az adott vezérlőhöz vezető
-ág szakadt, vagy a vezérlő tápellátása hiányzik. Helyes: a teljes
-hibakeresési láncot követni.</p>
-<p><strong>Hiba: azonnal vezérlőt cserélünk.</strong> U0121 hibakódnál a
-tapasztalatlan szerelő egyből ABS-vezérlőt rendel. Valójában gyakrabban
-csatlakozó-, tápellátási vagy vezetékhiba áll a háttérben. Helyes:
-először a vezeték és a csatlakozó vizsgálata.</p>
-<p><strong>Hiba: nem dokumentáljuk a leválasztott vezérlőket.</strong> A
-diagnosztika során keletkezett hibakódokat elfelejtik törölni, így a
-javítás után zavaró, régi hibakódok maradnak a rendszerben. Helyes: a
-folyamatot jegyzőkönyvezni, a végén minden hibakódot törölni és
-újraolvasni.</p>
-<h3 data-number="32.2.13" id="önellenőrzés"><span
-class="header-section-number">32.2.13</span> Önellenőrzés</h3>
-<ol type="1">
-<li>Egészséges nagysebességű CAN-buszon a CAN-H és a CAN-L között a
-diagnosztikai csatlakozónál mért ellenállás jellemzően
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>.
-Igaz vagy hamis? Indokold röviden.</li>
-<li>Milyen feszültségeket várunk nyugalmi, recesszív állapotban a CAN-H
-és a CAN-L vonalon?</li>
-<li>Egy vezérlő nem kommunikál. A lezáró ellenállás mérése
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>,
-a CAN-H és a CAN-L nyugalmi feszültsége is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>.
-Magyarázd el, miért nem elég ez a mérés annak kizárásához, hogy az adott
-vezérlő ága szakadt.</li>
-<li>Mit jelent röviden az U0100 hibakód?</li>
-<li>Miért veszélyes vagy hibás a busz ellenállásának mérése bekapcsolt
-gyújtás mellett?</li>
-<li>Egy lezárt jármű nyugalmi árama
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>250</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">250\,\text{mA}</annotation></semantics></math>.
-Milyen hibára gyanakodhatunk?</li>
-</ol>
-<h3 data-number="32.2.14" id="feladatok"><span
-class="header-section-number">32.2.14</span> Feladatok</h3>
-<p><strong>1. feladat (A)</strong> Határozd meg a domináns és a
-recesszív bitszint fogalmát, és számítsd ki a differenciális
-feszültséget, ha
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>=</mo><mn>3</mn><mo>,</mo><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-H}} = 3{,}4\,\text{V}</annotation></semantics></math>
+<h3 data-number="32.1.13" id="feladatok"><span
+class="header-section-number">32.1.13</span> Feladatok</h3>
+<p><strong>1. feladat (A).</strong> Definiáld röviden az adatbusz, a
+differenciális jelátvitel és a gateway fogalmát.</p>
+<p><strong>2. feladat (A).</strong> Számítsd ki a CAN-H és CAN-L közötti
+differenciális feszültséget domináns bitnél, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-H}} = 3{,}6\,\text{V}</annotation></semantics></math>
 és
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub><mo>=</mo><mn>1</mn><mo>,</mo><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-L}} = 1{,}6\,\text{V}</annotation></semantics></math>.</p>
-<p><strong>2. feladat (A)</strong> Egy buszon két darab
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
-lezáró ellenállás van. Számítsd ki a várható ellenállást a CAN-H és a
-CAN-L között. Mekkora értéket mérnél, ha csak egy lezáró ellenállás
-venne részt az áramkörben?</p>
-<p><strong>3. feladat (B)</strong> A teszter U0121 hibakódot mutat. A
-lezáró ellenállás
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>,
-a nyugalmi feszültségek CAN-H és CAN-L vonalon is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>.
-Sorolj fel legalább három lehetséges okot, amelyeket ez az eredmény még
-nem zár ki, és írd le, milyen következő méréssel dönthetnéd el, hogy az
-ABS-vezérlőhöz vezető ág szakadt-e.</p>
-<p><strong>4. feladat (B)</strong> Kétcsatornás oszcilloszkópon az A
-csatorna a CAN-H jelet, a B csatorna a CAN-L jelet méri. Egy adott
-pillanatban az A csatorna
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>,</mo><mn>7</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">3{,}7\,\text{V}</annotation></semantics></math>-ot,
-a B csatorna
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>3</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">1{,}3\,\text{V}</annotation></semantics></math>-ot
-mutat. Számítsd ki a differenciális feszültséget, és magyarázd el, miért
-jobb a differenciális jel értékelése a különálló feszültségek
-helyett.</p>
-<p><strong>5. feladat (C)</strong> Egy járműben a kommunikáció
-időszakosan megszakad. A lezáró ellenállás
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>,
-az oszcilloszkópos jel általában jó, de a kábelköteg mozgatásakor a
-CAN-H jel néha ellaposodik. Melyik hibafajta a legvalószínűbb? Tervezd
-meg a hibakeresés lépéseit a járművön.</p>
-<p><strong>6. feladat (D)</strong> Egy szervizben a buszjavítás után az
-akkumulátor másnap reggelre lemerül. A mért nyugalmi áram
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>200</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">200\,\text{mA}</annotation></semantics></math>,
-a gyártói határ
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">40\,\text{mA}</annotation></semantics></math>.
-Magyarázd el, hogyan állapítható meg, melyik vezérlő nem alszik el, és
-milyen méréssel igazolod a javítás sikerét.</p>
-<h3 data-number="32.2.15" id="megoldások"><span
-class="header-section-number">32.2.15</span> Megoldások</h3>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-L}} = 1{,}4\,\text{V}</annotation></semantics></math>.
+Recesszív bitnél pedig
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-H}} = 2{,}5\,\text{V}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-L}} = 2{,}5\,\text{V}</annotation></semantics></math>.</p>
+<p><strong>3. feladat (B).</strong> CAN arbitráció: az A vezérlőegység
+azonosítója
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>300</mn></mrow><annotation encoding="application/x-tex">0x300</annotation></semantics></math>,
+a B egységé
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>2</mn><mi>F</mi><mn>0</mn></mrow><annotation encoding="application/x-tex">0x2F0</annotation></semantics></math>.
+A harmadik C egységé
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>2</mn><mi>A</mi><mn>0</mn></mrow><annotation encoding="application/x-tex">0x2A0</annotation></semantics></math>.
+Az adás előtt mindhárom azonosító bitfolyama elindul. Add meg, milyen
+sorrendben kapnak adásjogot, és indokold.</p>
+<p><strong>4. feladat (B).</strong> Egy CAN-hálózaton a két lezáró
+ellenállás mindegyike 120 Ω. Rajzold le a busz felépítését vázlatosan,
+és számítsd ki a CAN-H és CAN-L közötti várható egyenáramú ellenállást.
+Ha ez a 60 Ω helyett 80 Ω-ot mérsz, milyen hibára gyanakodhatsz?</p>
+<p><strong>5. feladat (C).</strong> Magyarázd el, miért okoz a hiányzó
+lezáró ellenállás a nagysebességű CAN buszon adatátviteli hibákat, még
+akkor is, ha az ellenállás értéke csak egy passzív elem. Milyen fizikai
+jelenség játszik szerepet?</p>
+<p><strong>6. feladat (D).</strong> Hibakeresés: egy járműben az egyik
+komfortrendszer (LIN buszon) nem kommunikál a masterrel. A LIN busz
+feszültsége testhez képest 0 V, a tápellátás 12 V jelen van, a slave
+egység csatlakozója ép. Milyen további mérést vagy ellenőrzést végeznél,
+és mi lehet a hiba?</p>
+<h3 data-number="32.1.14" id="megoldások"><span
+class="header-section-number">32.1.14</span> Megoldások</h3>
 <p><strong>Önellenőrzés – válaszok</strong></p>
 <ol type="1">
-<li>Hamis. Két darab
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
-lezáró ellenállás párhuzamos eredője
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>;
-a
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
-mérés egy lezáró hiányára utalhat.</li>
-<li>Mindkét vonal jellemzően körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>-on
-van.</li>
-<li>A
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>
-és a nyugalmi
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>
-csak a busz alapállapotát mutatja; az adott vezérlőhöz vezető rövid
-szakasz is lehet szakadt. A vezérlőcsatlakozónál folytonosság-,
-feszültség- és oszcilloszkópos méréssel kell tovább vizsgálni.</li>
-<li>Nincs kommunikáció a motorvezérlővel.</li>
-<li>A feszültség alatt lévő áramkör ellenállásmérése hamis értéket
-adhat, és a műszert károsíthatja; emellett balesetveszélyes is
-lehet.</li>
-<li>Arra, hogy valamelyik vezérlő nem lép alvó üzembe, vagy egy
-fogyasztó a busz ébresztő hálózatát folyamatosan indítja, ezért a jármű
-nyugalmi árama túl magas.</li>
+<li>Igaz. Két azonos, 120 Ω-os ellenállás párhuzamosan:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">e</mtext></msub><mo>=</mo><mfrac><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><mn>2</mn></mfrac><mo>=</mo><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{\text{e}} = \frac{120\,\Omega}{2} = 60\,\Omega</annotation></semantics></math>.</li>
+<li>Domináns bitnél a CAN-H és CAN-L között körülbelül 2 V különbség van
+(CAN-H magasabb, CAN-L alacsonyabb), recesszív bitnél a különbség közel
+nulla (mindkettő kb. 2,5 V).</li>
+<li>Az alacsonyabb azonosító nyer, mert az arbitrációban a domináns
+(logikai 0) bit uralkodik. A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>1</mn><mi>A</mi><mn>0</mn></mrow><annotation encoding="application/x-tex">0x1A0</annotation></semantics></math>
+(decimálisan kisebb, mint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>200</mn></mrow><annotation encoding="application/x-tex">0x200</annotation></semantics></math>)
+nyer.</li>
+<li>A gateway továbbítja és szűri az üzeneteket a különböző buszok
+között, mivel azok fizikai rétege, sebessége és protokollja eltérő;
+közvetlen összekötésük nem lehetséges vagy nem megbízható.</li>
+<li>Hamis. A LIN jellemző sebessége 19,2 kbit/s, a CAN High-speed akár 1
+Mbit/s is lehet, tehát a CAN gyorsabb.</li>
+<li>Ha a CAN-H és CAN-L közötti ellenállás 120 Ω (és nem 60 Ω), az egyik
+lezáró ellenállás hiányzik vagy szakadt.</li>
 </ol>
-<p><strong>1. feladat megoldása</strong></p>
-<p>Domináns bitnél a CAN-H és a CAN-L feszültsége eltávolodik, ezért a
-differenciális feszültség nagy. Recesszív bitnél a két feszültség közel
-azonos, ezért a differenciális feszültség közel nulla. A megadott
-értékekkel:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><mn>3</mn><mo>,</mo><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>1</mn><mo>,</mo><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>1</mn><mo>,</mo><mn>8</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
-U_{\text{diff}} = 3{,}4\,\text{V} - 1{,}6\,\text{V} = 1{,}8\,\text{V}
-</annotation></semantics></math></p>
-<p>Ez domináns bitként értelmezhető.</p>
-<p><strong>2. feladat megoldása</strong></p>
-<p>Két
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
-párhuzamos eredője:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">mért</mtext></msub><mo>=</mo><mfrac><mrow><mn>120</mn><mo>⋅</mo><mn>120</mn></mrow><mrow><mn>120</mn><mo>+</mo><mn>120</mn></mrow></mfrac><mo>=</mo><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">
-R_{\text{mért}} = \frac{120 \cdot 120}{120 + 120} = 60\,\Omega
-</annotation></semantics></math></p>
-<p>Ha csak egy lezáró ellenállás vesz részt, akkor a mérés
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>.</p>
-<p><strong>3. feladat megoldása</strong></p>
-<p>A lezáró ellenállás és a nyugalmi feszültség normális, ezért a hiba
-lehet például:</p>
+<p><strong>1. feladat megoldása.</strong></p>
 <ul>
-<li>az ABS-vezérlőhöz vezető saját buszág szakadt;</li>
-<li>az ABS-vezérlő tápellátásának hiánya egy rossz biztosító vagy
-testpont miatt;</li>
-<li>maga az ABS-vezérlő belső hibás.</li>
+<li><strong>Adatbusz:</strong> közös átviteli közeg, amelyre több ECU
+csatlakozik, és digitális üzenetekkel, meghatározott protokoll szerint
+kommunikál.</li>
+<li><strong>Differenciális jelátvitel:</strong> az információt két
+vezeték feszültségkülönbsége hordozza; a közös zavarófeszültségek
+kiesnek.</li>
+<li><strong>Gateway:</strong> átjáró, amely különböző buszrendszerek
+között továbbítja, szűri, esetleg konvertálja az üzeneteket.</li>
 </ul>
-<p>A szakadás eldöntéséhez a gyártói kapcsolási rajz alapján megkeressük
-az ABS-vezérlő CAN-csatlakozóját, feszültségmentes állapotban megmérjük
-a vezeték folytonosságát a DLC és az ABS-csatlakozó között, majd
-bekapcsolt gyújtásnál oszcilloszkóppal ellenőrizzük, hogy az ABS-vezérlő
-csatlakozóján ugyanaz a buszjel látható-e.</p>
-<p><strong>4. feladat megoldása</strong></p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><mn>3</mn><mo>,</mo><mn>7</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>1</mn><mo>,</mo><mn>3</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>2</mn><mo>,</mo><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
-U_{\text{diff}} = 3{,}7\,\text{V} - 1{,}3\,\text{V} = 2{,}4\,\text{V}
-</annotation></semantics></math></p>
-<p>A differenciális jel azért előnyös, mert a zavarok gyakran mindkét
-vezetéket azonos irányban emelik vagy süllyesztik, így a különbségképzés
-a közös zavart elnyomja. A vevő számára a domináns vagy recesszív
-állapotot éppen ez a különbség hordozza.</p>
-<p><strong>5. feladat megoldása</strong></p>
-<p>A legvalószínűbb időszakos szakadás vagy nagy átmeneti ellenállású
-csatlakozó a CAN-H ágban. A hibakeresés lépései:</p>
-<ol type="1">
-<li>A hibakódok kiolvasása és a nem válaszoló vezérlők rögzítése.</li>
-<li>A lezáró ellenállás és a tápfeszültségek ellenőrzése.</li>
-<li>A kábelköteg szakszerű, óvatos mozgatása közben az oszcilloszkópon a
-CAN-H jel figyelése.</li>
-<li>A gyanús köteg, csatlakozó vagy törési pont vizuális
-ellenőrzése.</li>
-<li>Feszültségmentes állapotban a szakasz folytonosságának és átmeneti
-ellenállásának mérése.</li>
-<li>Javítás után az oszcilloszkópos kép, a hibakódok és a nyugalmi áram
-ellenőrzése.</li>
-</ol>
-<p><strong>6. feladat megoldása</strong></p>
-<p>A
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>200</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">200\,\text{mA}</annotation></semantics></math>
-nyugalmi áram azt mutatja, hogy a hálózat nem alszik el. A nem alvó
-vezérlő megkereséséhez a járművet lezárjuk (az ajtózárakat és a
-motorháztető-kapcsolót csukott állásba állítjuk), az áramot lakatfogóval
-vagy áthidalással bekötött árammérővel mérjük, és megvárjuk a gyártói
-alvási időt (ellenőrizendő). Ezután a biztosítékokon eső feszültséget
-mérjük millivoltos tartományban, a biztosíték kihúzása nélkül (a kihúzás
-megszakítja a tápot, felébreszti a hálózatot és meghamisítja az
-eredményt); amelyiken a többinél nagyobb feszültség esik, annak az
-ágkörében folyik a többletáram (a biztosíték típusához tartozó mV–mA
-táblázat alapján, ellenőrizendő). Így találjuk meg azt az ágkört,
-amelyik ébren tartja a hálózatot. Ezután az ágkört vezérlőkre bontva
-meghatározhatjuk a tényleges nem alvó egységet. A javítás sikere akkor
-igazolt, ha a jármű lezárása és a gyártói várakozási idő letelte után a
-nyugalmi áram tartósan a határérték alatt marad.</p>
-<h3 data-number="32.2.16" id="rövid-összefoglaló"><span
-class="header-section-number">32.2.16</span> Rövid összefoglaló</h3>
-<p>A CAN-hálózat hibái leggyakrabban nem magukban a vezérlőkben, hanem a
-vezetékekben, csatlakozókban, lezáró ellenállásokban vagy a
-tápfeszültség-ellátásban keresendők. A lezáró ellenállás
-feszültségmentes mérésével gyorsan kimutatható a CAN-H–CAN-L zárlat, a
-teljes szakadás és a hiányzó lezáró. Két darab
+<p><strong>2. feladat megoldása.</strong> Domináns bitnél:<br />
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>−</mo><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+U_{\text{diff}} &amp;= U_{\text{CAN-H}} - U_{\text{CAN-L}} \\
+&amp;= 3{,}6\,\text{V} - 1{,}4\,\text{V} = 2{,}2\,\text{V}.
+\end{aligned}</annotation></semantics></math><br />
+Recesszív bitnél:<br />
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+U_{\text{diff}} &amp;= 2{,}5\,\text{V} - 2{,}5\,\text{V} = 0\,\text{V}.
+\end{aligned}</annotation></semantics></math></p>
+<p><strong>3. feladat megoldása.</strong><br />
+A CAN azonosító numerikus értéke alapján dönt, minél kisebb a
+hexadecimális érték, annál nagyobb a prioritás.</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>2</mn><mi>A</mi><mn>0</mn></mrow><annotation encoding="application/x-tex">0x2A0</annotation></semantics></math>
+(672 decimálisan) a legkisebb, így C nyer először.<br />
+</li>
+<li>Ezután
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>2</mn><mi>F</mi><mn>0</mn></mrow><annotation encoding="application/x-tex">0x2F0</annotation></semantics></math>
+(752 decimálisan) B nyer.<br />
+</li>
+<li>Végül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>x</mi><mn>300</mn></mrow><annotation encoding="application/x-tex">0x300</annotation></semantics></math>
+(768 decimálisan) A kap adásjogot.<br />
+A sorrend tehát: C, B, A.</li>
+</ul>
+<p><strong>4. feladat megoldása.</strong><br />
+A busz vázlata: CAN-H felső vezeték, CAN-L alsó vezeték, bal és jobb
+végén egy-egy 120 Ω ellenállás a két vezeték között.<br />
+A két párhuzamos ellenállás eredője:<br />
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>R</mi><mtext mathvariant="normal">e</mtext></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mfrac><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>⋅</mo><msub><mi>R</mi><mn>2</mn></msub></mrow><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>⋅</mo><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>+</mo><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mfrac><mrow><mn>14</mn><mspace width="0.167em"></mspace><mn>400</mn><mspace width="0.167em"></mspace><msup><mi mathvariant="normal">Ω</mi><mn>2</mn></msup></mrow><mrow><mn>240</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow></mfrac><mo>=</mo><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+R_{\text{e}} &amp;= \frac{R_1 \cdot R_2}{R_1 + R_2} = \frac{120\,\Omega \cdot 120\,\Omega}{120\,\Omega + 120\,\Omega} \\
+&amp;= \frac{14\,400\,\Omega^2}{240\,\Omega} = 60\,\Omega .
+\end{aligned}</annotation></semantics></math><br />
+Ha 80 Ω-ot mérünk:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>e</mi></msub><mo>=</mo><mn>80</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_e = 80\,\Omega</annotation></semantics></math>
+esetén az egyik ág
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>x</mi></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mn>120</mn><mo>⋅</mo><mn>80</mn></mrow><mrow><mn>120</mn><mo>−</mo><mn>80</mn></mrow></mfrac></mstyle><mo>=</mo><mn>240</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_x = \dfrac{120 \cdot 80}{120 - 80} = 240\,\Omega</annotation></semantics></math>,
+vagyis az egyik lezáró ágban kb. 120 Ω-mal nagyobb az ellenállás a
+vártnál (átmeneti ellenállás korrodált csatlakozónál, sérült vezeték
+vagy nem megfelelő értékű lezáró ellenállás;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>∥</mo><mn>240</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>=</mo><mn>80</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega \parallel 240\,\Omega = 80\,\Omega</annotation></semantics></math>).
+Párhuzamos szivárgási ellenállás az eredőt csökkentené, nem növelné; ha
+az egyik lezárás teljesen hiányzik,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
-lezáró párhuzamos eredője
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>.
-A busz jelalakját oszcilloszkóppal, lehetőleg differenciális A−B
-üzemmódban kell értékelni, mert a digitális multiméter átlagértéke
-félrevezető lehet. A hálózati hibakódok „U” kezdettel jelzik a
-kommunikáció hiányát; az U0121 például az ABS/ESP-vezérlő elvesztésére
-utal, de az okot külön méréssel kell megtalálni. A javítás végén a
-hibakódokat törölni, a kommunikációt ellenőrizni, és az alvó üzemi
-nyugalmi áramot a gyártói határ alatt igazolni kell. <strong>Továbbvitt
-eredmény.</strong> A buszhálózat szisztematikus, feszültségmentesítés
-utáni ellenállás- és feszültségmérése, valamint az ágazatonkénti
-leválasztás logikája az <a href="au145.html">Áramút-alapú hibakeresés:
-feszültségesés, szakadás, zárlat, nyugalmi áram</a> alfejezetben tovább
-használható.</p>
-<h3 data-number="32.2.17" id="források-és-ellenőrzési-hiányok"><span
-class="header-section-number">32.2.17</span> Források és ellenőrzési
+mérhető. A két lezárást külön mérjük (az egyik végpont ECU-ját vagy
+csatlakozóját leválasztva az ép ágon 120 Ω), így azonosítható a hibás
+ág. A pontos diagnózishoz a gyártói rajzot kell követni.</p>
+<p><strong>5. feladat megoldása.</strong><br />
+A CAN busz nagysebességű jelátvitele során a jelfrontok gyors
+felfutással terjednek a csavart érpáron. A vezetékpárnak
+hullámimpedanciája van, a lezáró ellenállásnak ehhez kell illeszkednie,
+hogy a jel reflektálódását megakadályozza. Ha a lezárás hiányzik, a jel
+a busz végéről visszaverődik, a visszavert hullám torzítja a jelfrontot,
+sőt feszültség­túllövéseket okoz, amit a vevő hibás bitként értelmezhet.
+Ezért a hiányzó lezáró ellenállás passzív alkatrész, de a rendszer
+szintjén fontos szerepet játszik a jeltisztaság megőrzésében.</p>
+<p><strong>6. feladat megoldása.</strong><br />
+A LIN busz feszültsége testhez képest 0 V, a tápellátás 12 V jelen van.
+Normálisan a LIN-vezetéken kb. 12 V (nyugalmi szint) vagy 0–12 V közötti
+négyszögjel mérhető; a tartós 0 V testzárlatra vagy a master felhúzó
+ágának/tápjának hibájára utal. Ellenőrizni kell a LIN vezeték
+szempontjából a testhez való rövidzárat vagy a szakadást. A master
+oldali és a slave oldali csatlakozón meg kell mérni a LIN jelvezeték
+ellenállását a testhez képest; ha 0 Ω-ot mérünk, akkor rövidzár van. Ha
+a vezeték szakadt, akkor a slave nem kap jelet; ezt folytonosság­méréssel
+lehet ellenőrizni. A hiba lehet a LIN-jelvezeték szakadása vagy
+testzárlata, ami meggátolja a kommunikációt.</p>
+<h3 data-number="32.1.15" id="rövid-összefoglaló"><span
+class="header-section-number">32.1.15</span> Rövid összefoglaló</h3>
+<p>Az adatbuszok a modern jármű üzenetváltó gerincét alkotják, mert a
+pont-pont vezetékezés tömegét, költségét és bonyolultságát drasztikusan
+csökkentik. A CAN High-speed a differenciális jelátvitelre épül: a vevő
+a CAN-H és CAN-L közötti feszültségkülönbséget értékeli, így a közös
+módusú zavarok kiesnek. A busz mindkét végét 120 Ω-os lezáró
+ellenállással kell illeszteni a csavart érpár hullámimpedanciájához; a
+hiányzó vagy rossz lezárás jelvisszaverődést és adatvesztést okoz. A
+CAN-keretben az azonosító egyben prioritást ad: az arbitráció során az
+alacsonyabb azonosítójú üzenet nyer. A LIN olcsó, egyvezetékes
+master–slave hálózat; a FlexRay időosztásos, redundáns, nagysebességű
+busz; a MOST optikai gyűrű a multimédiához; az autóipari Ethernet pedig
+csillagtopológiás, nagy sávszélességű megoldás a kamera-, radar- és
+OTA-adatokhoz. A gateway az eltérő buszok között továbbít és szűr.
+<strong>Továbbvitt eredmény:</strong> a CAN fizikai rétegének ismerete –
+a csavart érpár, a 2 × 120 Ω-os lezárás, a differenciális
+feszültségszintek és a domináns/recesszív logika – közvetlenül szükséges
+a <a href="au142.html">Buszhibák és az adatbusz-hálózatok
+diagnosztikája</a>, a <a href="au117.html">Vezetőtámogató rendszerek és
+kalibrálásuk</a>, valamint a <a href="au129.html">Fedélzeti
+diagnosztika: OBD és EOBD</a> alfejezetekben.</p>
+<h3 data-number="32.1.16" id="források-és-ellenőrzési-hiányok"><span
+class="header-section-number">32.1.16</span> Források és ellenőrzési
 hiányok</h3>
-<p>Az alfejezet a gépjármű-hálózati diagnosztika általános
-méréstechnikai gyakorlatára, az ISO 15031 szabványsorozat
-OBD-hibakódrendszerére és a CAN-hálózatok ISO-szabványaira épül. A
-konkrét kapocsjelölések, a DLC-lábkiosztás, a feszültségszintek, a
-lezáró ellenállások értéke, a nyugalmi áram határértéke, a várakozási
-idők és a hibakód-jelentések gyártó- és típusfüggők, ezért azokat a
-kiadás előtt a gyártói javítási utasítás és a hatályos szabványok
-szerint ellenőrizni kell. Az U-kódok értelmezésénél a gyártói
-diagnosztikai adatbázis a mérvadó.</p>
+<p>Forrástípusok: ISO 11898 szabványsorozat (CAN fizikai és
+adatkapcsolati réteg), LIN-specifikáció (LIN Consortium),
+FlexRay-specifikáció (FlexRay Consortium), IEEE 802.3 (Ethernet),
+MOST-specifikáció, gyártói diagnosztikai és javítási útmutatók, MSZ EN
+60617 / IEC 60617 rajzjelek, DIN 72552 kapocsjelölések. A konkrét
+értékek – a buszsebesség, a lezáró ellenállás értéke, a
+CAN-feszültségszintek, a CAN-FD adatmező hossza – szabvány­kiadástól és
+járműtípustól függően változhatnak, ezért a pontos tervezési vagy mérési
+adatokat a gyártói javítási utasításból és az aktuális szabványkiadásból
+kell ellenőrizni. A példákban szereplő hibakódok, azonosítók és
+hibatünetek tanulási célúak, nem valós mért adatok.</p>
 <nav class="pagenav bottom" aria-label="Lapozás">
-<div class="links"><a class="prev" rel="prev" href="au114.html">← 32.1 Adatbusz-hálózatok: CAN, LIN, FlexRay, MOST és Ethernet</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au116.html">32.3 Vezetőtámogató rendszerek és kalibrálásuk →</a></div>
+<div class="links"><a class="prev" rel="prev" href="au114.html">← 31.3 Beavatkozók: injektorok, gyújtótekercsek, fojtószelep, alapjárat-szabályozó, EGR-szelep</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au116.html">33.1 Passzív biztonsági elektronika: légzsák és övfeszítő →</a></div>
 </nav>
 <script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
 </html>

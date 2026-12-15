@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>25.3 Szimuláció és ellenőrzés – Elektronika és elektrotechnika
+kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz8">VIII. RÉSZ – A tervezési folyamat és záróprojektek</a> › <a href="index.html#elch24">25 A tervezési folyamat: követelménytől az átvizsgálásig</a></p>
+<div class="links"><a class="prev" rel="prev" href="el079.html">← 25.2 Kapcsolási rajz konvenciói és a NYÁK-tervezőnek átadott kényszerek</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el081.html">25.4 Tervezési átvizsgálás és átadás a NYÁK-tervezésnek →</a></div>
+</nav>
+<h2 data-number="25.3" id="el080"><span
+class="header-section-number">25.3</span> Szimuláció és ellenőrzés</h2>
+<p>A rajz és a kényszerlista megvan. Mielőtt bárki lapot tervezne
+belőle, ellenőrizzük, hogy a kapcsolás a követelmények szerint
+viselkedik-e – nem csak egy munkapontban, hanem időben, frekvenciában és
+a tűrések teljes tartományában. Ennek az alfejezetnek a végére:</p>
+<ul>
+<li>kiválasztod egy kapcsoláshoz a szükséges analíziseket (DC,
+tranziens, AC, Monte Carlo), és lefuttatod őket az
+<code>elkit</code>-tel;</li>
+<li>elolvasol és megírsz egy egyszerű
+<strong>SPICE-netlistát</strong>;</li>
+<li>kézi becsléssel ellenőrzöd a szimuláció eredményét, és felismered a
+modell határait.</li>
+</ul>
+<p>Építünk <a href="el011.html">A csomóponti potenciálok módszere és az
+MNA-megoldó</a>, a <a href="el012.html">Nemlineáris elemek és a
+munkapont</a>, a <a href="el019.html">Mérési hiba, bizonytalanság és
+jegyzőkönyv</a>, a <a href="el030.html">Négyszögjel-válasz és numerikus
+szimuláció</a>, a <a href="el034.html">Váltakozó áramú hálózatszámítás
+és teljesítmény</a>, a <a href="el038.html">Szűrőtervezés alapjai:
+rendűség, Butterworth és tűrés</a>, <a href="el049.html">Az ideális
+műveleti erősítő és a negatív visszacsatolás</a>, a <a
+href="el066.html">Derating, tűrésanalízis és megbízhatóság</a> és a <a
+href="el079.html">Kapcsolási rajz konvenciói és a NYÁK-tervezőnek
+átadott kényszerek</a> anyagára.</p>
+<h3 data-number="25.3.1" id="motiváció"><span
+class="header-section-number">25.3.1</span> Motiváció</h3>
+<p>A szenzormodul mikrovezérlője a bemeneti feszültséget a 130 kΩ / 30
+kΩ-os osztón méri (D-05, előzetesen 100 nF szűrőkondenzátorral, <a
+href="el078.html">Követelményektől a blokkdiagramig</a>). Négy kérdés:
+mekkora a láb feszültsége a 30 V-os tesztimpulzus alatt? Mennyi áram
+folyik a lábba? Elég gyors-e a mérés (K-10: legalább 10 Hz)? A
+tűrésekkel együtt tartja-e az ±5 %-ot? Mindegyikre van kézi képlet, de a
+képletek feltételei egyszerre nem teljesülnek: a dióda nemlineáris, a
+kondenzátor késleltet, a tűrések együtt hatnak. Itt segít a
+szimuláció.</p>
+<h3 data-number="25.3.2" id="szemlélet"><span
+class="header-section-number">25.3.2</span> Szemlélet</h3>
+<figure id="fig-el080-analizisek">
+<img src="figures/img/el080-analizisek.png" style="width:95.0%"
+alt="Négy grafikon: a lábfeszültség a bemenet függvényében diódával 3,8 voltnál laposodik; a tesztimpulzusra 100 nanofaraddal 3,81 volt, 470 nanofaraddal 3,22 volt a csúcs; a határfrekvencia 65, illetve 14 hertz; a mérési hiba eloszlása 9 volton plusz-mínusz 5 százalékon belül" />
+<figcaption>Egy kapcsolás négy analízise: DC-söprés, tranziens, AC és
+Monte Carlo</figcaption>
+</figure>
+<p>A szimuláció <strong>kísérlet egy modellel</strong>, nem mérés.
+Olyan, mint egy térkép: a térképen kiszámolt útvonal jó, ha a térkép
+pontos; a felbontásánál kisebb árkot viszont nem mutatja. A hasonlat ott
+sántít, hogy a térképen látjuk, mi hiányzik, a modellben a hiányzó
+parazita (egy induktivitás, egy szivárgás) semmilyen jelzést nem ad.</p>
+<p>Az ábra b) részén a 100 nF-os változat a 3,6 V-os lábhatárt átlépi:
+ezt a hibát a rajz elkészülte után, de még a lap előtt találtuk meg.</p>
+<h3 data-number="25.3.3"
+id="formalizmus-analízisek-jegyzőkönyv-netlista"><span
+class="header-section-number">25.3.3</span> Formalizmus: analízisek,
+jegyzőkönyv, netlista</h3>
+<h4 data-number="25.3.3.1" id="melyik-analízis-mire-jó"><span
+class="header-section-number">25.3.3.1</span> Melyik analízis mire
+jó?</h4>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Analízis</th>
+<th>Kérdés</th>
+<th>A modell</th>
+<th><code>elkit</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DC munkapont</td>
+<td>álló feszültségek, áramok</td>
+<td>C szakadás, L rövidzár; nemlineáris elem Newtonnal</td>
+<td><code>dc</code>, <code>nonlinear</code></td>
+</tr>
+<tr>
+<td>DC-söprés</td>
+<td>hogyan függ a bemenettől</td>
+<td>munkapont sok bemenetre</td>
+<td><code>nonlinear</code> ciklusban</td>
+</tr>
+<tr>
+<td>tranziens</td>
+<td>időbeli viselkedés, csúcsok, beállás</td>
+<td>időlépéses megoldás</td>
+<td><code>transient</code></td>
+</tr>
+<tr>
+<td>AC (kisjelű)</td>
+<td>frekvenciamenet, sávszélesség</td>
+<td>a munkapont körül linearizált hálózat</td>
+<td><code>ac</code></td>
+</tr>
+<tr>
+<td>WCA, Monte Carlo</td>
+<td>tűrések hatása</td>
+<td>ugyanaz a függvény sok paraméterkészletre</td>
+<td><code>budget</code></td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>WCA</strong> (worst-case analysis) a paraméterek szélső
+kombinációit, a <strong>Monte Carlo</strong> véletlen mintáit vizsgálja
+(a módszereket a <a href="el019.html">Mérési hiba, bizonytalanság és
+jegyzőkönyv</a> és a <a href="el038.html">Szűrőtervezés alapjai:
+rendűség, Butterworth és tűrés</a> vezette be, a rendszerezést a <a
+href="el066.html">Derating, tűrésanalízis és megbízhatóság</a> adja). Az
+AC-analízis <strong>kisjelű</strong>: nem mutatja meg, ha egy nagy jel a
+diódát kinyitja.</p>
+<h4 data-number="25.3.3.2" id="a-szimuláció-mint-kísérlet"><span
+class="header-section-number">25.3.3.2</span> A szimuláció mint
+kísérlet</h4>
+<p><strong>Definíció.</strong> A <strong>szimulációs
+jegyzőkönyv</strong> egy szimuláció reprodukálható leírása: cél (melyik
+követelmény), modell és <strong>korlátai</strong>, beállítás (lépésköz,
+mag, kezdeti feltétel), eredmény, elfogadási feltétel, és egy kézi
+becslés, amellyel egyezik.</p>
+<p>Ez a <a href="el019.html">Mérési hiba, bizonytalanság és
+jegyzőkönyv</a> mérési jegyzőkönyvének megfelelője. A sor formája az
+<code>elkit.extra_elch24.Record</code>: azonosító (SIM-…), követelmény,
+mennyiség, érték, határ, módszer, korlátok. Feltétel nélküli eredmény
+nem jegyzőkönyv: a „3,81 V” önmagában sem jó, sem rossz.</p>
+<h4 data-number="25.3.3.3" id="hogyan-számol-a-gép"><span
+class="header-section-number">25.3.3.3</span> Hogyan számol a gép?</h4>
+<p>A szimulátor a csomóponti módszert (MNA) használja (<a
+href="el011.html">A csomóponti potenciálok módszere és az
+MNA-megoldó</a>). A diódát a <strong>Newton-iteráció</strong>
+linearizálja lépésenként (<a href="el012.html">Nemlineáris elemek és a
+munkapont</a>), amíg a megváltozás elég kicsi. Tranziensben a
+kondenzátort minden időlépésben egy vezetés és egy áramforrás
+helyettesíti; implicit Euler-lépésnél a vezetés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>/</mi><mi>h</mi></mrow><annotation encoding="application/x-tex">C/h</annotation></semantics></math>,
+ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+a <strong>lépésköz</strong> (<a href="el030.html">Négyszögjel-válasz és
+numerikus szimuláció</a>).</p>
+<p>Két tipikus numerikus gond:</p>
+<ul>
+<li><strong>Konvergencia:</strong> a Newton-iteráció nem talál megoldást
+(lebegő csomópont, ideális elemek, meredek karakterisztika). Orvoslás:
+hiányzó DC-út a földhöz (például nagy ellenállás), jobb kezdőérték, a
+források fokozatos felfuttatása, soros ellenállás a modellben.</li>
+<li><strong>Időlépés:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+legyen a legkisebb időállandónak és a legrövidebb eseménynek is kis
+része (ökölszabály: huszada). Különben a hiba nagy, az explicit módszer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>&gt;</mo><mn>2</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">h \gt 2\tau</annotation></semantics></math>
+esetén <strong>instabil</strong>, és egy rövid impulzus a minták között
+<strong>eltűnhet</strong>.</li>
+</ul>
+<figure id="fig-el080-idolepes">
+<div class="fig-interactive"><iframe src="figures/html/el080-idolepes.html" title="Bal oldalon a három módszer a pontos görbe körül szór 0,5 milliszekundumos lépéssel; jobb oldalon 2 milliszekundumos lépéssel minden minta 3 volt, a 3,88 voltos csúcs nem látszik" loading="lazy" style="width:100%;border:0;height:500px"></iframe><noscript><img src="figures/img/el080-idolepes.png" style="width:95.0%"
+alt="Bal oldalon a három módszer a pontos görbe körül szór 0,5 milliszekundumos lépéssel; jobb oldalon 2 milliszekundumos lépéssel minden minta 3 volt, a 3,88 voltos csúcs nem látszik" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el080-idolepes.png" style="width:95.0%"
+alt="Bal oldalon a három módszer a pontos görbe körül szór 0,5 milliszekundumos lépéssel; jobb oldalon 2 milliszekundumos lépéssel minden minta 3 volt, a 3,88 voltos csúcs nem látszik" /></details></div>
+<figcaption>A lépésköz hatása: 0,5 ms-mal látható hiba, 2 ms-mal az
+impulzus eltűnik</figcaption>
+</figure>
+<p>Fontos a <strong>kezdeti feltétel</strong> is: a VIN-figyelő
+tesztimpulzusa 16 V-os állandósult állapotból indul, tehát DC
+munkapontból kell indítani, nem üres kondenzátorral.</p>
+<h4 data-number="25.3.3.4" id="a-spice-netlista"><span
+class="header-section-number">25.3.3.4</span> A SPICE-netlista</h4>
+<p>A <strong>SPICE</strong> a legelterjedtebb áramkör-szimulátor család;
+ingyenes változata az ngspice, a gyártói LTspice is SPICE-alapú
+[S-NGSPICE]. A könyv referenciakörnyezetében egyik sincs telepítve: a
+saját <code>elkit</code>-tel dolgozunk, a SPICE kitekintés. A netlista
+szövegfájl (a szintaxis ellenőrizendő: az ngspice kézikönyve):</p>
+<ul>
+<li>az <strong>első sor a cím</strong>, nem elem; a <code>*</code>
+kezdetű sor megjegyzés;</li>
+<li>minden elemsor: név, csomópontok, érték; a név <strong>első
+betűje</strong> a típus (R, C, L, V, I, E, D, Q, M, X);</li>
+<li>a <code>0</code> csomópont a föld;</li>
+<li>a szorzók: <code>m</code> a <strong>milli</strong>, a mega
+<code>Meg</code>;</li>
+<li><code>.model</code> ír le egy félvezetőmodellt, <code>.op</code>,
+<code>.tran</code>, <code>.ac</code> az analíziseket, <code>.end</code>
+zárja.</li>
+</ul>
+<figure id="fig-el080-netlista-terkep">
+<div class="fig-interactive"><iframe src="figures/html/el080-netlista-terkep.html" title="Felül a bemenetfigyelő lánc rajza gen, vin, adc és P3V3 csomópontnevekkel; alul 15 soros SPICE-netlista, a C1 sora kiemelve" loading="lazy" style="width:100%;border:0;height:640px"></iframe><noscript><img src="figures/img/el080-netlista-terkep.png" style="width:90.0%"
+alt="Felül a bemenetfigyelő lánc rajza gen, vin, adc és P3V3 csomópontnevekkel; alul 15 soros SPICE-netlista, a C1 sora kiemelve" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el080-netlista-terkep.png" style="width:90.0%"
+alt="Felül a bemenetfigyelő lánc rajza gen, vin, adc és P3V3 csomópontnevekkel; alul 15 soros SPICE-netlista, a C1 sora kiemelve" /></details></div>
+<figcaption>Kapcsolási rajz és SPICE-netlista egymás
+mellett</figcaption>
+</figure>
+<p>A <strong>gyártói modell</strong> jellemzően alkapcsolás
+(<code>.subckt</code>, a netlistában <code>X</code> elem), amely egy
+összetett alkatrész viselkedését írja le. A <strong>IBIS</strong>-modell
+(I/O Buffer Information Specification) a digitális IC kimenetét
+táblázatos feszültség–áram görbékkel és felfutási adatokkal adja meg,
+belső kapcsolás nélkül; jelintegritás-vizsgálathoz való. A Falstad
+böngészős szimulátora szemléltetésre jó [S-FALSTAD], számszerű
+bizonyítékként ne használd.</p>
+<h4 data-number="25.3.3.5"
+id="a-modell-határai-és-a-kézi-ellenőrzés"><span
+class="header-section-number">25.3.3.5</span> A modell határai és a kézi
+ellenőrzés</h4>
+<p>Minden eredmény csak a modell feltételei között igaz. Tipikus
+hiányok: ideális kapcsoló (nincs kapacitás, véges idő), hiányzó
+<strong>parazita</strong> (ESR, ESL, vezetékinduktivitás),
+<strong>szivárgás</strong>, hőmérsékletfüggés, névleges érték a
+legrosszabb helyett, mintamodell valós adatlap helyett.</p>
+<p>Kézi ellenőrzés négy fogása:</p>
+<ol type="1">
+<li><strong>DC-ben</strong> a kondenzátor szakadás, a tekercs
+rövidzár;</li>
+<li>a <strong>hirtelen változás pillanatában</strong> a kondenzátor
+feszültsége még a régi (nem ugorhat);</li>
+<li><strong>határesetek</strong>: nagyon nagy vagy kis ellenállás,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>→</mo><mi>∞</mi></mrow><annotation encoding="application/x-tex">t \to \infty</annotation></semantics></math>;</li>
+<li><strong>nagyságrend</strong> és mértékegység: ha a szimuláció
+amperes áramot mutat egy 130 kΩ-on 30 V-ról, valami rossz.</li>
+</ol>
+<p><strong>Továbbvitt eredmény.</strong> A terv ellenőrzése: a
+követelmény dönti el az analízist (munkapont, tranziens, AC, WCA/Monte
+Carlo), minden futás jegyzőkönyvbe kerül modellkorlátokkal és kézi
+becsléssel, a rajz netlistaként is leírható. Ezt a munkafolyamatot
+használja a <a href="el081.html">Tervezési átvizsgálás és átadás a
+NYÁK-tervezésnek</a>, az <a href="el082.html">1. záróprojekt: védett
+tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a>, a <a href="el083.html">2.
+záróprojekt: érzékelő-illesztő és mérőlánc</a> és a <a
+href="el084.html">3. záróprojekt: MOSFET-es meghajtó induktív
+terheléshez</a>.</p>
+<h3 data-number="25.3.4" id="kézi-számpélda-a-bemenetfigyelő-lánc"><span
+class="header-section-number">25.3.4</span> Kézi számpélda: a
+bemenetfigyelő lánc</h3>
+<p>Adatok:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>130</mn></mrow><annotation encoding="application/x-tex">R_1 = 130</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">R_2 = 30</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">C_1 = 100</annotation></semantics></math>
+nF, a láb belső diódája a +3V3 sínre, nyitófeszültség 0,5 V; a láb
+legnagyobb feszültsége
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">U_{DD} + 0{,}3 = 3{,}6</annotation></semantics></math>
+V, a lábba legfeljebb 1 mA vezethető, szivárgása ±0,5 µA (mind
+mintaadat).</p>
+<p><strong>1. Munkapont</strong> (C szakadás): a Thévenin-ellenállás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>=</mo><mn>130</mn><mo>∥</mo><mn>30</mn><mo>=</mo><mn>24</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">R_{th} = 130\parallel30 = 24{,}4</annotation></semantics></math>
+kΩ, az osztás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>3</mn><mi>/</mi><mn>16</mn></mrow><annotation encoding="application/x-tex">k = 3/16</annotation></semantics></math>.
+16 V-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">u = 3{,}0</annotation></semantics></math>
+V.</p>
+<p><strong>2. Impulzus dióda nélkül:</strong> a végérték
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mo>⋅</mo><mn>3</mn><mi>/</mi><mn>16</mn><mo>=</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>625</mn></mrow><annotation encoding="application/x-tex">30\cdot3/16 = 5{,}625</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>44</mn></mrow><annotation encoding="application/x-tex">\tau = R_{th}C_1 = 2{,}44</annotation></semantics></math>
+ms. Az 1 ms végén</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>+</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>625</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>44</mn></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>+</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>625</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>336</mn><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>88</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">V</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">u = 3{,}0 + 2{,}625\left(1 - e^{-1/2{,}44}\right) = 3{,}0 + 2{,}625\cdot 0{,}336 = 3{,}88\ \mathrm{V}.</annotation></semantics></math></p>
+<p>Ez a 3,6 V-os határ fölött van. A diódával a csúcs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">\approx 3{,}3 + 0{,}5 = 3{,}8</annotation></semantics></math>
+V-nál megáll – még mindig sok.</p>
+<p><strong>3. Injektált áram tartós 30 V-nál</strong> (felső becslés):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>625</mn><mo>−</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>24</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">(5{,}625 - 3{,}8)/24{,}4\,\mathrm{k\Omega} = 75</annotation></semantics></math>
+µA, jóval 1 mA alatt.</p>
+<p><strong>4. Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+kell?</strong> A csúcsra:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>+</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>625</mn><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow><mi>/</mi><mi>τ</mi></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>≤</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">3{,}0 + 2{,}625(1 - e^{-1\,\mathrm{ms}/\tau}) \le 3{,}6</annotation></semantics></math>,
+azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mi>τ</mi></mrow></msup><mo>≤</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>229</mn></mrow><annotation encoding="application/x-tex">1 - e^{-1/\tau} \le 0{,}229</annotation></semantics></math>,
+tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≥</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>85</mn></mrow><annotation encoding="application/x-tex">\tau \ge 3{,}85</annotation></semantics></math>
+ms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>≥</mo><mn>158</mn></mrow><annotation encoding="application/x-tex">C_1 \ge 158</annotation></semantics></math>
+nF. A sávszélességre:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><msub><mi>C</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>≥</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">f_c = 1/(2\pi R_{th}C_1) \ge 10</annotation></semantics></math>
+Hz, tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>≤</mo><mn>653</mn></mrow><annotation encoding="application/x-tex">C_1 \le 653</annotation></semantics></math>
+nF. Az ablak 158 … 653 nF; E6-ból <strong>470 nF</strong>, mert 220
+nF-nál a kerámia DC-bias-vesztesége már közel vinné a határhoz, 470
+nF-nál mindkét oldalon marad tartalék.</p>
+<p><strong>5. Ellenőrzés 470 nF-dal:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>11</mn><mtext mathvariant="normal">,</mtext><mn>46</mn></mrow><annotation encoding="application/x-tex">\tau = 11{,}46</annotation></semantics></math>
+ms, csúcs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>+</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>625</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0836</mn><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>22</mn></mrow><annotation encoding="application/x-tex">3{,}0 + 2{,}625\cdot0{,}0836 = 3{,}22</annotation></semantics></math>
+V;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>13</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">f_c = 13{,}9</annotation></semantics></math>
+Hz.</p>
+<p><strong>6. Hiba 9 V-on:</strong> az ellenállások és a ±2 %-os
+referencia legrosszabb esete
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>71</mn></mrow><annotation encoding="application/x-tex">+3{,}71</annotation></semantics></math>
+%; a szivárgás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">A</mi><mo>⋅</mo><mn>24</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">0{,}5\,\mu\mathrm{A}\cdot24{,}4\,\mathrm{k\Omega} = 12</annotation></semantics></math>
+mV a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9</mn><mo>⋅</mo><mn>3</mn><mi>/</mi><mn>16</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>69</mn></mrow><annotation encoding="application/x-tex">9\cdot3/16 = 1{,}69</annotation></semantics></math>
+V-os jelen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>72</mn></mrow><annotation encoding="application/x-tex">+0{,}72</annotation></semantics></math>
+%. Összesen kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">4{,}4</annotation></semantics></math>
+%
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">\le 5</annotation></semantics></math>
+% – <strong>a szivárgás nélkül a tartalék 1,3 százalékpontnak látszott
+volna, vele csak 0,6</strong>.</p>
+<p><strong>Döntés (D-05 módosítása):</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><mn>470</mn></mrow><annotation encoding="application/x-tex">C_1 = 470</annotation></semantics></math>
+nF.</p>
+<p>A döntés a 3,3 V-os referenciára szól. A <a href="el083.html">2.
+záróprojekt: érzékelő-illesztő és mérőlánc</a> később 3,0 V-os
+referenciára vált, ezért ott az osztó alsó ellenállása 30 kΩ-ról 27
+kΩ-ra módosul (a kondenzátor marad) – a változtatás hatását ugyanezekkel
+a vizsgálatokkal kell újra igazolni.</p>
+<h3 data-number="25.3.5" id="kód-négy-analízis-és-a-jegyzőkönyv"><span
+class="header-section-number">25.3.5</span> Kód: négy analízis és a
+jegyzőkönyv</h3>
+<p>DC és tranziens (a lánc modelljei az
+<code>elkit.extra_elch24</code>-ben; <code>elkit.nonlinear</code>
+Shockley-diódával, <code>elkit.transient</code> darabonként
+lineárissal):</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch24 <span class="im">as</span> x</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> u <span class="kw">in</span> (<span class="fl">9.0</span>, <span class="fl">16.0</span>, <span class="fl">30.0</span>):</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    pin, i_d <span class="op">=</span> x.vin_dc(u)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>u<span class="sc">:4.0f}</span><span class="ss"> V → láb </span><span class="sc">{</span>pin<span class="sc">:.3f}</span><span class="ss"> V, dióda </span><span class="sc">{</span>i_d <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:6.2f}</span><span class="ss"> µA&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c1 <span class="kw">in</span> (x.VIN_C1_ELOZETES, x.VIN_C1):</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    ideal <span class="op">=</span> x.vin_transient(c1, diode<span class="op">=</span><span class="va">False</span>).v(<span class="st">&quot;adc&quot;</span>).<span class="bu">max</span>()</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    clamp <span class="op">=</span> x.vin_transient(c1).v(<span class="st">&quot;adc&quot;</span>).<span class="bu">max</span>()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;C1 = </span><span class="sc">{</span>c1 <span class="op">*</span> <span class="fl">1e9</span><span class="sc">:3.0f}</span><span class="ss"> nF: csúcs </span><span class="sc">{</span>ideal<span class="sc">:.3f}</span><span class="ss"> V (dióda nélkül; kézzel &quot;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;</span><span class="sc">{</span>x<span class="sc">.</span>vin_peak_analytic(c1)<span class="sc">:.3f}</span><span class="ss"> V), </span><span class="sc">{</span>clamp<span class="sc">:.3f}</span><span class="ss"> V (diódával)&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>   9 V → láb 1.688 V, dióda  -0.03 µA
+  16 V → láb 3.001 V, dióda  -0.03 µA
+  30 V → láb 3.788 V, dióda  75.36 µA
+C1 = 100 nF: csúcs 3.883 V (dióda nélkül; kézzel 3.883 V), 3.807 V (diódával)
+C1 = 470 nF: csúcs 3.219 V (dióda nélkül; kézzel 3.219 V), 3.219 V (diódával)</code></pre>
+<p>9 és 16 V-on a negatív diódaáram a zárt dióda szivárgása a modellben.
+A Shockley-modell tartós 30 V-ra 3,788 V-ot ad, a darabonként lineáris
+(3,8 V + 100 Ω · 75 µA) 3,807 V-ot: a kb. 20 mV eltérés a
+<strong>modell</strong> bizonytalansága, nem a mérésé.</p>
+<p>AC és tűrések:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> ac, budget</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>f <span class="op">=</span> ac.logspace(<span class="fl">0.1</span>, <span class="fl">1e4</span>, <span class="dv">200</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c1 <span class="kw">in</span> (x.VIN_C1_ELOZETES, x.VIN_C1):</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;C1 = </span><span class="sc">{</span>c1 <span class="op">*</span> <span class="fl">1e9</span><span class="sc">:3.0f}</span><span class="ss"> nF: f_c = </span><span class="sc">{</span>ac<span class="sc">.</span>cutoff(f, x.vin_ac(f, c1))<span class="sc">:.1f}</span><span class="ss"> Hz&quot;</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> leak <span class="kw">in</span> (<span class="fl">0.0</span>, x.VIN_I_LEAK):</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    res <span class="op">=</span> budget.analyze(<span class="op">*</span>x.vin_error_model(<span class="fl">9.0</span>, leak), n<span class="op">=</span><span class="dv">20000</span>, seed<span class="op">=</span><span class="dv">80</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    w, m <span class="op">=</span> res.wca, res.mc</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;±</span><span class="sc">{</span>leak <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:.1f}</span><span class="ss"> µA:  WCA </span><span class="sc">{</span>w<span class="sc">.</span>minimum<span class="sc">:.2f}</span><span class="ss"> … </span><span class="sc">{</span>w<span class="sc">.</span>maximum<span class="sc">:.2f}</span><span class="ss"> %;  RSS &quot;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;±</span><span class="sc">{</span>res<span class="sc">.</span>rss<span class="sc">.</span>high<span class="sc">:.2f}</span><span class="ss"> %;  MC </span><span class="sc">{</span>m<span class="sc">.</span>minimum<span class="sc">:.2f}</span><span class="ss"> … </span><span class="sc">{</span>m<span class="sc">.</span>maximum<span class="sc">:.2f}</span><span class="ss"> %&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>C1 = 100 nF: f_c = 65.3 Hz
+C1 = 470 nF: f_c = 13.9 Hz
+±0.0 µA:  WCA -3.54 … 3.71 %;  RSS ±2.31 %;  MC -3.43 … 3.67 %
+±0.5 µA:  WCA -4.25 … 4.45 %;  RSS ±2.42 %;  MC -3.85 … 4.17 %</code></pre>
+<p>A jegyzőkönyv az előzetes és a végleges értékkel:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c1 <span class="kw">in</span> (x.VIN_C1_ELOZETES, x.VIN_C1):</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;--- C1 = </span><span class="sc">{</span>c1 <span class="op">*</span> <span class="fl">1e9</span><span class="sc">:.0f}</span><span class="ss"> nF&quot;</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(x.format_records(x.vin_records(c1)))</span></code></pre></div>
+<pre class="text"><code>--- C1 = 100 nF
+jel     mennyiség                           érték  határ       eredmény köv.
+SIM-01  láb 16 V-nál, legrosszabb          3.05 V  ≤ 3.23 V    rendben  K-10
+SIM-02  injektált áram, tartós 30 V       75.4 µA  ≤ 1 mA      rendben  K-06
+SIM-03  lábfeszültség az impulzusnál       3.81 V  ≤ 3.6 V     SÉRÜL    K-06
+SIM-04  határfrekvencia                   65.3 Hz  ≥ 10 Hz     rendben  K-10
+SIM-05  mérési hiba 9 V-on, legrosszabb    4.45 %  ≤ 5 %       rendben  K-10
+--- C1 = 470 nF
+jel     mennyiség                           érték  határ       eredmény köv.
+SIM-01  láb 16 V-nál, legrosszabb          3.05 V  ≤ 3.23 V    rendben  K-10
+SIM-02  injektált áram, tartós 30 V       75.4 µA  ≤ 1 mA      rendben  K-06
+SIM-03  lábfeszültség az impulzusnál       3.22 V  ≤ 3.6 V     rendben  K-06
+SIM-04  határfrekvencia                   13.9 Hz  ≥ 10 Hz     rendben  K-10
+SIM-05  mérési hiba 9 V-on, legrosszabb    4.45 %  ≤ 5 %       rendben  K-10</code></pre>
+<p>Végül a netlista, ahogy egy SPICE-ot telepítő olvasó lefuttathatná
+(mi nem futtattuk):</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>netlist <span class="op">=</span> x.vin_netlist()</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(netlist.to_spice())</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;formai hibák:&quot;</span>, netlist.check())</span></code></pre></div>
+<pre class="text"><code>* VIN-figyelő a szenzormodulban
+* a D1 egyszerű mintamodell, nem a mikrovezérlő belső diódája
+VU1 gen 0 DC 16 AC 1 PULSE(16 30 1m 1u 1u 1m 20m)
+RS gen vin 2
+R1 vin adc 130k
+R2 adc 0 30k
+C1 adc 0 470n
+VU2 P3V3 0 DC 3.3
+D1 adc P3V3 DMINTA
+* DMINTA: mintamodell, nem konkrét alkatrész
+.model DMINTA D(IS=2n N=1.8 RS=500m CJO=4p)
+.op
+.tran 10u 40m
+.ac dec 20 100m 100k
+.end
+formai hibák: []</code></pre>
+<h3 data-number="25.3.6" id="próbáld-ki"><span
+class="header-section-number">25.3.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>Időlépés lap:</strong> explicit Euler, impulzus,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+= 0,5 ms, majd növeld 2 ms-ra. Mikor tűnik el a csúcs, és miért?
+<em>Kulcs:</em> nincs minta az 1…2 ms-os szakaszban úgy, hogy a forrás
+látszana.</li>
+<li>Válts „ugrás” gerjesztésre és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+= 5,5 ms-ra, explicit Eulerrel, majd implicittel. <em>Kulcs:</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mi>/</mi><mi>τ</mi><mo>&gt;</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">h/\tau \gt 2</annotation></semantics></math>
+esetén az explicit oszcillálva elszáll, az implicit nem, de
+pontatlan.</li>
+<li><strong>Netlista-lap:</strong> válaszd ki az <code>adc</code>
+csomópontot. Hány elem köt rá, és melyik sorok? Utána kattints D1-re: mi
+a SPICE-ban a csomópontok sorrendje a diódánál? <em>Kulcs:</em> anód,
+katód.</li>
+<li>Jósold meg: ha a netlistában <code>RS</code> helyett <code>M1</code>
+nevet adnál egy ellenállásnak, mit tenne a SPICE? <em>Kulcs:</em>
+MOSFET-nek olvasná.</li>
+</ol>
+<h3 data-number="25.3.7" id="tipikus-hibák"><span
+class="header-section-number">25.3.7</span> Tipikus hibák</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tünet</th>
+<th>Ok</th>
+<th>Javítás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>„A szimuláció rendben, a prototípus hibás”</td>
+<td>hiányzó parazita vagy szivárgás a modellben</td>
+<td>a jegyzőkönyvbe a korlátok; a fontos hatást be kell venni, vagy
+mérni</td>
+</tr>
+<tr>
+<td>A rövid tüske nem látszik, máskor igen</td>
+<td>túl nagy időlépés</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+a leggyorsabb esemény huszada; ellenőrzés felezett lépéssel</td>
+</tr>
+<tr>
+<td>Hamis bekapcsolási tranziens</td>
+<td>nulláról indított kondenzátorok</td>
+<td>DC munkapontból indítás, vagy a kezdeti feltétel megadása</td>
+</tr>
+<tr>
+<td>1 MΩ helyett 1 mΩ a SPICE-ban</td>
+<td><code>M</code> a milli, nem a mega</td>
+<td><code>Meg</code></td>
+</tr>
+<tr>
+<td>„Nem konvergál”</td>
+<td>lebegő csomópont, ideális elemek</td>
+<td>DC-út a földhöz, soros ellenállás, jobb kezdőérték</td>
+</tr>
+</tbody>
+</table>
+<p>Gyakori félreértés: „a szimuláció pontosabb, mint a kézi számítás”. A
+pontosság a <strong>modellé</strong>: a hat értékes jegy a 3,807455
+V-ban nem mond semmit, ha a dióda nyitófeszültsége maga is ±0,2 V-ot
+szórhat.</p>
+<h3 data-number="25.3.8" id="önellenőrzés"><span
+class="header-section-number">25.3.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Melyik analízissel vizsgálod egy szűrő sávszélességét, melyikkel a
+bekapcsolási csúcsot?</li>
+<li>Mit tartalmaz a szimulációs jegyzőkönyv, és miért kell bele a modell
+korlátja?</li>
+<li>Miért kell a VIN-figyelő tranziensét DC munkapontból indítani?</li>
+<li>Mit jelent a netlistában az <code>X</code> kezdetű sor és a
+<code>0</code> csomópont?</li>
+<li>Nevezz meg két modellhatárt, amely a VIN-figyelő eredményét
+befolyásolhatja.</li>
+</ol>
+<h3 data-number="25.3.9" id="feladatok"><span
+class="header-section-number">25.3.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Melyik analízist választod: a) LED-áram 9…16 V
+között; b) a buck bekapcsolási túllövése; c) a sönt-szűrő 20 kHz-es
+csillapítása; d) az NTC-mérés hibája gyártási szórásra?</li>
+<li><strong>(A)</strong> Írd meg a netlistát: 3,3 V-os forrás, 270 Ω,
+LED a föld felé, <code>.op</code>.</li>
+<li><strong>(B)</strong> Kézzel: 470 nF helyett 330 nF-ot ültetnek be.
+Mekkora a csúcs és a határfrekvencia? Teljesül-e a két követelmény?</li>
+<li><strong>(B)</strong> A láb szivárgása 60 °C-on ±1 µA (feltevés).
+Mekkora a legrosszabb hiba 9 V-on? Mit tennél?</li>
+<li><strong>(C, kód)</strong> Számítsd ki a legrosszabb 9 V-os hibát és
+a határfrekvenciát a 43 kΩ / 10 kΩ + 1 µF változatra ±1 µA szivárgással
+(a névleges osztás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>10</mn><mi>/</mi><mn>53</mn></mrow><annotation encoding="application/x-tex">k = 10/53</annotation></semantics></math>).</li>
+<li><strong>(C, kód)</strong> Futtasd a 100 nF-os, dióda nélküli
+tranzienst 10 µs, 100 µs és 500 µs lépéssel trapéz- és implicit
+Euler-módszerrel, és vesd össze a kézi 3,883 V-tal.</li>
+</ol>
+<h3 data-number="25.3.10" id="rövid-összefoglaló"><span
+class="header-section-number">25.3.10</span> Rövid összefoglaló</h3>
+<p>A szimuláció kísérlet egy modellel: a követelmény választja ki az
+analízist (DC, DC-söprés, tranziens, AC, WCA/Monte Carlo), az eredmény
+jegyzőkönyvbe kerül határral, módszerrel és a modell korlátaival. A
+lépésköz, a kezdeti feltétel és a konvergencia befolyásolja az
+eredményt; kézi becsléssel ellenőrzünk. A SPICE-netlista elemsorokból,
+csomópontnevekből, modellekből és analízisparancsokból áll; az
+<code>elkit</code> exportálja, a könyv SPICE nélkül is teljes. A
+bemenetfigyelőnél a szimuláció határsértést talált (3,81 V a 3,6 V-os
+határ fölött), ezért a szűrőkondenzátor 470 nF lett: 3,22 V, 13,9 Hz,
+4,45 % hiba. Erre az átvizsgálás és a projektek építenek.</p>
+<h3 data-number="25.3.11" id="megoldások"><span
+class="header-section-number">25.3.11</span> Megoldások</h3>
+<h4 data-number="25.3.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">25.3.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>Sávszélesség: AC; bekapcsolási csúcs: tranziens.</li>
+<li>Célt, modellt és korlátait, beállítást, eredményt, feltételt, kézi
+becslést; a korlát mutatja meg, mire <strong>nem</strong> érvényes az
+eredmény.</li>
+<li>Mert az impulzus egy 16 V-on már beállt áramkört ér; üres
+kondenzátorral egy nem létező bekapcsolási folyamatot is látnánk.</li>
+<li>Az <code>X</code> egy alkapcsolás (gyártói modell) példánya; a
+<code>0</code> a föld, a referencia-csomópont.</li>
+<li>Például a láb szivárgása és kapacitása, a dióda valódi
+nyitófeszültsége és hőfokfüggése, a kondenzátor tényleges kapacitása, a
+hiányzó TVS.</li>
+</ol>
+<h4 data-number="25.3.11.2" id="feladatmegoldások"><span
+class="header-section-number">25.3.11.2</span> Feladatmegoldások</h4>
+<p><strong>1.</strong> a) DC-söprés (vagy sarkok); b) tranziens; c) AC;
+d) WCA és Monte Carlo.</p>
+<p><strong>2.</strong> Egy lehetséges alak (a LED modellje
+mintaadat):</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> netlist <span class="im">as</span> nl</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> nl.Netlist(<span class="st">&quot;allapot-LED&quot;</span>).vsource(<span class="st">&quot;V1&quot;</span>, <span class="st">&quot;+3V3&quot;</span>, <span class="st">&quot;0&quot;</span>, dc<span class="op">=</span><span class="fl">3.3</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>n.resistor(<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;+3V3&quot;</span>, <span class="st">&quot;led&quot;</span>, <span class="dv">270</span>).diode(<span class="st">&quot;D1&quot;</span>, <span class="st">&quot;led&quot;</span>, <span class="st">&quot;0&quot;</span>).op()</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(n.to_spice())</span></code></pre></div>
+<pre class="text"><code>* allapot-LED
+V1 P3V3 0 DC 3.3
+R1 P3V3 led 270
+D1 led 0 DMINTA
+* DMINTA: mintamodell, nem konkrét alkatrész
+.model DMINTA D(IS=2n N=1.8 RS=500m CJO=4p)
+.op
+.end</code></pre>
+<p><strong>3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>24</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>⋅</mo><mn>330</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>04</mn></mrow><annotation encoding="application/x-tex">\tau = 24{,}4\,\mathrm{k\Omega}\cdot 330\,\mathrm{nF} = 8{,}04</annotation></semantics></math>
+ms; csúcs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>+</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>625</mn><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>04</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>+</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>625</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>117</mn><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>31</mn></mrow><annotation encoding="application/x-tex">3{,}0 + 2{,}625(1 - e^{-1/8{,}04}) = 3{,}0 + 2{,}625\cdot0{,}117 = 3{,}31</annotation></semantics></math>
+V
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">\le 3{,}6</annotation></semantics></math>
+V;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>04</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>19</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">f_c = 1/(2\pi\cdot 8{,}04\,\mathrm{ms}) = 19{,}8</annotation></semantics></math>
+Hz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">\ge 10</annotation></semantics></math>
+Hz. Mindkettő teljesül.</p>
+<p><strong>4.</strong> A szivárgás hibája
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">A</mi><mo>⋅</mo><mn>24</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6875</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>44</mn></mrow><annotation encoding="application/x-tex">1\,\mu\mathrm{A}\cdot24{,}4\,\mathrm{k\Omega}/1{,}6875\,\mathrm{V} = 1{,}44</annotation></semantics></math>
+%, a legrosszabb hiba kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>71</mn><mo>+</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>44</mn><mo>≈</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>15</mn></mrow><annotation encoding="application/x-tex">3{,}71 + 1{,}44 \approx 5{,}15</annotation></semantics></math>
+%, a pontos számítás 5,19 %: <strong>sérül</strong> az 5 %-os
+követelmény. Lehetőségek: kisebb ellenállású osztó (5. feladat),
+egypontos kalibrálás, vagy pontosabb referencia; a döntés előtt az
+adatlapból kell megtudni a valós szivárgást (NY-02).</p>
+<p><strong>5.</strong></p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> budget</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> hiba(r1, r2, u_ref, i_l, u<span class="op">=</span><span class="fl">9.0</span>):</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    pin <span class="op">=</span> u <span class="op">*</span> r2 <span class="op">/</span> (r1 <span class="op">+</span> r2) <span class="op">+</span> i_l <span class="op">*</span> r1 <span class="op">*</span> r2 <span class="op">/</span> (r1 <span class="op">+</span> r2)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (pin <span class="op">/</span> u_ref <span class="op">*</span> <span class="fl">3.3</span> <span class="op">/</span> (<span class="fl">10.0</span> <span class="op">/</span> <span class="fl">53.0</span>) <span class="op">/</span> u <span class="op">-</span> <span class="fl">1.0</span>) <span class="op">*</span> <span class="fl">100.0</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>par <span class="op">=</span> [budget.Param(<span class="st">&quot;r1&quot;</span>, <span class="fl">43e3</span>, <span class="fl">0.01</span>), budget.Param(<span class="st">&quot;r2&quot;</span>, <span class="fl">10e3</span>, <span class="fl">0.01</span>),</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>       budget.Param(<span class="st">&quot;u_ref&quot;</span>, <span class="fl">3.3</span>, <span class="fl">0.02</span>), budget.absolute(<span class="st">&quot;i_l&quot;</span>, <span class="fl">0.0</span>, <span class="fl">1e-6</span>)]</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> budget.wca(hiba, par)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>rth <span class="op">=</span> <span class="fl">43e3</span> <span class="op">*</span> <span class="fl">10e3</span> <span class="op">/</span> <span class="fl">53e3</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;hiba: </span><span class="sc">{</span>w<span class="sc">.</span>minimum<span class="sc">:.2f}</span><span class="ss"> … </span><span class="sc">{</span>w<span class="sc">.</span>maximum<span class="sc">:.2f}</span><span class="ss"> %&quot;</span>)</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;f_c = </span><span class="sc">{</span><span class="dv">1</span> <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> <span class="fl">3.141593</span> <span class="op">*</span> rth <span class="op">*</span> <span class="fl">1e-6</span>)<span class="sc">:.1f}</span><span class="ss"> Hz, &quot;</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;láb 30 V-on dióda nélkül </span><span class="sc">{</span><span class="dv">30</span> <span class="op">*</span> <span class="dv">10</span> <span class="op">/</span> <span class="dv">53</span><span class="sc">:.2f}</span><span class="ss"> V&quot;</span>)</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;kikapcsolt modul, 30 V: </span><span class="sc">{</span>(<span class="dv">30</span> <span class="op">*</span> <span class="dv">10</span> <span class="op">/</span> <span class="dv">53</span> <span class="op">-</span> <span class="fl">0.5</span>) <span class="op">/</span> rth <span class="op">*</span> <span class="fl">1e3</span><span class="sc">:.2f}</span><span class="ss"> mA&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>hiba: -4.01 … 4.20 %
+f_c = 19.6 Hz, láb 30 V-on dióda nélkül 5.66 V
+kikapcsolt modul, 30 V: 0.64 mA</code></pre>
+<p>A hiba (legfeljebb 4,2 %) és a sávszélesség teljesül; az impulzus
+csúcsa 1 µF-dal kézzel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>02</mn><mo>+</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>64</mn><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>33</mn></mrow><annotation encoding="application/x-tex">3{,}02 + 2{,}64(1 - e^{-1/8{,}1}) \approx 3{,}33</annotation></semantics></math>
+V; a kikapcsolt modulnál a tartós 30 V 0,64 mA-t tol a lábba, ami még 1
+mA alatt van, de a tartalék kisebb, mint a 130 kΩ / 30 kΩ-os osztónál.
+Az osztó cseréje a D-05 új felülvizsgálatát jelentené.</p>
+<p><strong>6.</strong></p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> method <span class="kw">in</span> (<span class="st">&quot;trap&quot;</span>, <span class="st">&quot;be&quot;</span>):</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> dt <span class="kw">in</span> (<span class="fl">10e-6</span>, <span class="fl">100e-6</span>, <span class="fl">500e-6</span>):</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> x.vin_transient(x.VIN_C1_ELOZETES, diode<span class="op">=</span><span class="va">False</span>, t_end<span class="op">=</span><span class="fl">8e-3</span>, dt<span class="op">=</span>dt, method<span class="op">=</span>method)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        err <span class="op">=</span> r.v(<span class="st">&quot;adc&quot;</span>).<span class="bu">max</span>() <span class="op">-</span> x.vin_peak_analytic(x.VIN_C1_ELOZETES)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>method<span class="sc">:4s}</span><span class="ss"> h = </span><span class="sc">{</span>dt <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:3.0f}</span><span class="ss"> µs: hiba </span><span class="sc">{</span>err <span class="op">*</span> <span class="fl">1e3</span><span class="sc">:6.2f}</span><span class="ss"> mV&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>trap h =  10 µs: hiba  -0.06 mV
+trap h = 100 µs: hiba  -1.39 mV
+trap h = 500 µs: hiba -31.36 mV
+be   h =  10 µs: hiba  -1.51 mV
+be   h = 100 µs: hiba -14.38 mV
+be   h = 500 µs: hiba -65.85 mV</code></pre>
+<p>A trapézszabály hibája gyorsabban csökken a lépésközzel (a szimulátor
+az ugrásoknál külön kezeli a töréspontot); 10 µs-nál mindkét módszer
+hibája kicsi a modellbizonytalansághoz képest.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el079.html">← 25.2 Kapcsolási rajz konvenciói és a NYÁK-tervezőnek átadott kényszerek</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el081.html">25.4 Tervezési átvizsgálás és átadás a NYÁK-tervezésnek →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

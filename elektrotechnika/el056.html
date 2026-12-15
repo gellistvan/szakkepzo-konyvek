@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>18.1 Teljesítménymérleg, lineáris szabályzó és LDO –
+Elektronika és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz6">VI. RÉSZ – Tápellátás és vegyes jelű áramkörök</a> › <a href="index.html#elch17">18 Lineáris tápellátás és védelmek</a></p>
+<div class="links"><a class="prev" rel="prev" href="el055.html">← 17.3 Mikrovezérlő GPIO illesztése terhelésekhez</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el057.html">18.2 Tápbemeneti védelmek: biztosíték, polaritás, túlfeszültség, áramlökés →</a></div>
+</nav>
+<h2 data-number="18.1" id="el056"><span
+class="header-section-number">18.1</span> Teljesítménymérleg, lineáris
+szabályzó és LDO</h2>
+<p>A szenzormodul 12 V-ot kap, de a mikrovezérlő 3,3 V-ot kér. Ebben az
+alfejezetben összeírod, mi mennyit fogyaszt, és megtervezed az utolsó
+fokozatot, a lineáris szabályzót. A végére:</p>
+<ul>
+<li>teljesítménymérleget készítesz egy többsínes rendszerre, és ebből
+szabályzótípust választasz;</li>
+<li>kiszámolod egy lineáris szabályzó veszteségét, hatásfokát és
+hőmérsékletét, és ellenőrzöd, hogy a legkisebb bemeneten is
+szabályoz-e;</li>
+<li>az adatlap stabilitási feltétele szerint választasz kimeneti
+kondenzátort.</li>
+</ul>
+<p>Szükséged lesz a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mi>U</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">P = UI</annotation></semantics></math>
+összefüggésre és a hatásfokra (<a href="el005.html">Teljesítmény,
+energia, hatásfok és mértékegységek</a>), a valós kondenzátor modelljére
+(<a href="el025.html">A valós kondenzátor: ESR, ESL, önrezonancia,
+élettartam</a>) és a műveleti erősítő negatív visszacsatolására (<a
+href="el050.html">Alapkapcsolások: invertáló, neminvertáló, összegző,
+különbség- és műszererősítő</a>).</p>
+<h3 data-number="18.1.1" id="motiváció"><span
+class="header-section-number">18.1.1</span> Motiváció</h3>
+<p>A kapcsolási rajz első változatában valaki ezt írta: „A 3,3 V-os sín
+csak 200 mA, egy kis háromlábú szabályzó a 12 V-ról megoldja.” Az
+áramkör az asztalon működik, a nyári próbán viszont a szabályzó
+melegedni kezd, majd időnként lekapcsol, és a mikrovezérlő újraindul.
+Egy másik változatban a szabályzó hűvös marad, de a kimenetén száz
+kilohertz körüli rezgés látszik, pedig „csak” a kondenzátort cserélték
+korszerű kerámiára.</p>
+<p>Mindkét hiba előre kiszámolható: tudni kell a sínek áramát, a
+szabályzó hőtermelését és a kimeneti kondenzátorra vonatkozó
+feltételt.</p>
+<h3 data-number="18.1.2" id="szemlélet"><span
+class="header-section-number">18.1.2</span> Szemlélet</h3>
+<h4 data-number="18.1.2.1" id="a-tápfa"><span
+class="header-section-number">18.1.2.1</span> A tápfa</h4>
+<p>A modul tápellátása fa alakú: a 12 V-os bemenet táplálja a
+terheléseket és egy kapcsolóüzemű buck konvertert (a működését <a
+href="el058.html">A buck konverter</a> alfejezet tanítja, itt elég
+annyi, hogy 12 V-ból 5 V-ot állít elő kis veszteséggel), a buck 5 V-os
+sínje pedig egy lineáris szabályzót, amely a 3,3 V-os sínt adja.</p>
+<figure id="fig-el056-teljesitmenymerleg">
+<img src="figures/img/el056-teljesitmenymerleg.png" style="width:95.0%"
+alt="Fa alakú blokkvázlat: a 12 V-os sín a terheléseket és a buck konvertert táplálja, a buck 5 V-os sínje egy külső egységet és az LDO-t, az LDO 3,3 V-os sínje a mikrovezérlőt, a LED-et, az NTC-osztót, az erősítőt és az egyéb fogyasztókat" />
+<figcaption>A szenzormodul tápfája a sínenkénti tipikus és legnagyobb
+árammal és a szabályzók veszteségével (a fogyasztói adatok
+mintaadatok)</figcaption>
+</figure>
+<p>A mérleget <strong>alulról fölfelé</strong> számoljuk: előbb a
+legtávolabbi sín fogyasztóit adjuk össze, ebből kijön, mennyit vesz fel
+a szabályzó a szülősínről, és azt hozzáadjuk a szülősín saját
+fogyasztóihoz.</p>
+<h4 data-number="18.1.2.2"
+id="a-lineáris-szabályzó-mint-önműködő-ellenállás"><span
+class="header-section-number">18.1.2.2</span> A lineáris szabályzó mint
+önműködő ellenállás</h4>
+<p>A lineáris szabályzó (linear regulator) a bemenet és a kimenet közé
+tett, <strong>folyamatosan állított „ellenállás”</strong>: ha a kimenet
+esne, nyit rajta, ha emelkedne, szűkíti. Analógia: nyomás- csökkentő
+szelep a vízvezetéken. A korlátja is ugyanaz: csak
+<strong>csökkenteni</strong> tud, és csak a kimenet felé enged áramot.
+Ha valami a kimenetet fölfelé tolja, a szabályzó nem tudja „elszívni” az
+áramot.</p>
+<p>A legegyszerűbb változat a <a href="el041.html">Zener-dióda, LED és
+fotodióda</a> Zener-stabilizátora egy emitterkövetővel megerősítve: a
+Zener adja a feszültséget, a tranzisztor az áramot.</p>
+<figure>
+<img src="assets/el056-diagram-1.png"
+alt="Zener-dióda és emitterkövető - U_{ki} ≈ U_Z − U_{BE}, visszacsatolás nélkül" />
+<figcaption aria-hidden="true">Zener-dióda és emitterkövető - U_{ki} ≈
+U_Z − U_{BE}, visszacsatolás nélkül</figcaption>
+</figure>
+<p>A gyengéje, hogy senki nem nézi a kimenetet:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>B</mi><mi>E</mi></mrow></msub><annotation encoding="application/x-tex">U_{BE}</annotation></semantics></math>
+és a Zener-feszültség változik a terheléssel és a hőmérséklettel. A mai
+szabályzók ezért <strong>visszacsatoltak</strong>: egy hibaerősítő
+(error amplifier, műveleti erősítő) összehasonlítja a kimenet leosztott
+részét egy belső referenciával, és ennek alapján vezérli az
+<strong>áteresztő elemet</strong> (pass element).</p>
+<figure>
+<img src="assets/el056-diagram-2.png"
+alt="Visszacsatolt lineáris szabályzó p-MOSFET áteresztő elemmel - A p-MOSFET megfordítja a jelet, ezért a visszacsatolás a hibaerősítő + bemenetére megy" />
+<figcaption aria-hidden="true">Visszacsatolt lineáris szabályzó p-MOSFET
+áteresztő elemmel - A p-MOSFET megfordítja a jelet, ezért a
+visszacsatolás a hibaerősítő + bemenetére megy</figcaption>
+</figure>
+<p><strong>Gondolkodj előre:</strong> ha a terhelés hirtelen több áramot
+kér, a kimenet egy pillanatra leesik. Merre mozdul a hibaerősítő
+kimenete, és ettől több vagy kevesebb áramot enged-e át Q1? (A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>+</mi><annotation encoding="application/x-tex">+</annotation></semantics></math>
+bemenet feszültsége csökken, így az erősítő kimenete is csökken; a
+p-MOSFET gate-je a source-hoz képest negatívabb lesz, tehát jobban
+kinyit.)</p>
+<h3 data-number="18.1.3" id="formalizmus"><span
+class="header-section-number">18.1.3</span> Formalizmus</h3>
+<h4 data-number="18.1.3.1" id="teljesítménymérleg"><span
+class="header-section-number">18.1.3.1</span> Teljesítménymérleg</h4>
+<p><strong>Definíció.</strong> A <strong>teljesítménymérleg</strong>
+(power budget) a tápsínenként összeírt fogyasztók táblázata:
+mindegyiknél a <strong>tipikus</strong> (átlagos üzemi) és a
+<strong>legnagyobb</strong> (csúcs-) áram, valamint a szabályzók
+vesztesége. Az <strong>üzemmód</strong> (operating mode: alvás, mérés,
+adás stb.) megmondja, mely fogyasztók vannak bekapcsolva egyszerre.</p>
+<p>Egy sín kimeneti árama a rákötött fogyasztók és a róla táplált
+szabályzók bemeneti áramának összege. A szabályzó bemeneti árama a
+típustól függ:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">lineáris:</mtext><mspace width="1.0em"></mspace><msub><mi>I</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mi>q</mi></msub><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">buck:</mtext><mspace width="1.0em"></mspace><msub><mi>I</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub></mrow><mrow><mi>η</mi><mspace width="0.167em"></mspace><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{lineáris:}\quad I_{be} = I_{ki} + I_q \qquad\qquad
+\text{buck:}\quad I_{be} = \frac{U_{ki}\,I_{ki}}{\eta\,U_{be}}</annotation></semantics></math></p>
+<p>Itt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>q</mi></msub><annotation encoding="application/x-tex">I_q</annotation></semantics></math>
+a <strong>nyugalmi áram</strong> (quiescent current), amelyet a
+szabályzó a saját működéséhez vesz fel,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+a buck hatásfoka. Szavakkal: a lineáris szabályzó az áramot
+<strong>továbbadja</strong>, a kapcsolóüzemű a
+<strong>teljesítményt</strong> (a veszteség erejéig). Ebből következik,
+hogy a buck bemeneti árama <strong>nő</strong>, ha a bemeneti feszültség
+csökken: a biztosítékot és a vezetéket nem csak a névleges 12 V-on kell
+ellenőrizni.</p>
+<p><strong>Definíció.</strong> A <strong>tartalék</strong> (margin)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>I</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mi>/</mi><msub><mi>I</mi><mtext mathvariant="normal">névl</mtext></msub></mrow><annotation encoding="application/x-tex">m = 1 - I_{max}/I_{\text{névl}}</annotation></semantics></math>,
+ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mtext mathvariant="normal">névl</mtext></msub><annotation encoding="application/x-tex">I_{\text{névl}}</annotation></semantics></math>
+a szabályzó (vagy vezeték, biztosíték) megengedett árama.</p>
+<p>Az egyidejű csúcsok összeadása óvatos becslés; ha két fogyasztó
+biztosan nem működik együtt, ezt a követelménylistában rögzíteni kell. A
+mérleg a projekt végéig frissül (<a href="el078.html">Követelményektől a
+blokkdiagramig</a>).</p>
+<p><strong>Továbbvitt eredmény.</strong> A teljesítménymérleg (alulról
+fölfelé, tipikus és legnagyobb árammal, a szabályzók veszteségével és
+tartalékkal) a tápfa; ezt használja <a href="el058.html">A buck
+konverter</a>, a <a href="el078.html">Követelményektől a
+blokkdiagramig</a> és az <a href="el082.html">1. záróprojekt: védett
+tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a>.</p>
+<h4 data-number="18.1.3.2" id="a-kimeneti-feszültség-beállítása"><span
+class="header-section-number">18.1.3.2</span> A kimeneti feszültség
+beállítása</h4>
+<p>A visszacsatolt szabályzó lényegében neminvertáló erősítő (<a
+href="el050.html">Alapkapcsolások: invertáló, neminvertáló, összegző,
+különbség- és műszererősítő</a>), amelynek bemenete az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>r</mi><mi>e</mi><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">U_{ref}</annotation></semantics></math>
+referencia, a kimenete pedig egy teljesítményfokozaton keresztül hajtja
+a terhelést. Az aranyszabály
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mo>+</mo></msub><mo>≈</mo><msub><mi>u</mi><mo>−</mo></msub></mrow><annotation encoding="application/x-tex">u_+ \approx u_-</annotation></semantics></math>)
+szerint az osztó kimenete
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>r</mi><mi>e</mi><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">U_{ref}</annotation></semantics></math>,
+ezért</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>r</mi><mi>e</mi><mi>f</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>R</mi><mi>f</mi></msub><msub><mi>R</mi><mi>g</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U_{ki} = U_{ref}\left(1 + \frac{R_f}{R_g}\right)</annotation></semantics></math></p>
+<p>Szavakkal: a kimenetet az ellenállásarány és a referencia adja, a
+bemenet és a terhelés (ideálisan) nem. A fix kimenetű típusoknál az
+osztó az IC belsejében van.</p>
+<h4 data-number="18.1.3.3" id="veszteség-hatásfok-hőmérséklet"><span
+class="header-section-number">18.1.3.3</span> Veszteség, hatásfok,
+hőmérséklet</h4>
+<p>Az energia nem tűnik el: ami a bemeneten bejön, és a terhelésre nem
+jut ki, az hő lesz.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><msub><mi>P</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>P</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mi>q</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><msub><mi>I</mi><mi>q</mi></msub></mrow><annotation encoding="application/x-tex">P_D = P_{be} - P_{ki} = U_{be}(I_{ki} + I_q) - U_{ki}I_{ki} = (U_{be} - U_{ki})\,I_{ki} + U_{be}I_q</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mfrac><mrow><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub></mrow><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mi>q</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>≈</mo><mfrac><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub></mfrac><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mrow><mtext mathvariant="normal">ha </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>I</mi><mi>q</mi></msub><mo>≪</mo><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\eta = \frac{U_{ki}\,I_{ki}}{U_{be}(I_{ki} + I_q)} \approx \frac{U_{ki}}{U_{be}}
+\quad(\text{ha } I_q \ll I_{ki})</annotation></semantics></math></p>
+<p>Mértékegység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">V</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">A</mi><mo mathvariant="normal">=</mo><mi mathvariant="normal">W</mi></mrow><annotation encoding="application/x-tex">\mathrm{V\cdot A = W}</annotation></semantics></math>.
+Szavakkal: a lineáris szabályzó hatásfoka legfeljebb a két feszültség
+aránya, semmilyen jobb alkatrész nem segít rajta.</p>
+<p>A tok hőmérsékletét a <a href="el022.html">Tokozások: furatszerelt és
+SMD</a> alfejezetben bevezetett hőellenállás-modellel becsüljük (a
+rendszerezés a <a href="el067.html">Hőtervezés és vezetőmelegedés</a>
+alfejezetben következik); most egy valódi alkatrészre alkalmazzuk:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><msub><mi>T</mi><mi>A</mi></msub><mo>+</mo><msub><mi>P</mi><mi>D</mi></msub><mspace width="0.167em"></mspace><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex">T_J = T_A + P_D\,R_{\theta JA}</annotation></semantics></math></p>
+<p>ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>
+a záróréteg-hőmérséklet,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>A</mi></msub><annotation encoding="application/x-tex">T_A</annotation></semantics></math>
+a környezeté,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><annotation encoding="application/x-tex">R_{\theta JA}</annotation></semantics></math>
+a záróréteg–környezet hőellenállás (K/W), ahogy a <a
+href="el022.html">Tokozások: furatszerelt és SMD</a> alfejezetben. A
+szenzormodul LDO-ját a <a href="el065.html">Az adatlap olvasása</a>
+kitalált „XL3300” típusával vesszük fel; ennek mintaadata WSON-6 tokban
+(alul hőleadó felülettel) 65 K/W, a kis SOT-23-5 tokban 180 K/W. Az
+érték erősen függ a NYÁK rézfelületétől, ezért az adatlapi szám csak a
+mérési elrendezésre érvényes.</p>
+<p><strong>Kis áramnál a nyugalmi áram uralkodik.</strong> Ha a modul
+alvó üzemben a 3,3 V-os sínen csak 20 µA-t fogyaszt (saját példaadat),
+az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>q</mi></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">I_q = 100</annotation></semantics></math>
+µA-es LDO 5 V-ról
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>⋅</mo><mn>120</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">A</mi><mo>=</mo><mn>600</mn></mrow><annotation encoding="application/x-tex">5\cdot 120\,\mu\mathrm{A} = 600</annotation></semantics></math>
+µW-ot vesz fel, a hatásfoka
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>⋅</mo><mn>20</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mo>⋅</mo><mn>120</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">3{,}3\cdot 20/(5\cdot 120) = 11</annotation></semantics></math>
+%. Elemes eszközben ezért az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>q</mi></msub><annotation encoding="application/x-tex">I_q</annotation></semantics></math>
+az egyik első adatlapsor, amit megnézel.</p>
+<h4 data-number="18.1.3.4"
+id="dropout-a-szükséges-feszültségkülönbség"><span
+class="header-section-number">18.1.3.4</span> Dropout: a szükséges
+feszültségkülönbség</h4>
+<p><strong>Definíció.</strong> A <strong>dropout-feszültség</strong>
+(dropout voltage)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>d</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">U_{do}</annotation></semantics></math>
+a legkisebb bemenet–kimenet különbség, amellyel a szabályzó még tartja a
+kimenetet. Alatta a kimenet a bemenettel együtt esik. A feltétel a
+legrosszabb esetre:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>d</mi><mi>o</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>I</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>≥</mo><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{be,min} - U_{do}(I_{max}) \ge U_{ki}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">U_{be,min}</annotation></semantics></math>
+a bemenet <strong>völgyértéke</strong> a tűréssel, a hullámossággal és a
+terhelésugrás miatti beeséssel együtt. Egyenirányított táp
+pufferkondenzátoránál a völgy a csúcsérték mínusz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>≈</mo><msub><mi>I</mi><mi>t</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>f</mi><mi>h</mi></msub><mi>C</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta U \approx I_t/(f_h C)</annotation></semantics></math>
+(<a href="el040.html">Egyenirányítás, védő- és fogókapcsolások,
+Schottky-dióda</a>).</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>áteresztő elem</th>
+<th>dropout (nagyságrend, adatlapfüggő)</th>
+<th>jellemző</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NPN emitterkövető</td>
+<td>1,5–2,5 V</td>
+<td>„klasszikus” háromlábú szabályzók</td>
+</tr>
+<tr>
+<td>PNP</td>
+<td>0,2–0,6 V</td>
+<td>a bázisáram a földbe folyik, terheléskor nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>q</mi></msub><annotation encoding="application/x-tex">I_q</annotation></semantics></math></td>
+</tr>
+<tr>
+<td>p-MOSFET</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo>⋅</mo><mi>I</mi></mrow><annotation encoding="application/x-tex">R_{DS(on)}\cdot I</annotation></semantics></math>
+jellegű, tized volt</td>
+<td>kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>q</mi></msub><annotation encoding="application/x-tex">I_q</annotation></semantics></math>,
+mai LDO-k</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Definíció.</strong> Az <strong>LDO</strong> (low-dropout
+regulator) kis dropout-feszültségű lineáris szabályzó, jellemzően PNP
+vagy p-MOSFET áteresztő elemmel. A dropout az árammal nő, és melegen
+nagyobb; a könyv mintamodellje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>d</mi><mi>o</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>05</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>+</mo><mn>1</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>⋅</mo><mi>I</mi></mrow><annotation encoding="application/x-tex">U_{do} = 0{,}05\,\mathrm{V} + 1\,\Omega\cdot I</annotation></semantics></math>.</p>
+<figure id="fig-el056-linearis-szabalyzo">
+<div class="fig-interactive"><iframe src="figures/html/el056-linearis-szabalyzo.html" title="Három grafikon: a kimenet a dropout alatt a bemenettel emelkedik, utána 3,3 volton marad; a disszipáció a bemenettel egyenesen nő, 5 volton 0,34 watt, 12 volton 1,73 watt; a hatásfok a dropout-határ fölött csökken" loading="lazy" style="width:100%;border:0;height:610px"></iframe><noscript><img src="figures/img/el056-linearis-szabalyzo.png" style="width:100.0%"
+alt="Három grafikon: a kimenet a dropout alatt a bemenettel emelkedik, utána 3,3 volton marad; a disszipáció a bemenettel egyenesen nő, 5 volton 0,34 watt, 12 volton 1,73 watt; a hatásfok a dropout-határ fölött csökken" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el056-linearis-szabalyzo.png" style="width:100.0%"
+alt="Három grafikon: a kimenet a dropout alatt a bemenettel emelkedik, utána 3,3 volton marad; a disszipáció a bemenettel egyenesen nő, 5 volton 0,34 watt, 12 volton 1,73 watt; a hatásfok a dropout-határ fölött csökken" /></details></div>
+<figcaption>Kimeneti feszültség, disszipáció és hatásfok a bemeneti
+feszültség függvényében LDO-val és NPN áteresztő elemes szabályzóval
+(mintamodellek, 198 mA)</figcaption>
+</figure>
+<p>Az ábrán a hatásfok pont a dropout-határon a legnagyobb, de ott már
+nincs tartalék. Dropoutban a szabályzó „teljesen nyitva” van: nem
+szabályoz, és a bemeneti zavar is átjut rajta.</p>
+<h4 data-number="18.1.3.5" id="psrr-és-zaj"><span
+class="header-section-number">18.1.3.5</span> PSRR és zaj</h4>
+<p><strong>Definíció.</strong> A <strong>tápzaj-elnyomás</strong> (power
+supply rejection ratio, PSRR) azt mutatja, mennyivel kisebb a kimeneten
+egy bemeneti zavar:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><mn>20</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mstyle displaystyle="true"><mfrac><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi><mo>,</mo><mtext mathvariant="normal">zavar</mtext></mrow></msub><msub><mi>u</mi><mrow><mi>k</mi><mi>i</mi><mo>,</mo><mtext mathvariant="normal">zavar</mtext></mrow></msub></mfrac></mstyle></mrow><annotation encoding="application/x-tex">\mathrm{PSRR} = 20\lg\dfrac{u_{be,\text{zavar}}}{u_{ki,\text{zavar}}}</annotation></semantics></math>
+dB-ben. 20 dB tízszeres, 40 dB százszoros csökkentés (<a
+href="el035.html">Decibel, átviteli függvény és Bode-diagram</a>).</p>
+<p>A PSRR <strong>frekvenciafüggő</strong>. Kis frekvencián nagy, mert a
+visszacsatolás gyorsan követi a zavart; ahogy a hurokerősítés a
+frekvenciával fogy (<a href="el051.html">Valós paraméterek: offset, zaj,
+sávszélesség, slew rate, stabilitás</a>), a PSRR is romlik; nagyon nagy
+frekvencián főleg a kimeneti kondenzátor és a parazita kapacitások
+döntenek.</p>
+<figure id="fig-el056-psrr">
+<img src="figures/img/el056-psrr.png" style="width:90.0%"
+alt="PSRR a frekvencia függvényében: 68 decibelről indul, 100 kilohertzen 37, 500 kilohertzen 28 decibel, 30 megahertzen 15 decibel" />
+<figcaption>Egy LDO PSRR-mintagörbéje: 100 Hz-en 68 dB, a buck 500
+kHz-es kapcsolási frekvenciáján már csak 28 dB</figcaption>
+</figure>
+<p>A buck kimenetének 5,9 mV csúcstól csúcsig mért hullámossága (<a
+href="el025.html">A valós kondenzátor: ESR, ESL, önrezonancia,
+élettartam</a>) 28 dB-lel osztva
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mi>/</mi><msup><mn>10</mn><mrow><mn>28</mn><mi>/</mi><mn>20</mn></mrow></msup><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>24</mn></mrow><annotation encoding="application/x-tex">5{,}9/10^{28/20} \approx 0{,}24</annotation></semantics></math>
+mV (az alapharmonikusra vett közelítés). A kapcsolás éles élein
+keletkező tíz-száz megahertzes tüskéket viszont az LDO alig fogja meg:
+arra ferrit és kondenzátor kell (<a href="el027.html">Valós induktivitás
+és ferritgyöngy</a>).</p>
+<p>A <strong>kimeneti zaj</strong> (output noise) a szabályzó saját
+zaja, az adatlap egy frekvenciasávra adja meg effektív értékben. Egy 30
+µV-os mintaérték a 12 bites, 3,3 V-os ADC egy lépése
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>4096</mn><mo>≈</mo><mn>806</mn></mrow><annotation encoding="application/x-tex">3{,}3/4096 \approx 806</annotation></semantics></math>
+µV) mellett nem számít; érzékeny analóg fokozatnál már igen.</p>
+<p><strong>Továbbvitt eredmény.</strong> A PSRR a frekvenciával romlik,
+a kapcsolási frekvencián nagyságrendekkel kisebb lehet, mint
+egyenáramon; a kimeneti kondenzátor a nagyfrekvenciás viselkedést és a
+terhelésugrást is meghatározza. Ezt használja a <a
+href="el060.html">Hatásfok, veszteségek, alkatrészválasztás és
+kapcsolóüzemű zaj</a>, a <a href="el062.html">DAC, PWM,
+feszültségreferenciák és ratiometrikus mérés</a> és a <a
+href="el077.html">Tápintegritás és hidegítés</a>.</p>
+<h4 data-number="18.1.3.6" id="terhelésugrás"><span
+class="header-section-number">18.1.3.6</span> Terhelésugrás</h4>
+<p>Ha a terhelőáram hirtelen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">\Delta I</annotation></semantics></math>-vel
+nő, a szabályzókörnek idő kell a reakcióhoz. Addig a hiányzó áramot a
+kimeneti kondenzátor adja. Ha a hurok sávszélessége
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+(az a frekvencia, ahol a hurokerősítés 1-re csökken), a reakcióidő
+nagyságrendje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mi>c</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(2\pi f_c)</annotation></semantics></math>,
+és</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>≈</mo><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>I</mi></mrow><mrow><mn>2</mn><mi>π</mi><msub><mi>f</mi><mi>c</mi></msub><mspace width="0.167em"></mspace><msub><mi>C</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(kapacitív rész)</mtext><mo>,</mo><mspace width="2.0em"></mspace><mi mathvariant="normal">Δ</mi><msub><mi>U</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>=</mo><mi mathvariant="normal">Δ</mi><mi>I</mi><mspace width="0.167em"></mspace><msub><mi>R</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mspace width="1.0em"></mspace><mtext mathvariant="normal">(azonnali lépcső)</mtext></mrow><annotation encoding="application/x-tex">\Delta U \approx \frac{\Delta I}{2\pi f_c\,C_{ki}} \quad\text{(kapacitív rész)}, \qquad
+\Delta U_{ESR} = \Delta I\,R_{ESR} \quad\text{(azonnali lépcső)}</annotation></semantics></math></p>
+<p>Nagyságrendi becslés; mértékegység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">/</mi><mo stretchy="false" form="prefix" mathvariant="normal">(</mo><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">F</mi><mo stretchy="false" form="postfix" mathvariant="normal">)</mo><mo mathvariant="normal">=</mo><mi mathvariant="normal">A</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">s</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">F</mi><mo mathvariant="normal">=</mo><mi mathvariant="normal">V</mi></mrow><annotation encoding="application/x-tex">\mathrm{A/(Hz\cdot F) = A\cdot s/F = V}</annotation></semantics></math>.
+A 10 mA → 150 mA ugrásra 22 µF-dal és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">f_c = 100</annotation></semantics></math>
+kHz-cel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>14</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><msup><mn>10</mn><mn>5</mn></msup><mo>⋅</mo><mn>22</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">0{,}14/(2\pi\cdot 10^5\cdot 22\cdot10^{-6}) \approx 10</annotation></semantics></math>
+mV adódik, a modell 8,3 mV-ot ad.</p>
+<figure id="fig-el056-ugrasvalasz">
+<img src="figures/img/el056-ugrasvalasz.png" style="width:95.0%"
+alt="Kimeneti feszültség eltérése három kondenzátorral, a legnagyobb beesés 42 millivolt nagy ESR-rel; alul az áteresztő elem árama, amely visszaugráskor nullára esik" />
+<figcaption>Az LDO egyszerűsített modelljének válasza terhelésugrásra:
+nagyobb kapacitás kisebb beesést ad, nagy ESR azonnali
+lépcsőt</figcaption>
+</figure>
+<p>Figyeld meg az alsó panelt: a terhelés lekapcsolásakor az áteresztő
+elem árama <strong>nulláig</strong> esik, de negatív nem lehet. A
+fölösleges töltést csak a maradék terhelés vezeti el.</p>
+<h4 data-number="18.1.3.7"
+id="stabilitás-és-a-kimeneti-kondenzátor"><span
+class="header-section-number">18.1.3.7</span> Stabilitás és a kimeneti
+kondenzátor</h4>
+<p>A visszacsatolt szabályzó csak akkor „javít”, ha a javítás időben
+érkezik. Ha a hurokban sok a késés, a javítás túl későn jön, túllő, és a
+rendszer rezegni kezd – mint a zuhanyzó, ahol a meleg víz késve érkezik,
+és hol forrázol, hol fagyoskodsz. A késéseket a belső áramkör és maga a
+kimeneti kondenzátor okozza (a terheléssel együtt aluláteresztő
+szűrő).</p>
+<p><strong>Definíció.</strong> A <strong>fázistartalék</strong> (phase
+margin) megmutatja, mennyire van a hurok a rezgéstől:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>180</mn><mo>∘</mo></msup><annotation encoding="application/x-tex">180^\circ</annotation></semantics></math>
+mínusz a hurok fáziskésése azon a frekvencián, ahol a hurokerősítés 1.
+Nulla vagy negatív érték: tartós rezgés; körülbelül 45° az elfogadható
+alsó határ, 60° fölött jól csillapított a válasz, 30° alatt erős a
+csengés (hüvelykujjszabály, lásd <a href="el051.html">Valós paraméterek:
+offset, zaj, sávszélesség, slew rate, stabilitás</a>).</p>
+<p>A kondenzátor soros ellenállása
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><annotation encoding="application/x-tex">R_{ESR}</annotation></semantics></math>)
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>z</mi></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>R</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mi>C</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f_z = 1/(2\pi R_{ESR}C)</annotation></semantics></math>
+frekvencia fölött „ellenállásossá” teszi a kondenzátort, és ezzel
+visszavesz a késésből. 10 µF-nál 0,3 Ω mellett
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>z</mi></msub><mo>≈</mo><mn>53</mn></mrow><annotation encoding="application/x-tex">f_z \approx 53</annotation></semantics></math>
+kHz. Ezért:</p>
+<ul>
+<li><strong>Régebbi (elektrolit- vagy tantálkondenzátorra tervezett)
+típusoknál</strong> az ESR-nek alsó <strong>és</strong> felső határa
+van: ez az <strong>ESR-ablak</strong>. Kerámiával (néhány mΩ) rezeg,
+nagyon nagy ESR-rel is.</li>
+<li><strong>Kerámiastabil</strong> típusoknál a belső kompenzálás
+pótolja az ESR-t, de kell egy <strong>legkisebb tényleges
+kapacitás</strong>; néha legnagyobb is.</li>
+</ul>
+<figure id="fig-el056-stabilitas">
+<div class="fig-interactive"><iframe src="figures/html/el056-stabilitas.html" title="Bal oldalon a fázistartalék görbéi: az ESR-ablakos típusé 0,02 ohm alatt és 2 ohm fölött negatív; jobb oldalon a kerámiás válasz növekvő rezgés, a 0,3 ohmos gyorsan lecseng" loading="lazy" style="width:100%;border:0;height:460px"></iframe><noscript><img src="figures/img/el056-stabilitas.png" style="width:100.0%"
+alt="Bal oldalon a fázistartalék görbéi: az ESR-ablakos típusé 0,02 ohm alatt és 2 ohm fölött negatív; jobb oldalon a kerámiás válasz növekvő rezgés, a 0,3 ohmos gyorsan lecseng" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el056-stabilitas.png" style="width:100.0%"
+alt="Bal oldalon a fázistartalék görbéi: az ESR-ablakos típusé 0,02 ohm alatt és 2 ohm fölött negatív; jobb oldalon a kerámiás válasz növekvő rezgés, a 0,3 ohmos gyorsan lecseng" /></details></div>
+<figcaption>Fázistartalék az ESR függvényében két mintatípusra, és az
+ESR-ablakos típus ugrásválasza kerámiával (rezeg) és 0,3 Ω-os ESR-rel
+(stabil)</figcaption>
+</figure>
+<p>Az ábra modellje szemléltető: a számok nem egy IC-é, az elv igen. A
+valós tervben az adatlap stabilitási feltétele dönt. Ellenőrzési
+sorrend:</p>
+<ol type="1">
+<li>a <strong>tényleges</strong> kapacitás az üzemi feszültségen,
+hidegben, melegben és a tűrés alsó szélén (2. osztályú kerámiánál a
+DC-bias miatt ez a névlegesnek akár fele, <a
+href="el024.html">Kondenzátorfajták és dielektrikumok</a>);</li>
+<li>az ESR a megengedett tartományban (elektrolitnál hidegben többszörös
+lehet);</li>
+<li>a <strong>sín összes kondenzátora</strong> együtt: a hurok nem csak
+az LDO melletti alkatrészt látja, hanem a fogyasztóknál elhelyezett
+hidegítő és energiatároló (bulk) kondenzátorokat is, tehát az adatlap
+legkisebb <strong>és legnagyobb</strong> kapacitása a teljes készletre
+vonatkozik;</li>
+<li>a bemeneti kondenzátor az adatlap szerint, közvetlenül az IC
+mellett.</li>
+</ol>
+<p>A <a href="el077.html">Tápintegritás és hidegítés</a> a +3V3 sínre
+egy 100 µF-os polimer, egy 1 µF-os és négy 100 nF-os kondenzátorból álló
+készletet méretez a fogyasztó áramugrásaihoz. Ezt a készletet a
+választott LDO adatlapjának C- és ESR-tartományával össze kell vetni: a
+<a href="el065.html">Az adatlap olvasása</a> kitalált „XL3300” LDO-ja
+például 1–47 µF tényleges kimeneti kapacitást és legfeljebb 0,3 Ω ESR-t
+enged (mintaadat), a mintegy 100 µF-os készlet tehát a felső határon
+<strong>kívül</strong> esik. Ilyenkor más szabályzó, kisebb bulk (és
+újraszámolt impedancia) vagy a gyártó írásos megerősítése kell; a <a
+href="el081.html">Tervezési átvizsgálás és átadás a NYÁK-tervezésnek</a>
+a 22 µF-os polimert választja.</p>
+<figure>
+<img src="assets/el056-diagram-3.png"
+alt="LDO alkalmazási kapcsolása a szenzormodulban - C1 és C2 közvetlenül az IC lábainál; C2 az adatlap stabilitási feltétele szerint" />
+<figcaption aria-hidden="true">LDO alkalmazási kapcsolása a
+szenzormodulban - C1 és C2 közvetlenül az IC lábainál; C2 az adatlap
+stabilitási feltétele szerint</figcaption>
+</figure>
+<h4 data-number="18.1.3.8" id="lineáris-vagy-kapcsolóüzemű"><span
+class="header-section-number">18.1.3.8</span> Lineáris vagy
+kapcsolóüzemű?</h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Szempont</th>
+<th>Lineáris (LDO)</th>
+<th>Buck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Veszteség</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>I</mi></mrow><annotation encoding="application/x-tex">(U_{be} - U_{ki})I</annotation></semantics></math>
+– nagy különbségnél sok</td>
+<td>kicsi, jó hatásfok</td>
+</tr>
+<tr>
+<td>Zaj</td>
+<td>kicsi, a bemeneti zavart szűri</td>
+<td>kapcsolási zaj, szűrni kell</td>
+</tr>
+<tr>
+<td>Alkatrész</td>
+<td>két kondenzátor</td>
+<td>tekercs, kondenzátorok, gondos elrendezés</td>
+</tr>
+<tr>
+<td>Mikor</td>
+<td>kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>D</mi></msub><annotation encoding="application/x-tex">P_D</annotation></semantics></math>,
+zajérzékeny sín</td>
+<td>nagy különbség vagy nagy áram</td>
+</tr>
+</tbody>
+</table>
+<p>A bevált minta a kettő sorba kötése: a buck végzi a nagy
+feszültségcsökkentést, az LDO pedig csak a maradék 1–2 V-ot veszi el, és
+közben simít.</p>
+<p><strong>Továbbvitt eredmény.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><msub><mi>I</mi><mi>q</mi></msub></mrow><annotation encoding="application/x-tex">P_D = (U_{be} - U_{ki})I_{ki} + U_{be}I_q</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>≈</mo><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mi>/</mi><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\eta \approx U_{ki}/U_{be}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><msub><mi>T</mi><mi>A</mi></msub><mo>+</mo><msub><mi>P</mi><mi>D</mi></msub><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex">T_J = T_A + P_D R_{\theta JA}</annotation></semantics></math>,
+és a dropout-feltétel a legrosszabb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">U_{be,min}</annotation></semantics></math>-re;
+ezt használja a <a href="el067.html">Hőtervezés és vezetőmelegedés</a>
+és az <a href="el082.html">1. záróprojekt: védett tápegység 12 V-ról 5
+V-ra és 3,3 V-ra</a>.</p>
+<h3 data-number="18.1.4"
+id="kézi-számpélda-a-szenzormodul-33-v-os-sínje"><span
+class="header-section-number">18.1.4</span> Kézi számpélda: a
+szenzormodul 3,3 V-os sínje</h3>
+<p><strong>1. Mérleg (legnagyobb értékek).</strong> A 3,3 V-os sín
+fogyasztói: mikrovezérlő 80 mA, állapot-LED 6 mA, NTC-osztó 0,3 mA,
+árammérő erősítő 2 mA, egyéb 110 mA – összesen <strong>198,3
+mA</strong>. Az LDO bemenete
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>198</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>=</mo><mn>198</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">198{,}3 + 0{,}1 = 198{,}4</annotation></semantics></math>
+mA. Az 5 V-os sín:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>290</mn><mo>+</mo><mn>198</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo>=</mo><mn>488</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">290 + 198{,}4 = 488{,}4</annotation></semantics></math>
+mA; az 500 mA-es sínkövetelményhez képest alig 2 % a tartalék, a buck 1
+A-es tervezési áramához képest 51 %. A buck bemenete
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4884</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>88</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>775</mn></mrow><annotation encoding="application/x-tex">5\cdot 0{,}4884/0{,}88 = 2{,}775</annotation></semantics></math>
+W, azaz 12 V-on 231 mA. A 12 V-os ágban a relé 30 mA-e, a szolenoid 1
+A-es csúcsa, a tápjelző LED 7 mA-e és a buck árama: <strong>1,27
+A</strong>. Józanész-ellenőrzés:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>27</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">A</mi><mo>≈</mo><mn>15</mn></mrow><annotation encoding="application/x-tex">12\,\mathrm{V}\cdot 1{,}27\,\mathrm{A} \approx 15</annotation></semantics></math>
+W, ennek nagy része a szolenoidé (12 W).</p>
+<p><strong>2. Veszteség az LDO-n.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mo>−</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1983</mn><mo>+</mo><mn>5</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0001</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>338</mn></mrow><annotation encoding="application/x-tex">P_D = (5 - 3{,}3)\cdot 0{,}1983 + 5\cdot 0{,}0001 = 0{,}338</annotation></semantics></math>
+W;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>654</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>992</mn><mo>=</mo><mn>66</mn></mrow><annotation encoding="application/x-tex">\eta = 0{,}654/0{,}992 = 66</annotation></semantics></math>
+%. WSON-6 tokkal
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>A</mi></msub><mo>=</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">T_A = 60</annotation></semantics></math>
+°C,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><mo>=</mo><mn>65</mn></mrow><annotation encoding="application/x-tex">R_{\theta JA} = 65</annotation></semantics></math>
+K/W, mintaadat):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>338</mn><mo>⋅</mo><mn>65</mn><mo>=</mo><mn>82</mn></mrow><annotation encoding="application/x-tex">T_J = 60 + 0{,}338\cdot 65 = 82</annotation></semantics></math>
+°C, elfogadható. SOT-23-5-tel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>338</mn><mo>⋅</mo><mn>180</mn><mo>=</mo><mn>121</mn></mrow><annotation encoding="application/x-tex">60 + 0{,}338\cdot 180 = 121</annotation></semantics></math>
+°C volna: névleges adatokkal még éppen a 125 °C-os határ alatt. A
+legrosszabb esetben (5,15 V-os bemenet, 3,234 V-os kimenet, <a
+href="el065.html">Az adatlap olvasása</a>) a veszteség 0,38 W, és a
+SOT-23-5 már 128 °C-ot ad, a WSON-6 pedig 85 °C-ot. A választás ezért a
+<strong>WSON-6</strong>.</p>
+<p><strong>3. Ha 12 V-ról menne.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1983</mn><mo>+</mo><mn>12</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0001</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>73</mn></mrow><annotation encoding="application/x-tex">P_D = 8{,}7\cdot 0{,}1983 + 12\cdot 0{,}0001 = 1{,}73</annotation></semantics></math>
+W;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>60</mn><mo>+</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>73</mn><mo>⋅</mo><mn>65</mn><mo>=</mo><mn>172</mn></mrow><annotation encoding="application/x-tex">T_J = 60 + 1{,}73\cdot 65 = 172</annotation></semantics></math>
+°C még a WSON-6 tokkal is – messze a 125 °C-os üzemi határ fölött. A
+kezdeti terv ezért fut hővédelembe nyáron. (A 12 V-os bemenethez
+ráadásul olyan típus kellene, amely ezt a feszültséget elviseli.)</p>
+<p><strong>4. Dropout.</strong> Az 5 V-os sín völgyértéke 4,85 V (−3 %,
+ugyanaz a feltevés, mint az adatlapos példában). A könyv mintamodellje
+szerint az LDO
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>d</mi><mi>o</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>05</mn><mo>+</mo><mn>1</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>198</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn></mrow><annotation encoding="application/x-tex">U_{do} = 0{,}05 + 1\cdot 0{,}198 = 0{,}25</annotation></semantics></math>
+V-ot kér (az XL3300 garantált 180 mV-jánál óvatosabb érték), a szükséges
+minimum 3,55 V: 1,3 V tartalék. Egy 1,7 V-os dropoutú NPN-es szabályzó
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">1{,}5 + 0{,}2</annotation></semantics></math>
+V) 5,0 V-ot kérne, és 4,85 V-nál már nem szabályozna.</p>
+<p><strong>5. Kimeneti kondenzátor.</strong> Két feltétel van. A
+stabilitás (XL3300, mintaadat): tényleges
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">C_{ki}</annotation></semantics></math>
+1–47 µF, ESR legfeljebb 0,3 Ω. A terhelésugrás (saját követelmény): egy
+140 mA-es ugrás legfeljebb 25 mV beesést okozzon, 100 kHz-es
+sávszélességgel (mintaadat):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>≥</mo><mfrac><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>14</mn></mrow><mrow><mn>2</mn><mi>π</mi><mo>⋅</mo><msup><mn>10</mn><mn>5</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>025</mn></mrow></mfrac><mo>≈</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mspace width="0.222em"></mspace><mi>μ</mi><mi mathvariant="normal">F</mi></mrow><annotation encoding="application/x-tex">C_{ki} \ge \frac{0{,}14}{2\pi\cdot 10^5\cdot 0{,}025} \approx 8{,}9\ \mu\mathrm{F}</annotation></semantics></math></p>
+<p>A 10 µF-os 0603 X5R 10 V 3,3 V-on 6,8 µF, 85 °C-on a −10 %-os
+tűréssel 5,5 µF: stabil volna, de a beesés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">\approx 40</annotation></semantics></math>
+mV, <strong>nem felel meg</strong>. A 22 µF-os 0805 X5R 10 V legrosszabb
+esetben 12,7 µF:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">\approx 18</annotation></semantics></math>
+mV, így a terhelésugrás-feltételt a 22 µF körüli érték teljesíti. A 47
+µF-os felső határt azonban nem a C2 egyedül, hanem <strong>a sín teljes
+kimeneti készlete</strong> határozza meg (a fenti ~100 µF-os készlet
+esetén ez túllépi): a C2 helyére a sín teljes készletével együtt kell
+számolni. A végső terv (<a href="el081.html">Tervezési átvizsgálás és
+átadás a NYÁK-tervezésnek</a>, D-06) a <strong>22 µF-os
+polimert</strong> választja 1 µF + 4×100 nF mellett (34,4 µF névleges,
+41,3 µF +20 %-kal), külön 22 µF-os kerámia nincs mellette: a C2 a végső
+tervben ez a polimer, a kerámia csak a számítás szemléltetése.</p>
+<p><strong>6. Állítható változat.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>r</mi><mi>e</mi><mi>f</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">U_{ref} = 0{,}8</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>g</mi></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">R_g = 10</annotation></semantics></math>
+kΩ:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>f</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>⋅</mo><mn>10</mn><mo>=</mo><mn>31</mn><mtext mathvariant="normal">,</mtext><mn>25</mn></mrow><annotation encoding="application/x-tex">R_f = (3{,}3/0{,}8 - 1)\cdot 10 = 31{,}25</annotation></semantics></math>
+kΩ, E96-ból 31,6 kΩ, ezzel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>33</mn></mrow><annotation encoding="application/x-tex">U_{ki} = 3{,}33</annotation></semantics></math>
+V (+0,85 %). Az osztó árama
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mi>/</mi><mn>10</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>80</mn></mrow><annotation encoding="application/x-tex">0{,}8/10\,\mathrm{k\Omega} = 80</annotation></semantics></math>
+µA, összemérhető az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>q</mi></msub><annotation encoding="application/x-tex">I_q</annotation></semantics></math>-val;
+alvó üzemben tízszeres ellenállásokkal spórolhatsz, ha az adatlap a
+nagyobb osztót megengedi.</p>
+<h3 data-number="18.1.5" id="kód"><span
+class="header-section-number">18.1.5</span> Kód</h3>
+<p>A tápfa és a szabályzóválasztás az <code>elkit.power</code>
+modullal:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> power</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>tree <span class="op">=</span> power.szenzormodul_tree()</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(tree.table(<span class="st">&quot;max&quot;</span>))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> u_be <span class="kw">in</span> (<span class="fl">5.0</span>, <span class="fl">12.0</span>):                      <span class="co"># r_thja = 65 K/W: WSON-6, mintaadat</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> power.choose_regulator(u_be, <span class="fl">3.3</span>, tree.solve(<span class="st">&quot;max&quot;</span>)[<span class="st">&quot;+3V3&quot;</span>].i_out, r_thja<span class="op">=</span><span class="dv">65</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>u_be<span class="sc">:4.1f}</span><span class="ss"> V → 3,3 V: P = </span><span class="sc">{</span>c<span class="sc">.</span>p_ldo<span class="sc">:.2f}</span><span class="ss"> W, T_J = </span><span class="sc">{</span>c<span class="sc">.</span>t_j_ldo<span class="sc">:.0f}</span><span class="ss"> °C&quot;</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">&quot;   &quot;</span>, c.advice)</span></code></pre></div>
+<pre class="text"><code>sín     fajta        I_ki      P_ki     I_be   veszteség  tartalék
++12V    forrás     1.27 A    15.2 W   1.27 A         0 W      49 %
++5V     buck       488 mA    2.44 W   231 mA      333 mW      51 %
++3V3    ldo        198 mA    654 mW   198 mA      338 mW      60 %
+ 5.0 V → 3,3 V: P = 0.34 W, T_J = 82 °C
+    lineáris szabályzó megfelelhet (dropoutot, zajt ellenőrizd)
+12.0 V → 3,3 V: P = 1.73 W, T_J = 172 °C
+    a lineáris szabályzó túlmelegszik: buck vagy nagyobb hűtés kell</code></pre>
+<p>A dropout és a kondenzátor ellenőrzése legrosszabb esetre:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> parts, units</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> u_be <span class="kw">in</span> (<span class="fl">4.85</span>, <span class="fl">3.5</span>):</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    op <span class="op">=</span> power.ldo_operating_point(u_be, <span class="fl">3.3</span>, <span class="fl">0.1983</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;U_be = </span><span class="sc">{</span>u_be<span class="sc">}</span><span class="ss"> V: U_ki = </span><span class="sc">{</span>op<span class="sc">.</span>u_out<span class="sc">:.3f}</span><span class="ss"> V, szabályoz: </span><span class="sc">{</span>op<span class="sc">.</span>in_regulation<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name <span class="kw">in</span> (<span class="st">&quot;10u_0603_X5R_10V&quot;</span>, <span class="st">&quot;22u_0805_X5R_10V&quot;</span>):</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> parts.mlcc(name).capacitance(<span class="fl">3.3</span>, t<span class="op">=</span><span class="dv">85</span>, tolerance<span class="op">=-</span><span class="fl">0.10</span>)     <span class="co"># mintaadat</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    du <span class="op">=</span> <span class="fl">0.14</span> <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> <span class="fl">3.14159</span> <span class="op">*</span> <span class="fl">100e3</span> <span class="op">*</span> c)                            <span class="co"># f_c = 100 kHz</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">: legrosszabb </span><span class="sc">{</span>units<span class="sc">.</span>fmt(c, <span class="st">&#39;F&#39;</span>)<span class="sc">}</span><span class="ss">, beesés </span><span class="sc">{</span>du <span class="op">*</span> <span class="fl">1e3</span><span class="sc">:.0f}</span><span class="ss"> mV&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>U_be = 4.85 V: U_ki = 3.300 V, szabályoz: True
+U_be = 3.5 V: U_ki = 3.252 V, szabályoz: False
+10u_0603_X5R_10V: legrosszabb 5.51 µF, beesés 40 mV
+22u_0805_X5R_10V: legrosszabb 12.7 µF, beesés 18 mV</code></pre>
+<p>Végül a stabilitás a fejezet szemléltető modelljével
+(<code>elkit.extra_elch17</code>):</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch17 <span class="im">as</span> x</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> model, c, esr <span class="kw">in</span> ((x.LDO_ESR_ABLAKOS, <span class="fl">10e-6</span>, <span class="fl">5e-3</span>), (x.LDO_ESR_ABLAKOS, <span class="fl">10e-6</span>, <span class="fl">0.3</span>),</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                      (x.LDO_KERAMIASTABIL, <span class="fl">5.5e-6</span>, <span class="fl">5e-3</span>), (x.LDO_KERAMIASTABIL, <span class="fl">1e-6</span>, <span class="fl">5e-3</span>)):</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> x.ldo_stability(model, c, esr)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>model<span class="sc">.</span>name<span class="sc">:14s}</span><span class="ss"> </span><span class="sc">{</span>c <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:4.1f}</span><span class="ss"> µF, ESR </span><span class="sc">{</span>esr <span class="op">*</span> <span class="fl">1e3</span><span class="sc">:5.0f}</span><span class="ss"> mΩ: &quot;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;PM = </span><span class="sc">{</span>s<span class="sc">.</span>phase_margin<span class="sc">:4.0f}</span><span class="ss">°, stabil: </span><span class="sc">{</span>s<span class="sc">.</span>stable<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>ESR-ablakos    10.0 µF, ESR     5 mΩ: PM =   -8°, stabil: False
+ESR-ablakos    10.0 µF, ESR   300 mΩ: PM =   40°, stabil: True
+kerámiastabil   5.5 µF, ESR     5 mΩ: PM =   70°, stabil: True
+kerámiastabil   1.0 µF, ESR     5 mΩ: PM =   23°, stabil: True</code></pre>
+<p>A 40°-os sor a 45° elfogadható határ alatt van, tehát a „stabil” itt
+csak annyit jelent, hogy nem rezeg tartósan; a lengés még jól látható.
+Az utolsó sor a csapda: a modell „stabil”, de 23° tartalékkal erősen
+leng, és a hőmérséklet vagy a tűrés könnyen átviheti a rezgésbe. A
+modell nem egy konkrét IC (nem az XL3300): a legkisebb kapacitást mindig
+a saját alkatrész adatlapja adja meg.</p>
+<h3 data-number="18.1.6" id="próbáld-ki"><span
+class="header-section-number">18.1.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>Disszipáció.</strong> A lineáris szabályzó lapján húzd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><annotation encoding="application/x-tex">U_{be}</annotation></semantics></math>-t
+5 V-ról 12 V-ra. Hányszorosára nő
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>D</mi></msub><annotation encoding="application/x-tex">P_D</annotation></semantics></math>,
+és miért nem a feszültség arányában (2,4-szeresen)? (Kulcs: a különbség,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{be} - U_{ki}</annotation></semantics></math>,
+nő 1,7 V-ról 8,7 V-ra.)</li>
+<li><strong>Dropout.</strong> Válts NPN-es szabályzóra, és keresd meg
+azt az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">I_{ki}</annotation></semantics></math>-t,
+amelynél 5 V-os bemeneten megszűnik a szabályozás. (Kulcs:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>d</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">U_{do}</annotation></semantics></math>
+az árammal nő.)</li>
+<li><strong>ESR-ablak.</strong> A stabilitási lapon ESR-ablakos típussal
+húzd az ESR-t 2 mΩ-tól 10 Ω-ig. Hol lesz a rezgés, és mit változtat a
+nagyobb kapacitás? (Kulcs: az ablak alja a kapacitás növelésével lejjebb
+kerül.)</li>
+<li><strong>Kerámiastabil.</strong> Válts kerámiastabilra, és csökkentsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">C_{ki}</annotation></semantics></math>-t
+1 µF-ra. Mi lesz a fázistartalékkal és a válasz alakjával?</li>
+</ol>
+<h3 data-number="18.1.7" id="tipikus-hibák"><span
+class="header-section-number">18.1.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Tünet:</strong> a szabályzó forró, időnként lekapcsol, a
+processzor újraindul. <strong>Ok:</strong> nagy feszültségkülönbség,
+senki nem számolta ki
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>D</mi></msub><annotation encoding="application/x-tex">P_D</annotation></semantics></math>-t.
+<strong>Javítás:</strong> hőmérleg a legnagyobb bemenettel és környezeti
+hőmérséklettel; kapcsolóüzemű előfokozat vagy jobb hűtés.</li>
+<li><strong>Tünet:</strong> rezgés a kimeneten, az érzékelő zajos.
+<strong>Ok:</strong> ESR-ablakos szabályzóra kerámia, vagy a kondenzátor
+tényleges értéke a minimum alatt. <strong>Javítás:</strong> adatlapi
+feltétel a tényleges
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>-vel;
+típusváltás vagy soros ellenállás az ESR pótlására.</li>
+<li><strong>Tünet:</strong> a 3,3 V alacsony bemeneten „vele megy”
+lefelé, a bemeneti zaj átjön. <strong>Ok:</strong> dropout.
+<strong>Javítás:</strong> a völgyértéket
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">U_{be,min}</annotation></semantics></math>)
+számold, ne a névlegeset.</li>
+<li><strong>Tünet:</strong> a bemenet kikapcsolásakor a szabályzó
+károsodik. <strong>Ok:</strong> a nagy kimeneti kondenzátor a p-MOSFET
+test-diódáján vagy a belső átmeneten visszafelé sül ki.
+<strong>Javítás:</strong> ha az adatlap kéri, védődióda a kimenet és a
+bemenet közé.</li>
+<li><strong>Félreértés:</strong> „az LDO jó hatásfokú, mert kis
+dropoutú”. A hatásfok
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mi>/</mi><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{ki}/U_{be}</annotation></semantics></math>;
+a kis dropout csak azt engedi, hogy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><annotation encoding="application/x-tex">U_{be}</annotation></semantics></math>
+alacsony lehessen.</li>
+</ul>
+<h3 data-number="18.1.8" id="önellenőrzés"><span
+class="header-section-number">18.1.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Miért adjuk össze a teljesítménymérleget alulról fölfelé?</li>
+<li>Mi történik a buck bemeneti áramával, ha a bemeneti feszültség
+csökken?</li>
+<li>Mi a dropout-feszültség, és miért a legnagyobb áramnál
+ellenőrzöd?</li>
+<li>Miért romlik a PSRR nagy frekvencián?</li>
+<li>Miért lehet gond, ha egy régi LDO kimenetére kis ESR-ű kerámiát
+teszel?</li>
+</ol>
+<h3 data-number="18.1.9" id="feladatok"><span
+class="header-section-number">18.1.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Egy lineáris szabályzó 9 V-ból 5 V-ot ad 100
+mA-rel,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>q</mi></msub><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">I_q = 2</annotation></semantics></math>
+mA. Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>D</mi></msub><annotation encoding="application/x-tex">P_D</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>?</li>
+<li><strong>(A)</strong> A mintamodellel
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>d</mi><mi>o</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>05</mn><mo>+</mo><mn>1</mn><mo>⋅</mo><mi>I</mi></mrow><annotation encoding="application/x-tex">U_{do} = 0{,}05 + 1\cdot I</annotation></semantics></math>)
+legalább mekkora bemenet kell 3,3 V-hoz 0,3 A-nél? Mi lesz a kimenet 3,6
+V-os bemenetnél?</li>
+<li><strong>(B)</strong> A modulhoz egy rádiómodul kerül, amely a 3,3
+V-os sínen adáskor további 60 mA-t vesz fel. Frissítsd a mérleget (LDO
+veszteség,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>,
+az 5 V-os sín árama). Mi a baj?</li>
+<li><strong>(B)</strong> Az LDO adatlapja (mintaadat) tényleges 1–47
+µF-ot enged, és egy 100 mA-es ugrás legfeljebb 20 mV beesést okozhat
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">f_c = 100</annotation></semantics></math>
+kHz). Melyik felel meg 85 °C-on, −10 % tűréssel: 10u_0805_X7R_16V vagy
+22u_0805_X5R_10V?</li>
+<li><strong>(B)</strong> A kerámiapáron 100 kHz-en 20 mV csúcstól
+csúcsig mért zavar van. Mekkora marad a 3,3 V-os sínen a PSRR-mintagörbe
+szerint? Hogyan viszonyul az ADC egy lépéséhez?</li>
+<li><strong>(C, programozás)</strong> Az <code>elkit</code>-tel határozd
+meg: (a) 5 V-ról, 198,3 mA-nél,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>A</mi></msub><mo>=</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">T_A = 60</annotation></semantics></math>
+°C-on legfeljebb mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><annotation encoding="application/x-tex">R_{\theta JA}</annotation></semantics></math>
+engedhető meg 100 °C-os tervezési korláttal; (b) 12 V-ról,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><mo>=</mo><mn>65</mn></mrow><annotation encoding="application/x-tex">R_{\theta JA} = 65</annotation></semantics></math>
+K/W-tal legfeljebb mekkora áram vehető ki ugyanezzel a korláttal.</li>
+<li><strong>(C)</strong> Az ESR-ablakos modellel 22 µF-nál keresd meg
+azt az ESR-tartományt, amelyben a fázistartalék legalább 30°. Milyen
+kondenzátortechnológia esik bele?</li>
+</ol>
+<h3 data-number="18.1.10" id="rövid-összefoglaló"><span
+class="header-section-number">18.1.10</span> Rövid összefoglaló</h3>
+<p>A teljesítménymérleg sínenként, alulról fölfelé összeadja a tipikus
+és a legnagyobb áramot, a szabályzók veszteségét és a tartalékot; a
+lineáris szabályzó az áramot, a buck a teljesítményt adja tovább a
+szülősínre. A visszacsatolt lineáris szabályzó kimenete
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>r</mi><mi>e</mi><mi>f</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>R</mi><mi>f</mi></msub><mi>/</mi><msub><mi>R</mi><mi>g</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">U_{ki} = U_{ref}(1 + R_f/R_g)</annotation></semantics></math>,
+vesztesége
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><msub><mi>I</mi><mi>q</mi></msub></mrow><annotation encoding="application/x-tex">P_D = (U_{be} - U_{ki})I_{ki} + U_{be}I_q</annotation></semantics></math>,
+hatásfoka közelítően
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mi>/</mi><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{ki}/U_{be}</annotation></semantics></math>,
+záróréteg-hőmérséklete
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><msub><mi>T</mi><mi>A</mi></msub><mo>+</mo><msub><mi>P</mi><mi>D</mi></msub><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex">T_J = T_A + P_D R_{\theta JA}</annotation></semantics></math>,
+ahol a hőellenállás a toktól és a NYÁK-tól függ. Csak akkor szabályoz,
+ha a legkisebb bemeneten is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>d</mi><mi>o</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>I</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>≥</mo><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{be,min} - U_{do}(I_{max}) \ge U_{ki}</annotation></semantics></math>.
+A tápzaj-elnyomás (PSRR) a frekvenciával romlik. A kimeneti
+kondenzátorok a stabilitás részei: a sín teljes készletének tényleges
+kapacitása (egyenfeszültség, hőmérséklet, tűrés) és ESR-je az adatlap
+tartományában legyen. Terhelésugrásnál a beesés nagyságrendje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>I</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mi>c</mi></msub><msub><mi>C</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi mathvariant="normal">Δ</mi><mi>I</mi><msub><mi>R</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\Delta I/(2\pi f_c C_{ki}) + \Delta I R_{ESR}</annotation></semantics></math>.
+Nagy feszültségkülönbség vagy nagy áram esetén a buck konverter a jobb
+választás, utána egy LDO simíthat.</p>
+<h3 data-number="18.1.11" id="megoldások"><span
+class="header-section-number">18.1.11</span> Megoldások</h3>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>9</mn><mo>−</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>+</mo><mn>9</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>002</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>418</mn></mrow><annotation encoding="application/x-tex">P_D = (9 - 5)\cdot 0{,}1 + 9\cdot 0{,}002 = 0{,}418</annotation></semantics></math>
+W;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">P_{ki} = 0{,}5</annotation></semantics></math>
+W,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>=</mo><mn>9</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>102</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>918</mn></mrow><annotation encoding="application/x-tex">P_{be} = 9\cdot 0{,}102 = 0{,}918</annotation></semantics></math>
+W,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mn>54</mn></mrow><annotation encoding="application/x-tex">\eta = 54</annotation></semantics></math>
+% (az ideális 56 % alatt a nyugalmi áram miatt).</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>d</mi><mi>o</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>05</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn></mrow><annotation encoding="application/x-tex">U_{do} = 0{,}05 + 0{,}3 = 0{,}35</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>≥</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>65</mn></mrow><annotation encoding="application/x-tex">U_{be} \ge 3{,}65</annotation></semantics></math>
+V. 3,6 V-nál a kimenet
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>25</mn></mrow><annotation encoding="application/x-tex">3{,}6 - 0{,}35 = 3{,}25</annotation></semantics></math>
+V: dropoutban van.</p>
+<p><strong>3.</strong> 3,3 V:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>198</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>+</mo><mn>60</mn><mo>=</mo><mn>258</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">198{,}3 + 60 = 258{,}3</annotation></semantics></math>
+mA.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2583</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0005</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>440</mn></mrow><annotation encoding="application/x-tex">P_D = 1{,}7\cdot 0{,}2583 + 0{,}0005 = 0{,}440</annotation></semantics></math>
+W,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>440</mn><mo>⋅</mo><mn>65</mn><mo>=</mo><mn>89</mn></mrow><annotation encoding="application/x-tex">T_J = 60 + 0{,}440\cdot 65 = 89</annotation></semantics></math>
+°C (WSON-6), még elfogadható. Az 5 V-os sín viszont
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>290</mn><mo>+</mo><mn>258</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo>=</mo><mn>548</mn></mrow><annotation encoding="application/x-tex">290 + 258{,}4 = 548</annotation></semantics></math>
+mA: átlépi az 500 mA-es követelményt. A buck (1 A) elbírná, de a
+követelményt módosítani vagy a csúcsok egyidejűségét kizárni (és ezt
+dokumentálni) kell.</p>
+<p><strong>4.</strong> Az ugrásra
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>≥</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><msup><mn>10</mn><mn>5</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>02</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">C \ge 0{,}1/(2\pi\cdot 10^5\cdot 0{,}02) = 8{,}0</annotation></semantics></math>
+µF. A 10u_0805_X7R_16V legrosszabb esetben 7,3 µF – a stabilitási
+feltételt teljesíti, a beesést nem (kb. 22 mV). A 22u_0805_X5R_10V 12,7
+µF: mindkettőt teljesíti
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>13</mn></mrow><annotation encoding="application/x-tex">\approx 13</annotation></semantics></math>
+mV).</p>
+<p><strong>5.</strong> 100 kHz-en 37 dB, azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>10</mn><mrow><mn>37</mn><mi>/</mi><mn>20</mn></mrow></msup><mo>≈</mo><mn>71</mn></mrow><annotation encoding="application/x-tex">10^{37/20} \approx 71</annotation></semantics></math>-szeres
+csökkentés:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn><mi>/</mi><mn>71</mn><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>28</mn></mrow><annotation encoding="application/x-tex">20/71 \approx 0{,}28</annotation></semantics></math>
+mV, az ADC 0,81 mV-os lépésének harmada.</p>
+<p><strong>6.</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>i_max <span class="op">=</span> <span class="fl">0.1983</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>p5 <span class="op">=</span> power.ldo_operating_point(<span class="fl">5.0</span>, <span class="fl">3.3</span>, i_max).p_loss</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;R_th,max = </span><span class="sc">{</span>(<span class="dv">100</span> <span class="op">-</span> <span class="dv">60</span>) <span class="op">/</span> p5<span class="sc">:.0f}</span><span class="ss"> K/W&quot;</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>p_max <span class="op">=</span> (<span class="dv">100</span> <span class="op">-</span> <span class="dv">60</span>) <span class="op">/</span> <span class="dv">65</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>i12 <span class="op">=</span> (p_max <span class="op">-</span> <span class="fl">12.0</span> <span class="op">*</span> <span class="fl">100e-6</span>) <span class="op">/</span> (<span class="fl">12.0</span> <span class="op">-</span> <span class="fl">3.3</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;12 V-ról legfeljebb </span><span class="sc">{</span>i12 <span class="op">*</span> <span class="fl">1e3</span><span class="sc">:.1f}</span><span class="ss"> mA&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>R_th,max = 118 K/W
+12 V-ról legfeljebb 70.6 mA</code></pre>
+<p>Az (a) eredmény a WSON-6 tokot (65 K/W) engedi, a SOT-23-5-öt (180
+K/W) nem. 12 V-ról a 3,3 V-os sín legnagyobb áramának alig több mint
+harmada vehető ki.</p>
+<p><strong>7.</strong></p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>esr <span class="op">=</span> np.logspace(np.log10(<span class="fl">0.002</span>), <span class="dv">1</span>, <span class="dv">200</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>ok <span class="op">=</span> [r <span class="cf">for</span> r <span class="kw">in</span> esr <span class="cf">if</span> x.ldo_stability(x.LDO_ESR_ABLAKOS, <span class="fl">22e-6</span>, r).phase_margin <span class="op">&gt;=</span> <span class="dv">30</span>]</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;ESR: </span><span class="sc">{</span><span class="bu">min</span>(ok) <span class="op">*</span> <span class="fl">1e3</span><span class="sc">:.0f}</span><span class="ss"> mΩ … </span><span class="sc">{</span><span class="bu">max</span>(ok) <span class="op">*</span> <span class="fl">1e3</span><span class="sc">:.0f}</span><span class="ss"> mΩ&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>ESR: 47 mΩ … 619 mΩ</code></pre>
+<p>Ide tipikusan a tantál és egyes alumínium (polimer vagy hagyományos)
+elektrolitok esnek (a mintamodellben a tantál 0,25 Ω); a néhány mΩ-os
+kerámia nem. A hidegben megnövő ESR-t is ellenőrizni kell.</p>
+<h4 data-number="18.1.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">18.1.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>Mert egy szülősín áramához tudni kell, mennyit vesznek fel a róla
+táplált szabályzók, ami az ő kimeneti fogyasztásuktól függ.</li>
+<li>Nő, mert a buck közel állandó teljesítményt vesz fel:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>=</mo><msub><mi>P</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>η</mi><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">I_{be} = P_{ki}/(\eta U_{be})</annotation></semantics></math>.</li>
+<li>A legkisebb bemenet–kimenet különbség, amellyel még szabályoz; az
+árammal nő, ezért a legnagyobb áram a legrosszabb eset.</li>
+<li>Mert a hibajavító hurok erősítése a frekvenciával csökken, a zavart
+nem tudja követni.</li>
+<li>Mert a stabilitáshoz szükséges ESR-nulla hiányzik: a fázistartalék
+elfogyhat, a kimenet rezeg.</li>
+</ol>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el055.html">← 17.3 Mikrovezérlő GPIO illesztése terhelésekhez</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el057.html">18.2 Tápbemeneti védelmek: biztosíték, polaritás, túlfeszültség, áramlökés →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

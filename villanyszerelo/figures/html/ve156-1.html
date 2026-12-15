@@ -1,48 +1,133 @@
 <!doctype html>
-<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ismétlő térképek: hat fejezetközi lánc</title>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panaszkezelési döntési fa</title>
 <style>
-:root{--bg:#fff;--fg:#111;--muted:#666;--hl:#c0392b;--fill2:#e6e6e6;--panel:#f4f4f4}
-@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e8e8e8;--muted:#9aa;--hl:#ff7b6b;--fill2:#2e3238;--panel:#22262c}}
-body{margin:0;padding:8px;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif}
-svg{width:100%;height:auto;display:block} .n{cursor:pointer} .n:focus{outline:none} .n:focus rect.b,.n.on rect.b{stroke:var(--hl);stroke-width:3}
-#info{background:var(--panel);border-left:4px solid var(--hl);padding:6px 10px;margin:6px 0;min-height:4.2em}
-#info b{display:block} .small{color:var(--muted);font-size:12px}
-</style></head><body>
-<div id="info" aria-live="polite">Kattints egy csomópontra (vagy Tab, majd Enter): megjelenik az alfejezet címe, a kulcsképlet és a gyakorlás helye.</div>
-<svg id="v" role="img" aria-label="Hat fejezetközi lánc kattintható csomópontokkal"></svg>
-<p class="small">A láncok ismétléshez készültek: egy lánc csomópontjait érdemes egymás után átnézni. A képletek a könyv jelöléseit követik; a határértékek az egyes alfejezetekben ellenőrizendők.</p>
+:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--cell:#fff;--cellhl:#d9d9d9;--line:#000;--code:#f3f3f3}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--cell:#262626;--cellhl:#4a4a4a;--line:#ddd;--code:#2a2a2a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+button{font:inherit;padding:3px 10px;cursor:pointer}
+input[type=range]{flex:1;min-width:120px}
+#status{margin:4px 0 6px;min-height:2.9em}
+/* A pszeudokód a rajz ALATT, teljes szélességben (hosszú sorok ne görgessenek oldalra) */
+.wrap{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+svg{width:100%;height:auto;display:block}
+pre#code{width:100%;margin:0;padding:6px 8px;background:var(--code);font:12.5px/1.5 ui-monospace,monospace;white-space:pre;overflow-x:auto}
+pre#code span{display:block;padding:0 4px}
+pre#code span.on{outline:2px solid var(--hl);font-weight:bold}
+svg text:not([fill]){fill:var(--fg);}
+svg text{font-family:system-ui,sans-serif}
+.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="ctl" role="group" aria-label="Lejátszás vezérlői">
+  <button id="first" title="Első lépés">⏮</button>
+  <button id="prev" title="Előző lépés">◀ Lépés</button>
+  <button id="play" title="Lejátszás / szünet">▶ Lejátszás</button>
+  <button id="next" title="Következő lépés">Lépés ▶</button>
+  <input id="pos" type="range" min="0" max="0" value="0" aria-label="Lépés kiválasztása">
+  <span id="cnt" class="small"></span>
+</div>
+<div class="ctl"></div>
+<div id="status" aria-live="polite"></div>
+<div class="wrap">
+  <svg id="v" viewBox="0 0 560 300" role="img" aria-label="Panaszkezelési döntési fa lépésenként: veszély, saját munka, vállalási idő, termékhiba, ügyfél okozta ágak, dokumentálás, visszajelzés"></svg>
+  <pre id="code" aria-label="Pszeudokód"></pre>
+</div>
+<p class="small">A döntési fa tanulási segédlet; a jótállási és fogyasztóvédelmi határidők a hatályos jogszabályok szerint ellenőrizendők.</p>
 <script>
-const D = {"w": 604.8, "h": 1056.96, "top": 0.05, "rows": [{"li": 0, "t": "1. Méretezési lánc", "y": -0.32}, {"li": 1, "t": "2. Motorleágazás", "y": -2.13}, {"li": 2, "t": "3. Világítás", "y": -3.9399999999999995}, {"li": 3, "t": "4. Betáptól a fogyasztóig", "y": -5.75}, {"li": 4, "t": "5. Hibavédelem – mérés – dokumentáció", "y": -7.5600000000000005}, {"li": 5, "t": "6. Munkától a számláig", "y": -9.370000000000001}], "nodes": [{"li": 0, "i": 0, "k": "ib", "x": 0.12, "y": -0.6799999999999999, "lab": "I_b"}, {"li": 0, "i": 1, "k": "iz", "x": 1.7400000000000002, "y": -0.6799999999999999, "lab": "I_z"}, {"li": 0, "i": 2, "k": "vv", "x": 3.3600000000000003, "y": -0.6799999999999999, "lab": "I_n"}, {"li": 0, "i": 3, "k": "du", "x": 4.98, "y": -0.6799999999999999, "lab": "A"}, {"li": 0, "i": 4, "k": "ko", "x": 0.12, "y": -1.51, "lab": "Z_s"}, {"li": 0, "i": 5, "k": "sz", "x": 1.7400000000000002, "y": -1.51, "lab": "I_k"}, {"li": 0, "i": 6, "k": "me", "x": 3.3600000000000003, "y": -1.51, "lab": "Z_s"}, {"li": 0, "i": 7, "k": "jk", "x": 4.98, "y": -1.51, "lab": ""}, {"li": 1, "i": 0, "k": "at", "x": 0.12, "y": -2.4899999999999998, "lab": "I_n"}, {"li": 1, "i": 1, "k": "kt", "x": 1.7400000000000002, "y": -2.4899999999999998, "lab": "Y/Δ"}, {"li": 1, "i": 2, "k": "in", "x": 3.3600000000000003, "y": -2.4899999999999998, "lab": "I_ind"}, {"li": 1, "i": 3, "k": "kv", "x": 4.98, "y": -2.4899999999999998, "lab": "beállítás"}, {"li": 1, "i": 4, "k": "vz", "x": 0.12, "y": -3.32, "lab": "rajz"}, {"li": 1, "i": 5, "k": "eb", "x": 1.7400000000000002, "y": -3.32, "lab": "tünet"}, {"li": 1, "i": 6, "k": "hk", "x": 3.3600000000000003, "y": -3.32, "lab": ""}, {"li": 2, "i": 0, "k": "ft", "x": 0.12, "y": -4.3, "lab": "N db"}, {"li": 2, "i": 1, "k": "kr", "x": 1.7400000000000002, "y": -4.3, "lab": "rajz"}, {"li": 2, "i": 2, "k": "vk", "x": 3.3600000000000003, "y": -4.3, "lab": "erek"}, {"li": 2, "i": 3, "k": "sm", "x": 4.98, "y": -4.3, "lab": "nyomvonal"}, {"li": 2, "i": 4, "k": "ep", "x": 0.12, "y": -5.13, "lab": "tünet"}, {"li": 2, "i": 5, "k": "hv", "x": 1.7400000000000002, "y": -5.13, "lab": ""}, {"li": 3, "i": 0, "k": "cs", "x": 0.12, "y": -6.11, "lab": "TN"}, {"li": 3, "i": 1, "k": "hr", "x": 1.7400000000000002, "y": -6.11, "lab": "PE/N"}, {"li": 3, "i": 2, "k": "le", "x": 3.3600000000000003, "y": -6.11, "lab": "körök"}, {"li": 3, "i": 3, "k": "fi", "x": 4.98, "y": -6.11, "lab": "PE"}, {"li": 3, "i": 4, "k": "eph", "x": 0.12, "y": -6.94, "lab": "EPH"}, {"li": 3, "i": 5, "k": "spd", "x": 1.7400000000000002, "y": -6.94, "lab": ""}, {"li": 4, "i": 0, "k": "ve", "x": 0.12, "y": -7.920000000000001, "lab": "elv"}, {"li": 4, "i": 1, "k": "ko", "x": 1.7400000000000002, "y": -7.920000000000001, "lab": "határ"}, {"li": 4, "i": 2, "k": "fi", "x": 3.3600000000000003, "y": -7.920000000000001, "lab": "I_Δn"}, {"li": 4, "i": 3, "k": "mr", "x": 4.98, "y": -7.920000000000001, "lab": "mért"}, {"li": 4, "i": 4, "k": "fj", "x": 0.12, "y": -8.75, "lab": ""}, {"li": 5, "i": 0, "k": "fm", "x": 0.12, "y": -9.73, "lab": "igény"}, {"li": 5, "i": 1, "k": "ak", "x": 1.7400000000000002, "y": -9.73, "lab": "lista"}, {"li": 5, "i": 2, "k": "ka", "x": 3.3600000000000003, "y": -9.73, "lab": "ajánlat"}, {"li": 5, "i": 3, "k": "se", "x": 4.98, "y": -9.73, "lab": "munkalap"}, {"li": 5, "i": 4, "k": "ad", "x": 0.12, "y": -10.56, "lab": "jkv."}, {"li": 5, "i": 5, "k": "sj", "x": 1.7400000000000002, "y": -10.56, "lab": ""}], "K": {"ib": {"refs": ["7.3", "26.2"], "t": "Terhelés, adattábla", "rule": "P = √3·U·I·cos φ; motornál I = P/(√3·U·η·cos φ)", "gy": "26.2 gyakorló (ve094-3), 7.3 feladatok", "full": ["7.3 Háromfázisú teljesítmény, aszimmetria és a nullavezető", "26.2 Szlip, nyomaték, jelleggörbe és adattábla"]}, "iz": {"refs": ["10.3"], "t": "Vezeték, I_z", "rule": "I_z = I_z0·k1·k2 (szerelési mód, hőmérséklet, csoport)", "gy": "10.3 feladatok", "full": ["10.3 Terhelhetőség, melegedés és javítótényezők"]}, "vv": {"refs": ["18.2", "18.3"], "t": "Túláramvédelem", "rule": "I_b ≤ I_n ≤ I_z; I_2 ≤ 1,45·I_z; I_a = 5/10/20·I_n (B/C/D)", "gy": "18.2 generátor (ve064-4), 18.3 (ve065-2)", "full": ["18.2 Kismegszakítók és kioldási jelleggörbék (B, C, D)", "18.3 Vezetékvédelem, koordináció és zárlati áram"]}, "du": {"refs": ["10.4"], "t": "Feszültségesés", "rule": "ΔU = 2·I·R·cos φ (1f), √3·I·R·cos φ (3f); ΔU% ≤ keret", "gy": "10.4 generátor (ve038-3)", "full": ["10.4 Feszültségesés és a vezeték méretezése"]}, "ko": {"refs": ["21.3"], "t": "Kioldási feltétel", "rule": "Z_s·I_a ≤ U_0, Z_s,max = U_0/I_a", "gy": "21.3 generátor (ve076-2)", "full": ["21.3 Automatikus lekapcsolás: TN és TT, kioldási feltétel"]}, "sz": {"refs": ["18.4"], "t": "Szelektivitás", "rule": "előtét/utóvédelem I_n-aránya, megszakítóképesség ≥ I_k", "gy": "18.4 feladatok", "full": ["18.4 Szelektivitás, hátvédelem és megszakítóképesség"]}, "me": {"refs": ["24.3"], "t": "Hurok- és FI-mérés", "rule": "mért Z_s ≤ 0,8·U_0/I_a; FI: 1×I_Δn ≤ 300 ms", "gy": "24.3 generátor (ve087-3)", "full": ["24.3 Mérések II.: hurokimpedancia, zárlati áram, FI-vizsgálat"]}, "jk": {"refs": ["24.4", "42.2"], "t": "Jegyzőkönyv", "rule": "mért érték – határ – megfelel/nem", "gy": "24.4 (ve088-3), 42.2 gyakorló (ve152-3)", "full": ["24.4 Jegyzőkönyv, szabványossági felülvizsgálat és hibakeresés", "42.2 Védelmi mérések gyakorlata és a jegyzőkönyv kitöltése"]}, "at": {"refs": ["26.2"], "t": "Adattábla", "rule": "I_n, U, Y/Δ, η, cos φ, n → szlip s = (n_s − n)/n_s", "gy": "26.2 gyakorló (ve094-3)", "full": ["26.2 Szlip, nyomaték, jelleggörbe és adattábla"]}, "kt": {"refs": ["26.3"], "t": "Kapocstábla Y/Δ", "rule": "400 V hálózat: 230/400 V motor Y, 400/690 V motor Δ", "gy": "26.3 feladatok", "full": ["26.3 Kapocsdoboz, csillag–delta bekötés és forgásirány"]}, "in": {"refs": ["26.4"], "t": "Indítási mód", "rule": "direkt I_ind ≈ 6–8·I_n; Y-Δ: az áram és a nyomaték 1/3", "gy": "26.4 gyakorló (ve096-4)", "full": ["26.4 Indítás: közvetlen, csillag–delta, lágyindító, csúszógyűrűs"]}, "kv": {"refs": ["31.3", "31.4"], "t": "Készülékek", "rule": "motorvédő beállítás = I_n,motor; kontaktor AC-3; koordináció", "gy": "31.3–31.4 feladatok", "full": ["31.3 Motorvédő kapcsoló, hőkioldó, megszakító és szakaszoló", "31.4 Készülékkiválasztás: áram, feszültség, élettartam, koordináció"]}, "vz": {"refs": ["32.1", "32.2", "32.3"], "t": "Vezérlés", "rule": "önfenntartás 13–14, reteszelés NC (21–22), Y-Δ időrelé", "gy": "32.1–32.3 szimulátorok", "full": ["32.1 Direktindítás, önfenntartás és kezelőszervek", "32.2 Reverzáló kapcsolás és reteszelés", "32.3 Csillag–delta indítás vezérlése"]}, "eb": {"refs": ["41.1", "41.2"], "t": "Beüzemelés", "rule": "feszültségmentes ellenőrzés → próba engedéllyel", "gy": "41.1–41.2 gyakorlatok", "full": ["41.1 Motor kapocsbekötése és beüzemelése", "41.2 Vezérlések építése: direkt, reverzáló, Y-Δ"]}, "hk": {"refs": ["32.5"], "t": "Hibakeresés", "rule": "tünet → hipotézis → mérés feszültségmentesen", "gy": "32.5 hibakereső", "full": ["32.5 Vezérlések hibakeresése"]}, "ft": {"refs": ["19.1", "19.2"], "t": "Lámpaszám", "rule": "N = E·A/(Φ·UF·MF), felfelé kerekítve", "gy": "19.2 generátor (ve068-3)", "full": ["19.1 Fénytechnikai alapok és fényforrások", "19.2 Világítás tervezése: beltér és kültér"]}, "kr": {"refs": ["12.2"], "t": "Rajzok", "rule": "áramúti, kapcsolási, huzalozási rajz; S, E betűjel", "gy": "12.2 feladatok", "full": ["12.2 Áramúti, kapcsolási és huzalozási rajz; világítási áramkörök"]}, "vk": {"refs": ["16.2", "16.3"], "t": "Kapcsolások", "rule": "a kapcsoló a fázist szakítja; váltó, kereszt, impulzusrelé", "gy": "16.2 szimulátorok", "full": ["16.2 Világítási áramkörök: egypólusú, soros, váltó és kereszt", "16.3 Lépcsőházi automata, impulzusrelé és időrelé alapkapcsolása"]}, "sm": {"refs": ["15.4"], "t": "Szerelési módok", "rule": "szerelési mód → I_z-referencia (A1…E)", "gy": "15.4 feladatok", "full": ["15.4 Vezetékek és kábelek szerelési módjai"]}, "ep": {"refs": ["40.1"], "t": "Építés", "rule": "öt szabály, rajz szerinti bekötés, mérés, próba", "gy": "40.1 gyakorlat", "full": ["40.1 Világítási áramkörök építése: egypólusú, váltó, kereszt"]}, "hv": {"refs": ["40.3"], "t": "Hibakeresés", "rule": "mérés feszültségmentesen, majd engedéllyel", "gy": "40.3 hibakereső", "full": ["40.3 Hibakeresés épületvillamossági modelleken"]}, "cs": {"refs": ["17.1"], "t": "Mérőhely", "rule": "főbiztosító F01, mérő P1, főkapcsoló Q1", "gy": "17.1 feladatok", "full": ["17.1 Csatlakozás a közcélú hálózathoz, mérőhely"]}, "hr": {"refs": ["21.2"], "t": "Hálózati rendszer", "rule": "TN-C-S: PEN szétválasztása a fő elosztónál", "gy": "21.2 feladatok", "full": ["21.2 Hálózati rendszerek: TN-C, TN-S, TN-C-S, TT, IT"]}, "le": {"refs": ["17.2", "17.3", "40.2"], "t": "Lakáselosztó", "rule": "Q1, FI (Q), kismegszakítók F1…, N- és PE-sín", "gy": "40.2 gyakorlat", "full": ["17.2 Lakás- és épületelosztó felépítése", "17.3 Elosztó szerelése, kapcsolási rajz és feliratozás", "40.2 Lakáselosztó építése és bekötése"]}, "fi": {"refs": ["21.4"], "t": "FI-relé", "rule": "I_Δn = 30 mA kiegészítő védelem; TT: R_A·I_Δn ≤ 50 V", "gy": "21.4 feladatok", "full": ["21.4 Áram-védőkapcsoló (FI) és kiegészítő védelem"]}, "eph": {"refs": ["22.1", "22.2", "22.3"], "t": "Földelés, EPH, PE", "rule": "fő-EPH sín; PE-keresztmetszet táblázatból", "gy": "22.1 (ve079-5), 22.3 (ve081-4)", "full": ["22.1 Földelők és földelési ellenállás", "22.2 Egyenpotenciálra hozás: fő- és kiegészítő EPH", "22.3 Védővezető, PEN és a keresztmetszet méretezése"]}, "spd": {"refs": ["23.3"], "t": "SPD", "rule": "1/2/3 típus, F0 előtét-védelem, rövid bekötés", "gy": "23.3 generátor (ve084-7)", "full": ["23.3 Túlfeszültség-védelmi eszközök (SPD): típusok és beépítés"]}, "ve": {"refs": ["21.1"], "t": "Védelmi elvek", "rule": "alap-, hiba- és kiegészítő védelem", "gy": "21.1 feladatok", "full": ["21.1 Alapvédelem, hibavédelem, kiegészítő védelem"]}, "mr": {"refs": ["24.1", "24.2", "24.3"], "t": "Szemle, mérések", "rule": "sorrend: szemle → PE → R_iso → Z_s → FI", "gy": "42.2 gyorsreferencia", "full": ["24.1 Szemrevételezés, működési próbák, kikapcsolt állapotú vizsgálat", "24.2 Mérések I.: folytonosság, szigetelési ellenállás, földelés", "24.3 Mérések II.: hurokimpedancia, zárlati áram, FI-vizsgálat"]}, "fj": {"refs": ["24.4", "42.2"], "t": "Felülvizsgálati jkv.", "rule": "minden kör mért értéke és minősítése", "gy": "42.2 gyakorló (ve152-3)", "full": ["24.4 Jegyzőkönyv, szabványossági felülvizsgálat és hibakeresés", "42.2 Védelmi mérések gyakorlata és a jegyzőkönyv kitöltése"]}, "fm": {"refs": ["15.1"], "t": "Felmérés", "rule": "helyszíni bejárás, igények, meglévő hálózat", "gy": "15.1 feladatok", "full": ["15.1 Felmérés, tervértelmezés és szerelési technológia"]}, "ak": {"refs": ["15.2"], "t": "Anyagkigyűjtés", "rule": "tételes anyaglista + ráhagyás", "gy": "15.2 feladatok", "full": ["15.2 Anyag- és eszközkiválasztás, árajánlat"]}, "ka": {"refs": ["43.2"], "t": "Kalkuláció", "rule": "közvetlen + rezsi + nyereség = nettó; + áfa", "gy": "43.2 gyakorló (ve154-3)", "full": ["43.2 Vállalkozási formák, gazdálkodás, árajánlat és számla"]}, "se": {"refs": ["40.1", "40.2"], "t": "Szerelés", "rule": "rajz szerint, ellenőrzéssel", "gy": "40.1–40.2 gyakorlatok", "full": ["40.1 Világítási áramkörök építése: egypólusú, váltó, kereszt", "40.2 Lakáselosztó építése és bekötése"]}, "ad": {"refs": ["13.4", "43.3"], "t": "Átadás", "rule": "mérési és átadás-átvételi jegyzőkönyv, aláírás", "gy": "13.4 feladatok", "full": ["13.4 Szerelési dokumentáció, referenciajelölés és átadás", "43.3 Ügyfélkapcsolat, PR, szakmai etika és garancia"]}, "sj": {"refs": ["43.2", "43.3"], "t": "Számla, jótállás", "rule": "végszámla; jótállás az átadás napjától", "gy": "43.3 döntési fa", "full": ["43.2 Vállalkozási formák, gazdálkodás, árajánlat és számla", "43.3 Ügyfélkapcsolat, PR, szakmai etika és garancia"]}}, "bw": 1.22, "bh": 0.5, "gx": 0.4, "ls": ["", "6 4", "2 3", "8 3 2 3", "", ""], "lw": [1.2, 1.2, 1.5, 1.2, 2.4, 1.2]};
-const NS = "http://www.w3.org/2000/svg", S = 96, svg = document.getElementById("v"), info = document.getElementById("info");
-svg.setAttribute("viewBox", `0 0 ${D.w} ${D.h}`);
-const Y = y => (D.top - y) * S, X = x => x * S;
-function el(t, a, txt, p) { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; (p || svg).appendChild(e); return e; }
-const defs = el("defs", {}); const m = el("marker", {id: "ah", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto"}, undefined, defs);
-el("path", {d: "M0,0 L10,5 L0,10 z", fill: "currentColor"}, undefined, m);
-const clean = s => s.replace(/_\{?([^}\s]+)\}?/g, "$1");
-D.rows.forEach(r => { el("text", {x: 5, y: Y(r.y) + 5, fill: "currentColor", "font-size": 15, "font-weight": "bold"}, r.t); });
-const bw = D.bw * S, bh = D.bh * S, sel = [];
-D.nodes.forEach((n, j) => {
-  const x = X(n.x), y = Y(n.y), K = D.K[n.k];
-  const nx = D.nodes.find(q => q.li === n.li && q.i === n.i + 1);
-  if (nx) {
-    if (Math.abs(nx.y - n.y) < 1e-6) { el("line", {x1: x + bw, y1: y, x2: X(nx.x) - 2, y2: y, stroke: "currentColor", "marker-end": "url(#ah)"});
-      if (n.lab) el("text", {x: x + bw + D.gx * S / 2, y: y - 6, "text-anchor": "middle", "font-size": 12, "font-style": "italic", fill: "currentColor"}, clean(n.lab)); }
-    else { const ym = y + bh / 2 + 0.16 * S;
-      el("polyline", {points: `${x + bw / 2},${y + bh / 2} ${x + bw / 2},${ym} ${X(nx.x) + bw / 2},${ym} ${X(nx.x) + bw / 2},${Y(nx.y) - bh / 2 - 2}`, fill: "none", stroke: "currentColor", "marker-end": "url(#ah)"});
-      if (n.lab) el("text", {x: (x + X(nx.x)) / 2 + bw / 2, y: ym - 4, "text-anchor": "middle", "font-size": 12, "font-style": "italic", fill: "currentColor"}, clean(n.lab)); }
+// ---- Adat: lépések (a Python-szkript számolja ki és illeszti be, a könyv példájával egyezően) ----
+// Minden lépés: {msg: "állapotsor szövege", line: kiemelt pszeudokódsor indexe vagy -1, ...saját mezők}
+let STEPS = [{"msg": "Panasz érkezett: „a beszerelt aljzat túlmelegszik” (az 1. eset). Először rögzítsd írásban (dátum, tünet).", "node": "S", "edges": []}, {"msg": "Veszélyre utal? Melegedés → IGEN.", "node": "Q1", "edges": ["S-Q1"]}, {"msg": "Telefonon: a dugaszt húzza ki, a kör kismegszakítóját kapcsolja le, ne használja a szemléig. Soron kívül kiszállsz; a javítás előtt öt szabály.", "node": "A1", "edges": ["Q1-A1"]}, {"msg": "Helyszíni szemle a megrendelő jelenlétében, mérés (pl. szigetelés, kötések, hőkamera).", "node": "A2", "edges": ["A1-A2"]}, {"msg": "A hiba a saját munkám? A szemle laza kapcsot talál az általad szerelt aljzatban → IGEN.", "node": "Q2", "edges": ["A2-Q2"]}, {"msg": "Vállalási (jótállási) időn belül? → IGEN.", "node": "Q3", "edges": ["Q2-Q3"]}, {"msg": "Ingyenes javítás, új mérés, javítási jegyzőkönyv.", "node": "A3", "edges": ["Q3-A3"]}, {"msg": "Dokumentálás: panaszlap, mérési jegyzőkönyv, lezárás az ügyfél aláírásával.", "node": "D", "edges": ["A3-D"]}, {"msg": "Visszajelzés kérése – a túlmelegedő aljzat esete lezárva. A következő lépések a többi ágat mutatják.", "node": "V", "edges": ["D-V"]}, {"msg": "Ha a vállalási (jótállási) idő lejárt: fogyasztói szerződésnél a kellékszavatosság 2 évig áll, függetlenül a vállalt jótállástól. Szavatossági időn belül vagy?", "node": "Q6", "edges": ["Q3-Q6"]}, {"msg": "Igen: kijavítás szavatosság alapján (a hiba a teljesítéskor már fennállt?), ingyen.", "node": "A8", "edges": ["Q6-A8"]}, {"msg": "Nem: ajánlatot adsz, de mérlegeld a méltányosságot (saját hiba!).", "node": "A9", "edges": ["Q6-A9"]}, {"msg": "Ha nem a saját munkád hibája: termékhiba-e (pl. hibás aljzat)?", "node": "Q4", "edges": ["Q2-Q4"]}, {"msg": "Termékhiba: gyártói garancia, csere. Ha te szállítottad az anyagot, a vevő felé te felelsz és te érvényesíted a gyártónál; ha az ügyfél hozta, a gyártó/forgalmazó; a munkadíj a vállalásod szerint.", "node": "A5", "edges": ["Q4-A5"]}, {"msg": "Nem termékhiba: az ügyfél vagy idegen (más szerelő) okozta?", "node": "Q5", "edges": ["Q4-Q5"]}, {"msg": "Igen: a mérési eredménnyel bizonyítod, és fizetős javítási ajánlatot adsz.", "node": "A6", "edges": ["Q5-A6"]}, {"msg": "Nem tisztázható: további vizsgálat (pl. hálózati ok, szolgáltató). Minden ág a dokumentálással zárul.", "node": "A7", "edges": ["Q5-A7"]}];
+const CODE = [];          // pszeudokód sorai (üres lista: a panel elrejtve)
+
+// ---- Rajzolás: ezt a függvényt kell az ábrához igazítani ----
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;svg.appendChild(e);return e;}
+const svg = document.getElementById("v");
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function render(s){
+  // Példa: tömb cellákként, s.a = értékek, s.hl = kiemelt indexek
+  svg.innerHTML = "";
+  const a = s.a || [], w = 48, x0 = (560 - a.length * w) / 2, y0 = 110;
+  a.forEach((v, i) => {
+    const on = (s.hl || []).includes(i);
+    el("rect", {x: x0 + i * w, y: y0, width: w, height: w, fill: on ? css("--cellhl") : css("--cell"), stroke: css("--line"), "stroke-width": on ? 3 : 1.2});
+    el("text", {x: x0 + i * w + w / 2, y: y0 + w / 2 + 6, "text-anchor": "middle", "font-size": 18}, String(v));
+    el("text", {x: x0 + i * w + w / 2, y: y0 + w + 18, "text-anchor": "middle", "font-size": 12, fill: css("--muted")}, String(i));
+  });
+}
+
+const D = {"nodes": {"S": {"x": 6.7, "y": 14.0, "sh": "s", "t": "Panasz érkezett", "w": 2.6, "h": 0.75}, "Q1": {"x": 6.7, "y": 12.55, "sh": "q", "t": "Veszélyre utal?\n(melegedés, égett szag,\náramütés)", "w": 3.7, "h": 1.5}, "A1": {"x": 11.6, "y": 12.55, "sh": "a", "t": "Kör lekapcsoltatása telefonon,\nsoron kívüli kiszállás,\nöt szabály", "w": 3.6, "h": 1.05}, "A2": {"x": 6.7, "y": 11.0, "sh": "a", "t": "Helyszíni szemle + mérés", "w": 3.3, "h": 0.7}, "Q2": {"x": 6.7, "y": 9.65, "sh": "q", "t": "A hiba a saját\nmunkám?", "w": 2.9, "h": 1.25}, "Q3": {"x": 2.6, "y": 8.1, "sh": "q", "t": "Vállalási időn\nbelül?", "w": 2.9, "h": 1.25}, "Q4": {"x": 9.4, "y": 8.1, "sh": "q", "t": "Termékhiba?", "w": 2.9, "h": 1.25}, "A3": {"x": 1.05, "y": 6.3, "sh": "a", "t": "Ingyenes javítás\n+ javítási\njegyzőkönyv", "w": 2.3, "h": 1.05}, "Q6": {"x": 4.0, "y": 6.3, "sh": "q", "t": "Szavatossági\nidőn belül?\n(fogyasztó: 2 év)", "w": 3.0, "h": 1.4}, "A5": {"x": 7.2, "y": 6.3, "sh": "a", "t": "Termékhiba: gyártói\ngarancia, csere. Ha te\nszállítottad az anyagot,\nte felelsz a vevőnek,\nés te érvényesíted", "w": 2.9, "h": 1.6}, "Q5": {"x": 11.0, "y": 6.3, "sh": "q", "t": "Ügyfél vagy\nidegen okozta?", "w": 2.9, "h": 1.25}, "A8": {"x": 2.3, "y": 4.45, "sh": "a", "t": "Kijavítás\nszavatosság\nalapján, ingyen", "w": 2.0, "h": 1.05}, "A9": {"x": 5.7, "y": 4.45, "sh": "a", "t": "Ajánlat, de\nméltányosság\nmérlegelése", "w": 2.3, "h": 1.05}, "A6": {"x": 9.6, "y": 4.45, "sh": "a", "t": "Mérési bizonyíték +\nfizetős ajánlat", "w": 2.5, "h": 1.05}, "A7": {"x": 12.3, "y": 4.45, "sh": "a", "t": "Ok tisztázatlan:\ntovábbi vizsgálat\n(pl. hálózat)", "w": 2.5, "h": 1.05}, "D": {"x": 6.7, "y": 2.75, "sh": "a", "t": "Dokumentálás: panaszlap, mérési jegyzőkönyv, lezárás az ügyfél aláírásával", "w": 11.8, "h": 0.7}, "V": {"x": 6.7, "y": 1.45, "sh": "e", "t": "Visszajelzés kérése", "w": 2.95, "h": 0.75}}, "edges": [{"id": "S-Q1", "lab": "", "p": [[6.7, 13.625], [6.7, 13.3]]}, {"id": "Q1-A1", "lab": "igen", "p": [[8.55, 12.55], [9.799999999999999, 12.55]]}, {"id": "Q1-A2", "lab": "nem", "p": [[6.7, 11.8], [6.7, 11.35]]}, {"id": "A1-A2", "lab": "", "p": [[11.6, 12.025], [11.6, 11.0], [8.35, 11.0]]}, {"id": "A2-Q2", "lab": "", "p": [[6.7, 10.65], [6.7, 10.275]]}, {"id": "Q2-Q3", "lab": "igen", "p": [[5.25, 9.65], [2.6, 9.65], [2.6, 8.725]]}, {"id": "Q2-Q4", "lab": "nem", "p": [[8.15, 9.65], [9.4, 9.65], [9.4, 8.725]]}, {"id": "Q3-A3", "lab": "igen", "p": [[1.1500000000000001, 8.1], [1.05, 8.1], [1.05, 6.825]]}, {"id": "Q3-Q6", "lab": "nem", "p": [[4.05, 8.1], [4.0, 8.1], [4.0, 7.0]]}, {"id": "Q6-A8", "lab": "igen", "p": [[2.5, 6.3], [2.3, 6.3], [2.3, 4.9750000000000005]]}, {"id": "Q6-A9", "lab": "nem", "p": [[5.5, 6.3], [5.7, 6.3], [5.7, 4.9750000000000005]]}, {"id": "Q4-A5", "lab": "igen", "p": [[7.95, 8.1], [7.2, 8.1], [7.2, 7.1]]}, {"id": "Q4-Q5", "lab": "nem", "p": [[10.85, 8.1], [11.0, 8.1], [11.0, 6.925]]}, {"id": "Q5-A6", "lab": "igen", "p": [[9.55, 6.3], [9.6, 6.3], [9.6, 4.9750000000000005]]}, {"id": "Q5-A7", "lab": "nem", "p": [[12.45, 6.3], [12.3, 6.3], [12.3, 4.9750000000000005]]}, {"id": "A3-D", "lab": "", "p": [[1.05, 5.7749999999999995], [1.05, 3.1]]}, {"id": "A8-D", "lab": "", "p": [[2.3, 3.9250000000000003], [2.3, 3.1]]}, {"id": "A9-D", "lab": "", "p": [[5.7, 3.9250000000000003], [5.7, 3.1]]}, {"id": "A5-D", "lab": "", "p": [[7.2, 5.5], [7.2, 3.1]]}, {"id": "A6-D", "lab": "", "p": [[9.6, 3.9250000000000003], [9.6, 3.1]]}, {"id": "A7-D", "lab": "", "p": [[12.3, 3.9250000000000003], [12.3, 3.1]]}, {"id": "D-V", "lab": "", "p": [[6.7, 2.4], [6.7, 1.825]]}]};
+const SC = 46, X = x => (x + 0.1) * SC, Y = y => (14.6 - y) * SC;
+function render(s) {
+  svg.setAttribute("viewBox", "0 0 640 640");
+  svg.innerHTML = "";
+  const fg = css("--fg"), hl = css("--hl"), mu = css("--muted");
+  const visited = new Set(), vedges = new Set();
+  for (let i = 0; i <= k; i++) { visited.add(STEPS[i].node); STEPS[i].edges.forEach(e => vedges.add(e)); }
+  D.edges.forEach(e => {
+    const on = vedges.has(e.id);
+    el("polyline", {points: e.p.map(q => X(q[0]) + "," + Y(q[1])).join(" "), fill: "none", stroke: on ? hl : mu,
+      "stroke-width": on ? 3 : 1.2, "marker-end": "url(#ah)"});
+    if (e.lab) { const a = e.p[0], b = e.p[1], hz = Math.abs(a[1] - b[1]) < 1e-6;
+      el("text", {x: hz ? (X(a[0]) + X(b[0])) / 2 : X(a[0]) + 5, y: hz ? Y(a[1]) - 4 : (Y(a[1]) + Y(b[1])) / 2, fill: fg,
+        "font-size": 11, "font-style": "italic", "text-anchor": hz ? "middle" : "start"}, e.lab); }
+  });
+  const defs = el("defs", {}); const m = document.createElementNS(NS, "marker");
+  [["id","ah"],["viewBox","0 0 10 10"],["refX","9"],["refY","5"],["markerWidth","7"],["markerHeight","7"],["orient","auto"]].forEach(([k,v]) => m.setAttribute(k, v));
+  const pa = document.createElementNS(NS, "path"); pa.setAttribute("d", "M0,0 L10,5 L0,10 z"); pa.setAttribute("fill", fg); m.appendChild(pa); defs.appendChild(m);
+  for (const key in D.nodes) {
+    const n = D.nodes[key], cx = X(n.x), cy = Y(n.y), w = n.w * SC, h = n.h * SC, now = STEPS[k].node === key, seen = visited.has(key);
+    const st = {fill: now ? css("--cellhl") : css("--bg"), stroke: now ? hl : fg, "stroke-width": now ? 3 : (seen ? 1.8 : 1)};
+    if (n.sh === "q") el("polygon", Object.assign({points: `${cx - w / 2},${cy} ${cx},${cy - h / 2} ${cx + w / 2},${cy} ${cx},${cy + h / 2}`}, st));
+    else { el("rect", Object.assign({x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 8}, st));
+      if (n.sh === "e") el("rect", {x: cx - w / 2 + 4, y: cy - h / 2 + 4, width: w - 8, height: h - 8, rx: 6, fill: "none", stroke: fg}); }
+    const L = n.t.split("\n");
+    L.forEach((t, i) => el("text", {x: cx, y: cy + (i - (L.length - 1) / 2) * 12 + 4, "text-anchor": "middle", "font-size": 10.5,
+      fill: seen ? fg : mu, "font-weight": n.sh === "s" || n.sh === "e" ? "bold" : "normal"}, t));
   }
-  const g = el("g", {class: "n", tabindex: 0, role: "button", "aria-label": K.refs.join(", ") + " " + clean(K.t)});
-  el("rect", {class: "b", x: x, y: y - bh / 2, width: bw, height: bh, rx: 6, fill: n.li === 5 ? "var(--fill2)" : "var(--bg)", stroke: "currentColor",
-    "stroke-width": D.lw[n.li], "stroke-dasharray": D.ls[n.li]}, undefined, g);
-  el("text", {x: x + bw / 2, y: y - 3, "text-anchor": "middle", "font-size": 13, "font-weight": "bold", fill: "currentColor"}, K.refs.join(", "), g);
-  el("text", {x: x + bw / 2, y: y + 14, "text-anchor": "middle", "font-size": 12, fill: "currentColor"}, clean(K.t), g);
-  const show = () => { sel.forEach(q => q.classList.remove("on")); sel.length = 0;
-    document.querySelectorAll(".n").forEach((q, i) => { if (D.nodes[i].k === n.k) { q.classList.add("on"); sel.push(q); } });
-    info.innerHTML = `<b>${K.full.join("; ")}</b>Kulcsképlet / szabály: ${clean(K.rule)}<br>Gyakorlás: ${K.gy}`; };
-  g.addEventListener("click", show); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } });
-});
-svg.style.color = getComputedStyle(document.documentElement).getPropertyValue("--fg");
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { svg.style.color = getComputedStyle(document.documentElement).getPropertyValue("--fg"); });
-</script><script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body></html>
+}
+
+
+// ---- Vezérlés (általában nem kell módosítani) ----
+let k = 0, timer = null;
+const pos = document.getElementById("pos"), status = document.getElementById("status");
+const codeEl = document.getElementById("code");
+if (!CODE.length) codeEl.style.display = "none";
+else codeEl.innerHTML = CODE.map((l, i) => `<span id="L${i}">${l.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</span>`).join("");
+pos.max = STEPS.length - 1;
+// Új lépéssor betöltése (pl. saját bemenetből számolva): setSteps(lista)
+function setSteps(list){ stop(); STEPS = list; pos.max = STEPS.length - 1; show(0); }
+function show(i){
+  k = Math.max(0, Math.min(STEPS.length - 1, i));
+  const s = STEPS[k];
+  pos.value = k;
+  document.getElementById("cnt").textContent = `${k + 1}/${STEPS.length}`;
+  status.textContent = s.msg || "";
+  codeEl.querySelectorAll("span").forEach(x => x.classList.remove("on"));
+  if (s.line !== undefined && s.line >= 0) { const L = document.getElementById("L" + s.line); if (L) L.classList.add("on"); }
+  render(s);
+}
+function stop(){ if (timer) { clearInterval(timer); timer = null; } document.getElementById("play").textContent = "▶ Lejátszás"; }
+document.getElementById("first").onclick = () => { stop(); show(0); };
+document.getElementById("prev").onclick = () => { stop(); show(k - 1); };
+document.getElementById("next").onclick = () => { stop(); show(k + 1); };
+document.getElementById("play").onclick = () => {
+  if (timer) { stop(); return; }
+  if (k >= STEPS.length - 1) show(0);
+  document.getElementById("play").textContent = "⏸ Szünet";
+  timer = setInterval(() => { if (k >= STEPS.length - 1) stop(); else show(k + 1); }, 1600);
+};
+pos.oninput = () => { stop(); show(+pos.value); };
+document.addEventListener("keydown", e => { if (e.key === "ArrowRight") { stop(); show(k + 1); } if (e.key === "ArrowLeft") { stop(); show(k - 1); } });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => show(k));
+show(0);
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>12.2 Elsőrendű szűrők, sávszélesség és felfutási idő –
+Elektronika és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz4">IV. RÉSZ – Időtartomány és váltakozó áram</a> › <a href="index.html#elch11">12 Frekvenciatartomány és szűrők</a></p>
+<div class="links"><a class="prev" rel="prev" href="el035.html">← 12.1 Decibel, átviteli függvény és Bode-diagram</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el037.html">12.3 Rezonancia, jóság és sávszűrők →</a></div>
+</nav>
+<h2 data-number="12.2" id="el036"><span
+class="header-section-number">12.2</span> Elsőrendű szűrők, sávszélesség
+és felfutási idő</h2>
+<p>Ebben az alfejezetben megtanulod, hogyan tervezz RC aluláteresztő és
+felüláteresztő szűrőt adott határfrekvenciára szabványos értékekből,
+hogyan vezesd le és használd a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><msub><mi>f</mi><mrow><mi>−</mi><mn>3</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">B</mi></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">t_r \approx 0{,}35/f_{-3\,\mathrm{dB}}</annotation></semantics></math>
+összefüggést egy mérőlánc felfutási idejének becslésére, és hogyan
+módosítja a szűrőt a forrás és a terhelés ellenállása.</p>
+<h3 data-number="12.2.1" id="motiváció"><span
+class="header-section-number">12.2.1</span> Motiváció</h3>
+<p>A szenzormodul árammérő erősítője a 50 mΩ-os sönt feszültségét
+20-szorosra erősíti: 2 A-nél 2,0 V a kimenet. A szolenoidot 20 kHz-es
+PWM hajtja, ezért a jelre kapcsolási zaj ül, és az ADC előtt szűrni
+kell. A szűrő viszont lassít: ha a túláramot a szoftver csak 10 ms múlva
+látja, a MOSFET addigra rég megsérülhet. A tervezés kérdése tehát
+kettős: <strong>mennyit csillapít</strong> a szűrő 20 kHz-en, és
+<strong>mennyi idő alatt</strong> követi a jel egy hirtelen
+áramváltozást? A két kérdés egyetlen számmal, a határfrekvenciával
+kapcsolódik össze.</p>
+<p>A könyv szűrői mindig egy konkrét okból vannak a kapcsolásban: a
+hasznos jel és a zavar frekvenciája különbözik, és a két tartományt
+akarjuk különválasztani. Ha a kettő közel van egymáshoz, egyetlen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math>-tag
+nem elég; ezt a határt is látni fogod.</p>
+<h3 data-number="12.2.2" id="szemlélet"><span
+class="header-section-number">12.2.2</span> Szemlélet</h3>
+<p>Az RC aluláteresztő frekvenciafüggő feszültségosztó: lent a
+kondenzátor impedanciája nagy (szinte szakadás), a jel átjut; fent kicsi
+(szinte rövidzár), a jel a földre megy. Ha az ellenállást és a
+kondenzátort felcseréled, felüláteresztőt kapsz: a kondenzátor sorosan
+blokkolja a lassú változást, a gyorsat átengedi. Ugyanez az áramkör
+időben nézve a már ismert exponenciális (<a href="el029.html">RC és RL
+töltés–kisütés, időállandó</a>): aluláteresztőnél a kimenet
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">\tau = RC</annotation></semantics></math>
+időállandóval <strong>követi</strong> az ugrást, felüláteresztőnél az
+ugrást azonnal átengedi, majd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+alatt „elfelejti”.</p>
+<figure>
+<img src="assets/el036-diagram-1.png"
+alt="RC aluláteresztő - A kimenet a kondenzátoron: a gyors változás a földre megy" />
+<figcaption aria-hidden="true">RC aluláteresztő - A kimenet a
+kondenzátoron: a gyors változás a földre megy</figcaption>
+</figure>
+<figure>
+<img src="assets/el036-diagram-2.png"
+alt="RC felüláteresztő (AC-csatolás) - A kondenzátor sorban: az egyenfeszültség nem jut át, a gyors él igen" />
+<figcaption aria-hidden="true">RC felüláteresztő (AC-csatolás) - A
+kondenzátor sorban: az egyenfeszültség nem jut át, a gyors él
+igen</figcaption>
+</figure>
+<p><strong>Gondolkodj előre:</strong> ha a határfrekvenciát tízszeresére
+emeled, a felfutási idő nő vagy csökken, és hányszorosára?</p>
+<h3 data-number="12.2.3" id="formalizmus"><span
+class="header-section-number">12.2.3</span> Formalizmus</h3>
+<h4 data-number="12.2.3.1" id="az-elsőrendű-aluláteresztő"><span
+class="header-section-number">12.2.3.1</span> Az elsőrendű
+aluláteresztő</h4>
+<p>A <a href="el035.html">Decibel, átviteli függvény és Bode-diagram</a>
+alfejezetben láttad:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mtext mathvariant="normal">alul</mtext></msub><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mi>ω</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mi>j</mi><mi>ω</mi><mi>R</mi><mi>C</mi></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mi>j</mi><mi>f</mi><mi>/</mi><msub><mi>f</mi><mi>c</mi></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><mi>R</mi><mi>C</mi></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">H_{\text{alul}}(j\omega) = \frac{1}{1 + j\omega RC} = \frac{1}{1 + jf/f_c},
+\qquad f_c = \frac{1}{2\pi RC}.</annotation></semantics></math></p>
+<p><strong>Definíció.</strong> Az elsőrendű szűrő
+<strong>határfrekvenciája</strong> (cutoff frequency; <strong>törési
+frekvenciának</strong> is hívják, a Bode-diagramon ez a töréspont) az a
+frekvencia, ahol az amplitúdó a vízszintes szakaszhoz képest −3,01
+dB-lel (azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">1/\sqrt2</annotation></semantics></math>-szörösére,
+teljesítményben felére) csökken; a fázis itt −45°. A
+<strong>sávszélesség</strong> aluláteresztőnél 0-tól
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>-ig
+terjed.</p>
+<p>Felette a meredekség −20 dB/dekád: tízszeres frekvencián a jel
+tizedakkora. Mértékegység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Ω</mi><mo>⋅</mo><mi mathvariant="normal">F</mi><mo>=</mo><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">\Omega\cdot\mathrm{F} = \mathrm{s}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+tehát 1/s.</p>
+<h4 data-number="12.2.3.2" id="az-elsőrendű-felüláteresztő"><span
+class="header-section-number">12.2.3.2</span> Az elsőrendű
+felüláteresztő</h4>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mtext mathvariant="normal">felül</mtext></msub><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mi>ω</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mrow><mi>j</mi><mi>ω</mi><mi>R</mi><mi>C</mi></mrow><mrow><mn>1</mn><mo>+</mo><mi>j</mi><mi>ω</mi><mi>R</mi><mi>C</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mi>j</mi><mi>f</mi><mi>/</mi><msub><mi>f</mi><mi>c</mi></msub></mrow><mrow><mn>1</mn><mo>+</mo><mi>j</mi><mi>f</mi><mi>/</mi><msub><mi>f</mi><mi>c</mi></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">H_{\text{felül}}(j\omega) = \frac{j\omega RC}{1 + j\omega RC} = \frac{jf/f_c}{1 + jf/f_c}.</annotation></semantics></math></p>
+<p>Egy origóbeli zérus és egy pólus: a törés alatt +20 dB/dekád, felette
+vízszintes (0 dB), a fázis +90° és 0° között,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>-n
++45°. A <strong>tekercses</strong> változatok ugyanilyen alakúak, csak
+más a törésfrekvencia:</p>
+<table>
+<thead>
+<tr>
+<th>Kör</th>
+<th>Soros elem</th>
+<th>Sönt elem</th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math></th>
+<th>Típus</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RC</td>
+<td>R</td>
+<td>C</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>R</mi><mi>C</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(2\pi RC)</annotation></semantics></math></td>
+<td>aluláteresztő</td>
+</tr>
+<tr>
+<td>CR</td>
+<td>C</td>
+<td>R</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>R</mi><mi>C</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(2\pi RC)</annotation></semantics></math></td>
+<td>felüláteresztő</td>
+</tr>
+<tr>
+<td>LR</td>
+<td>L</td>
+<td>R</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>L</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R/(2\pi L)</annotation></semantics></math></td>
+<td>aluláteresztő</td>
+</tr>
+<tr>
+<td>RL</td>
+<td>R</td>
+<td>L</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>L</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R/(2\pi L)</annotation></semantics></math></td>
+<td>felüláteresztő</td>
+</tr>
+</tbody>
+</table>
+<p>A tekercses változatoknál a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>/</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">L/R</annotation></semantics></math>
+időállandó játssza a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math>
+szerepét; szűrésre akkor választunk tekercset, ha az ellenállás
+egyenáramú vesztesége túl nagy lenne.</p>
+<h4 data-number="12.2.3.3" id="felfutási-idő-és-sávszélesség"><span
+class="header-section-number">12.2.3.3</span> Felfutási idő és
+sávszélesség</h4>
+<p>Az aluláteresztő ugrásválasza
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>τ</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">u(t) = U\left(1 - e^{-t/\tau}\right)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">\tau = RC</annotation></semantics></math>.</p>
+<p><strong>Definíció.</strong> A <strong>felfutási idő</strong> (rise
+time,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>)
+az az idő, amely alatt a jel a végérték 10%-áról 90%-ára emelkedik.</p>
+<p>A két időpont a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>τ</mi></mrow></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">1 - e^{-t/\tau} = 0{,}1</annotation></semantics></math>,
+illetve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">0{,}9</annotation></semantics></math>
+egyenletből:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>t</mi><mn>10</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>−</mi><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>105</mn><mspace width="0.167em"></mspace><mi>τ</mi><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>t</mi><mn>90</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>−</mi><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>303</mn><mspace width="0.167em"></mspace><mi>τ</mi><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>t</mi><mi>r</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>t</mi><mn>90</mn></msub><mo>−</mo><msub><mi>t</mi><mn>10</mn></msub><mo>=</mo><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>9</mn><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mi>τ</mi><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+t_{10} &amp;= -\tau\ln 0{,}9 \approx 0{,}105\,\tau, \\
+t_{90} &amp;= -\tau\ln 0{,}1 \approx 2{,}303\,\tau, \\
+t_r &amp;= t_{90} - t_{10} = \tau\ln 9 \approx 2{,}2\,\tau.
+\end{aligned}</annotation></semantics></math></p>
+<p>A határfrekvenciából
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mi>c</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\tau = 1/(2\pi f_c)</annotation></semantics></math>,
+tehát</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mfrac><mrow><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>9</mn></mrow><mrow><mn>2</mn><mi>π</mi><msub><mi>f</mi><mi>c</mi></msub></mrow></mfrac><mo>≈</mo><mfrac><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn></mrow><msub><mi>f</mi><mi>c</mi></msub></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">t_r = \frac{\ln 9}{2\pi f_c} \approx \frac{0{,}35}{f_c}.</annotation></semantics></math></p>
+<p>Jobb oldalt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>=</mo><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">1/\mathrm{Hz} = \mathrm{s}</annotation></semantics></math>.
+Szavakkal: a sávszélesség és a felfutási idő szorzata elsőrendű
+rendszerre 0,35, <strong>egymás tízszeresei-tizedei</strong>: tízszeres
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+tizedakkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>.
+Ez a válasz a kérdésre. Meredekebb (magasabb rendű) válaszoknál az
+együttható kb. 0,35–0,45; oszcilloszkópnál a gyártó adatlapja mondja
+meg.</p>
+<p><strong>Továbbvitt eredmény.</strong> A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><msub><mi>f</mi><mrow><mi>−</mi><mn>3</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">B</mi></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">t_r \approx 0{,}35/f_{-3\,\mathrm{dB}}</annotation></semantics></math>
+összefüggés (elsőrendű válaszra) kell a <a href="el053.html">Logikai
+szintek, családok és kimenettípusok</a>, a <a href="el070.html">Az EMC
+alapjai: forrás, csatolás, vevő</a> és a <a href="el075.html">Felfutási
+idő, sávszélesség és távvezetékek</a> alfejezetben.</p>
+<h4 data-number="12.2.3.4"
+id="egymás-utáni-fokozatok-négyzetes-összeg"><span
+class="header-section-number">12.2.3.4</span> Egymás utáni fokozatok:
+négyzetes összeg</h4>
+<p>Ha egy jel egymást nem terhelő fokozatokon megy át (forrás, szonda,
+oszcilloszkóp), a felfutási idők közelítőleg
+<strong>négyzetesen</strong> adódnak össze:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><msqrt><mrow><msubsup><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mn>1</mn></mrow><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mn>2</mn></mrow><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mn>3</mn></mrow><mn>2</mn></msubsup></mrow></msqrt><mi>.</mi></mrow><annotation encoding="application/x-tex">t_r \approx \sqrt{t_{r,1}^2 + t_{r,2}^2 + t_{r,3}^2}.</annotation></semantics></math></p>
+<p>Ez <strong>hüvelykujjszabály</strong>. Haranggörbe alakú
+(Gauss-jellegű) impulzusválaszokra pontos, elsőrendű fokozatoknál néhány
+százalékkal alábecsüli a valóst: az alábbi példában 6,35 ns a becslés,
+6,89 ns a modell. Visszafelé is használható a valódi jel
+becsléséhez:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mtext mathvariant="normal">jel</mtext></mrow></msub><mo>≈</mo><msqrt><mrow><msubsup><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mtext mathvariant="normal">mért</mtext></mrow><mn>2</mn></msubsup><mo>−</mo><msubsup><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mtext mathvariant="normal">műszer</mtext></mrow><mn>2</mn></msubsup></mrow></msqrt><mi>.</mi></mrow><annotation encoding="application/x-tex">t_{r,\text{jel}} \approx \sqrt{t_{r,\text{mért}}^2 - t_{r,\text{műszer}}^2}.</annotation></semantics></math></p>
+<p>Ha a műszerlánc majdnem olyan lassú, mint a mért érték, a különbség
+kicsi, és a leolvasás apró hibája nagy hibát okoz a becslésben. A szkóp
+felfutási ideje a sávszélességéből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mi>B</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">0{,}35/BW</annotation></semantics></math>
+(a szonda sávszélessége az <a href="el018.html">Az oszcilloszkóp és a
+szonda</a> alfejezet modelljéből).</p>
+<figure id="fig-el036-kaszkad-felfutas">
+<div class="fig-interactive"><iframe src="figures/html/el036-kaszkad-felfutas.html" title="Három ugrásválasz egyre lassabb felfutással, mellette vízszintes oszlopok: a jel 5 ns, a szonda 1,75, a szkóp 3,5, a négyzetes összeg 6,35, a modell 6,89 ns" loading="lazy" style="width:100%;border:0;height:430px"></iframe><noscript><img src="figures/img/el036-kaszkad-felfutas.png" style="width:92.0%"
+alt="Három ugrásválasz egyre lassabb felfutással, mellette vízszintes oszlopok: a jel 5 ns, a szonda 1,75, a szkóp 3,5, a négyzetes összeg 6,35, a modell 6,89 ns" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el036-kaszkad-felfutas.png" style="width:92.0%"
+alt="Három ugrásválasz egyre lassabb felfutással, mellette vízszintes oszlopok: a jel 5 ns, a szonda 1,75, a szkóp 3,5, a négyzetes összeg 6,35, a modell 6,89 ns" /></details></div>
+<figcaption>Mérőlánc felfutási ideje: 5 ns-os jel, 1,75 ns-os szonda,
+3,5 ns-os szkóp (mintaadat)</figcaption>
+</figure>
+<h4 data-number="12.2.3.5" id="forrás--és-terhelésimpedancia"><span
+class="header-section-number">12.2.3.5</span> Forrás- és
+terhelésimpedancia</h4>
+<p>A szűrő nem önmagában él: egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+belső ellenállású forrás hajtja, és egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>L</mi></msub><annotation encoding="application/x-tex">R_L</annotation></semantics></math>
+bemeneti ellenállású fokozat terheli. <strong>Aluláteresztőnél</strong>
+a kondenzátor felől nézve a Thévenin-ellenállás számít (<a
+href="el009.html">Valós források, Thévenin és Norton</a>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mfrac><msub><mi>R</mi><mi>L</mi></msub><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><mi>R</mi><mo>+</mo><msub><mi>R</mi><mi>L</mi></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><mi>R</mi><mo stretchy="false" form="postfix">)</mo><mo>∥</mo><msub><mi>R</mi><mi>L</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>f</mi><msup><mi>c</mi><mo>′</mo></msup></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mi>C</mi></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">G = \frac{R_L}{R_S + R + R_L}, \qquad R_{th} = (R_S + R)\parallel R_L,
+\qquad f_c&#39; = \frac{1}{2\pi R_{th}C}.</annotation></semantics></math></p>
+<p><strong>Felüláteresztőnél</strong> a soros kondenzátor áramát a
+forrás, a szűrő és a terhelés együtt szabja meg:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>p</mi></msub><mo>=</mo><mi>R</mi><mo>∥</mo><msub><mi>R</mi><mi>L</mi></msub></mrow><annotation encoding="application/x-tex">R_p = R \parallel R_L</annotation></semantics></math>,
+a nagyfrekvenciás erősítés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><msub><mi>R</mi><mi>p</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G = R_p/(R_S + R_p)</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><msup><mi>c</mi><mo>′</mo></msup></msub><mo>=</mo><mn>1</mn><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_c&#39; = 1/\left(2\pi (R_S + R_p) C\right)</annotation></semantics></math>.
+A tanulság: tervezéskor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>≪</mo><mi>R</mi><mo>≪</mo><msub><mi>R</mi><mi>L</mi></msub></mrow><annotation encoding="application/x-tex">R_S \ll R \ll R_L</annotation></semantics></math>,
+vagyis <strong>a forrás- és terhelésimpedancia aránya dönt</strong>. Ha
+ez nem teljesül, a fokozatokat elválasztó <strong>puffer</strong> kell
+(egyszeres erősítésű, nagy bemeneti és kis kimeneti ellenállású erősítő,
+lásd <a href="el050.html">Alapkapcsolások: invertáló, neminvertáló,
+összegző, különbség- és műszererősítő</a>).</p>
+<h4 data-number="12.2.3.6" id="ac-csatolás"><span
+class="header-section-number">12.2.3.6</span> AC-csatolás</h4>
+<p>A soros kondenzátorral kialakított felüláteresztő az
+<strong>AC-csatolás</strong> (AC coupling): az egyenfeszültségű szint
+eltűnik, a kimenet új nyugalmi szintjét a föld felé menő ellenállás
+(vagy a fokozat saját előfeszítése) adja. Ez akkor jó, ha két fokozat
+más egyenszinten dolgozik. Két ára van: bekapcsolás után a szint kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">5\tau</annotation></semantics></math>
+alatt áll be, és a lassú jelek torzulnak. Négyszögjelnél a vízszintes
+szakaszok <strong>lejtenek</strong> (tetőesés, <a
+href="el030.html">Négyszögjel-válasz és numerikus szimuláció</a>):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>p</mi></msub><annotation encoding="application/x-tex">T_p</annotation></semantics></math>
+periódusidejű szimmetrikus jelnél, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mo>≪</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">T_p \ll \tau</annotation></semantics></math>,
+a lejtés a kezdőértékhez képest kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>τ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">T_p/(2\tau)</annotation></semantics></math>.</p>
+<p><strong>Továbbvitt eredmény.</strong> Az AC-csatolás
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>R</mi><mi>C</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f_c = 1/(2\pi RC)</annotation></semantics></math>,
+egyenszint elvesztése, tetőesés) az <a href="el044.html">Erősítő
+alapkapcsolások és a kisjelű modell</a> és az <a
+href="el050.html">Alapkapcsolások: invertáló, neminvertáló, összegző,
+különbség- és műszererősítő</a> bemeneti csatolásánál tér vissza.</p>
+<h4 data-number="12.2.3.7" id="tervezési-recept"><span
+class="header-section-number">12.2.3.7</span> Tervezési recept</h4>
+<ol type="1">
+<li>Határozd meg
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>-t
+a jel sávjából és a zavar frekvenciájából (vagy a megengedett
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>-ből).</li>
+<li>Válassz kondenzátort az E6-sorból (méréshez C0G vagy X7R, lásd <a
+href="el024.html">Kondenzátorfajták és dielektrikumok</a>).</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mi>c</mi></msub><mi>C</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R = 1/(2\pi f_c C)</annotation></semantics></math>,
+kerekítsd E24-re; tartsd kb. 1 kΩ és 10 kΩ között (kisebbet a forrás
+nehezen hajt, nagyobbat a terhelés és a szivárgás befolyásol, a zaj is
+nő).</li>
+<li>Ellenőrizd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>-sel
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>L</mi></msub><annotation encoding="application/x-tex">R_L</annotation></semantics></math>-lel,
+és számold ki a csillapítást a zavarfrekvencián és a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>-t.</li>
+</ol>
+<p><strong>Továbbvitt eredmény.</strong> Az RC-szűrő ezen tervezési
+lépéseit használja a <a href="el052.html">Komparátor, hiszterézis és
+aktív szűrők</a>, a <a href="el054.html">Szintillesztés, bemenetvédelem
+és pergésmentesítés</a>, a <a href="el061.html">Mintavétel, kvantálás és
+ADC</a>, a <a href="el062.html">DAC, PWM, feszültségreferenciák és
+ratiometrikus mérés</a> és a <a href="el073.html">Zajszűrés: RC, LC,
+ferrit, közös módusú fojtó, árnyékolás</a>.</p>
+<figure id="fig-el036-rc-szuro">
+<div class="fig-interactive"><iframe src="figures/html/el036-rc-szuro.html" title="Bal oldalon a két szűrő amplitúdómenete, amelyek 995 Hz-nél mínusz 3 dB-en metszik egymást; jobb oldalon az ugrásválaszok, az aluláteresztő 352 mikroszekundumos felfutási idejével" loading="lazy" style="width:100%;border:0;height:610px"></iframe><noscript><img src="figures/img/el036-rc-szuro.png" style="width:92.0%"
+alt="Bal oldalon a két szűrő amplitúdómenete, amelyek 995 Hz-nél mínusz 3 dB-en metszik egymást; jobb oldalon az ugrásválaszok, az aluláteresztő 352 mikroszekundumos felfutási idejével" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el036-rc-szuro.png" style="width:92.0%"
+alt="Bal oldalon a két szűrő amplitúdómenete, amelyek 995 Hz-nél mínusz 3 dB-en metszik egymást; jobb oldalon az ugrásválaszok, az aluláteresztő 352 mikroszekundumos felfutási idejével" /></details></div>
+<figcaption>RC aluláteresztő és felüláteresztő: amplitúdómenet és
+ugrásválasz
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+≈ 995 Hz)</figcaption>
+</figure>
+<h3 data-number="12.2.4" id="kézi-számpélda"><span
+class="header-section-number">12.2.4</span> Kézi számpélda</h3>
+<p><strong>1. Sönt-szűrő.</strong> Cél:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>≈</mo><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f_c \approx 1\,\mathrm{kHz}</annotation></semantics></math>
+(saját tervezési választás: a túláramvédelemnek ez még elég gyors).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C = 100\,\mathrm{nF}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>1000</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>7</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>59</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R = 1/(2\pi\cdot 1000\cdot 10^{-7}) = 1{,}59\,\mathrm{k\Omega}</annotation></semantics></math>,
+E24: <strong>1,6 kΩ</strong>. Valós
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>1600</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>7</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>995</mn></mrow><annotation encoding="application/x-tex">f_c = 1/(2\pi\cdot 1600\cdot 10^{-7}) = 995</annotation></semantics></math>
+Hz,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>160</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">\tau = 160\,\mu\mathrm{s}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>197</mn><mspace width="0.167em"></mspace><mi>τ</mi><mo>=</mo><mn>352</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">t_r = 2{,}197\,\tau = 352\,\mu\mathrm{s}</annotation></semantics></math>.
+A 20 kHz-es PWM-alapharmonikus csillapítása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>20</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><mn>995</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>26</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">10\lg\left(1 + (20\,000/995)^2\right) = 26{,}1</annotation></semantics></math>
+dB, kb. 20-szoros. A szoftver kevesebb mint fél ms alatt látja a
+változás 90%-át, ez jóval gyorsabb a 10 ms-nál.</p>
+<p><strong>2. Terhelt változat.</strong> Ha a forrás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R_S = 1\,\mathrm{k\Omega}</annotation></semantics></math>
+és a terhelés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>L</mi></msub><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R_L = 10\,\mathrm{k\Omega}</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>∥</mo><mn>10</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>06</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R_{th} = 2{,}6\,\mathrm{k\Omega}\parallel 10\,\mathrm{k\Omega} = 2{,}06\,\mathrm{k\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><msup><mi>c</mi><mo>′</mo></msup></msub><mo>=</mo><mn>771</mn></mrow><annotation encoding="application/x-tex">f_c&#39; = 771</annotation></semantics></math>
+Hz,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>10</mn><mi>/</mi><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>794</mn></mrow><annotation encoding="application/x-tex">G = 10/12{,}6 = 0{,}794</annotation></semantics></math>,
+azaz −2,0 dB (a méréshez 21%-os hiba!). Az árammérő erősítő kimenete kis
+ellenállású és az ADC előtt puffer áll, így ez a hiba elkerülhető.</p>
+<p><strong>3. Az NTC-csomópont.</strong> Itt a „szűrő ellenállása” maga
+az osztó:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>=</mo><msub><mi>R</mi><mi>s</mi></msub><mo>∥</mo><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_{th} = R_{s} \parallel R_{NTC}(T)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">C = 100</annotation></semantics></math>
+nF. A mintaadat NTC-vel (a hőfokgörbe számítása az <a
+href="el064.html">Érzékelők illesztése és a jelút hibaköltségvetése</a>
+alfejezet témája) −20 °C-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>N</mi><mi>T</mi><mi>C</mi></mrow></msub><mo>=</mo><mn>77</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">R_{NTC} = 77{,}5</annotation></semantics></math>
+kΩ, 25 °C-on 10 kΩ, 85 °C-on 1,45 kΩ. Ebből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">R_{th}</annotation></semantics></math>
+= 8,86 / 5,0 / 1,27 kΩ és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+= <strong>180 / 318 / 1256 Hz</strong>. Ugyanaz a kapcsolás hétszeres
+tartományban változtatja a határfrekvenciáját, mert a forrásimpedancia
+hőmérsékletfüggő.</p>
+<p><strong>4. Mérőlánc.</strong> Egy 5 ns-os élt 200 MHz-es szondával
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mn>200</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>75</mn></mrow><annotation encoding="application/x-tex">t_r = 0{,}35/200\,\mathrm{MHz} = 1{,}75</annotation></semantics></math>
+ns) és 100 MHz-es szkóppal (3,5 ns, mintaadat) nézünk:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><msqrt><mrow><msup><mn>5</mn><mn>2</mn></msup><mo>+</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><msup><mn>75</mn><mn>2</mn></msup><mo>+</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><msup><mn>5</mn><mn>2</mn></msup></mrow></msqrt><mo>=</mo><msqrt><mrow><mn>40</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow></msqrt><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>35</mn></mrow><annotation encoding="application/x-tex">t_r \approx \sqrt{5^2 + 1{,}75^2 + 3{,}5^2} = \sqrt{40{,}3} = 6{,}35</annotation></semantics></math>
+ns, azaz 27%-kal lassabbnak látszik. Az elsőrendű láncmodell 6,89 ns-ot
+ad.</p>
+<h3 data-number="12.2.5" id="kód"><span
+class="header-section-number">12.2.5</span> Kód</h3>
+<p>A tervező az E-sorokból keresi a legpontosabb párt, az
+<code>elkit.ac</code> pedig ellenőrzi.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> ac, eseries, units, transient <span class="im">as</span> tr</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rc_tervez(f_c, c<span class="op">=</span><span class="fl">100e-9</span>):</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> eseries.nearest(<span class="dv">1</span> <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> f_c <span class="op">*</span> c), <span class="st">&quot;E24&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> r, ac.rc_cutoff(r, c)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>r, fc <span class="op">=</span> rc_tervez(<span class="fl">1000.0</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>f <span class="op">=</span> ac.logspace(<span class="dv">10</span>, <span class="fl">1e6</span>, <span class="dv">200</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>kor <span class="op">=</span> ac.Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1.0</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>kor.add_resistor(<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;ki&quot;</span>, r).add_capacitor(<span class="st">&quot;C1&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">100e-9</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>H <span class="op">=</span> kor.transfer(f, <span class="st">&quot;ki&quot;</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;R =&quot;</span>, units.fmt(r, <span class="st">&quot;Ω&quot;</span>), <span class="st">&quot; f_c =&quot;</span>, units.fmt(fc, <span class="st">&quot;Hz&quot;</span>))</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;mért -3 dB:&quot;</span>, units.fmt(ac.cutoff(f, H), <span class="st">&quot;Hz&quot;</span>))</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;20 kHz-en: </span><span class="sc">{</span>ac<span class="sc">.</span>db(kor.transfer(<span class="fl">20e3</span>, <span class="st">&#39;ki&#39;</span>))<span class="sc">:.1f}</span><span class="ss"> dB&quot;</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;t_r becslés:&quot;</span>, units.fmt(ac.rise_time_from_bw(fc), <span class="st">&quot;s&quot;</span>))</span></code></pre></div>
+<pre class="text"><code>R = 1.6 kΩ  f_c = 995 Hz
+mért -3 dB: 995 Hz
+20 kHz-en: -26.1 dB
+t_r becslés: 352 µs</code></pre>
+<p>Ugrásválasz szimulációval, a becslés ellenőrzésére, a forrás- és
+terhelésellenállással is:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> rs, rl <span class="kw">in</span> ((<span class="fl">0.0</span>, <span class="va">None</span>), (<span class="fl">1e3</span>, <span class="fl">10e3</span>)):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> tr.Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;0&quot;</span>, tr.step(<span class="fl">0.0</span>, <span class="fl">1.0</span>))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    c.add_resistor(<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;ki&quot;</span>, r <span class="op">+</span> rs).add_capacitor(<span class="st">&quot;C1&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">100e-9</span>, u0<span class="op">=</span><span class="fl">0.0</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> rl:</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        c.add_resistor(<span class="st">&quot;RL&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="st">&quot;0&quot;</span>, rl)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    res <span class="op">=</span> c.simulate(<span class="fl">3e-3</span>, <span class="fl">1e-6</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    t_r <span class="op">=</span> tr.rise_time(res.t, res.v(<span class="st">&quot;ki&quot;</span>), <span class="fl">0.0</span>, res.v(<span class="st">&quot;ki&quot;</span>)[<span class="op">-</span><span class="dv">1</span>])</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;R_S = </span><span class="sc">{</span>rs<span class="sc">:5.0f}</span><span class="ss">: t_r = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(t_r, <span class="st">&#39;s&#39;</span>)<span class="sc">}</span><span class="ss">, végérték </span><span class="sc">{</span>res<span class="sc">.</span>v(<span class="st">&#39;ki&#39;</span>)[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.3f}</span><span class="ss"> V&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>R_S =     0: t_r = 352 µs, végérték 1.000 V
+R_S =  1000: t_r = 453 µs, végérték 0.794 V</code></pre>
+<p>A mérőlánc három fokozatát egy-egy RC tag és egy egyszeres erősítésű
+vezérelt forrás modellezi, így nem terhelik egymást:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>lanc <span class="op">=</span> tr.Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;n0&quot;</span>, <span class="st">&quot;0&quot;</span>, tr.step(<span class="fl">0.0</span>, <span class="fl">1.0</span>))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>fokozatok <span class="op">=</span> [<span class="fl">5e-9</span>, <span class="fl">1.75e-9</span>, <span class="fl">3.5e-9</span>]</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k, t_k <span class="kw">in</span> <span class="bu">enumerate</span>(fokozatok, <span class="dv">1</span>):</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    c_k <span class="op">=</span> t_k <span class="op">/</span> np.log(<span class="dv">9</span>) <span class="op">/</span> <span class="fl">1000.0</span>                       <span class="co"># R = 1 kΩ</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    be <span class="op">=</span> <span class="st">&quot;n0&quot;</span> <span class="cf">if</span> k <span class="op">==</span> <span class="dv">1</span> <span class="cf">else</span> <span class="ss">f&quot;p</span><span class="sc">{</span>k<span class="op">-</span><span class="dv">1</span><span class="sc">}</span><span class="ss">&quot;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    lanc.add_resistor(<span class="ss">f&quot;R</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">&quot;</span>, be, <span class="ss">f&quot;n</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">&quot;</span>, <span class="fl">1000.0</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    lanc.add_capacitor(<span class="ss">f&quot;C</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">&quot;</span>, <span class="ss">f&quot;n</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">&quot;</span>, <span class="st">&quot;0&quot;</span>, c_k, u0<span class="op">=</span><span class="fl">0.0</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    lanc.add_vcvs(<span class="ss">f&quot;E</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">&quot;</span>, <span class="ss">f&quot;p</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="ss">f&quot;n</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1.0</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> lanc.simulate(<span class="fl">40e-9</span>, <span class="fl">5e-12</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>t_r <span class="op">=</span> tr.rise_time(res.t, res.v(<span class="st">&quot;p3&quot;</span>), <span class="fl">0.0</span>, <span class="fl">1.0</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;lánc:&quot;</span>, units.fmt(t_r, <span class="st">&quot;s&quot;</span>), <span class="st">&quot; RSS:&quot;</span>, units.fmt(ac.rss_rise_time(<span class="op">*</span>fokozatok), <span class="st">&quot;s&quot;</span>))</span></code></pre></div>
+<pre class="text"><code>lánc: 6.89 ns  RSS: 6.35 ns</code></pre>
+<h3 data-number="12.2.6" id="próbáld-ki"><span
+class="header-section-number">12.2.6</span> Próbáld ki</h3>
+<ol type="1">
+<li>A szűrőlapon aluláteresztő módban növeld
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>-et
+100 nF-ról 1 µF-ra. Mit tesz a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">-3</annotation></semantics></math>
+dB pont és a felfutási idő? Figyeld meg, hogy a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>⋅</mo><msub><mi>f</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">t_r\cdot f_c</annotation></semantics></math>
+kijelzés végig 0,35 marad.</li>
+<li>Kapcsold be a forrásellenállást (1 kΩ) és a terhelést (10 kΩ). A kék
+görbe a vékony fekete alá csúszik és a töréspont lejjebb tolódik. Melyik
+hatásért melyik ellenállás felelős? Kapcsold őket egyenként.</li>
+<li>Válts felüláteresztőre, és figyeld az ugrásválaszt: miért tart a
+kimenet vissza nullára? Növeld
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>-et,
+és nézd, hogyan lassul az „elfelejtés”.</li>
+<li>A mérőlánc-lapon állítsd a jel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>-jét
+0,5 ns-ra. Mit lát a műszer, és mit ad az RSS-sel visszaszámolás? Mikor
+nem érdemes visszaszámolni?</li>
+</ol>
+<h3 data-number="12.2.7" id="tipikus-hibák"><span
+class="header-section-number">12.2.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Tünet:</strong> a szűrő határfrekvenciája máshol van, mint a
+számoltnál. <strong>Ok:</strong> nem vetted figyelembe a forrás belső
+vagy a terhelés bemeneti ellenállását. <strong>Javítás:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">R_{th}</annotation></semantics></math>-vel
+számolj, vagy pufferelj.</li>
+<li><strong>Tünet:</strong> a mért jel túl lassúnak látszik.
+<strong>Ok:</strong> a szonda és a szkóp felfutási ideje benne van a
+leolvasásban. <strong>Javítás:</strong> nagyobb sávszélességű mérőlánc,
+vagy RSS-sel vonj le, és jelöld, hogy becslés.</li>
+<li><strong>Tünet:</strong> felüláteresztő után az egyenfeszültségű
+mérési szint eltűnt. <strong>Ok:</strong> a soros kondenzátor nem engedi
+át az egyenszintet. <strong>Javítás:</strong> DC-t is mérni kell, ne
+csatolj AC-n.</li>
+<li><strong>Tünet:</strong> a 10 µF-os X5R kondenzátorral tervezett
+szűrő magasabb frekvencián törik. <strong>Ok:</strong> a tényleges
+kapacitás a rajta lévő egyenfeszültség miatt kisebb.
+<strong>Javítás:</strong> az adatlap DC-bias görbéjével számolj, vagy
+C0G/fóliát válassz.</li>
+<li><strong>Tünet:</strong> „egy RC-szűrő kivágja a 20 kHz-et”.
+<strong>Ok:</strong> az elsőrendű szűrő csak 20 dB-t csillapít
+dekádonként; a zavar nem tűnik el. <strong>Javítás:</strong> számold ki
+dB-ben, és ha kevés, magasabb rend kell (<a
+href="el038.html">Szűrőtervezés alapjai: rendűség, Butterworth és
+tűrés</a>).</li>
+</ul>
+<h3 data-number="12.2.8" id="önellenőrzés"><span
+class="header-section-number">12.2.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mekkora az elsőrendű aluláteresztő amplitúdója és fázisa
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>10</mn><msub><mi>f</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">f = 10 f_c</annotation></semantics></math>-n?</li>
+<li>Miért 0,35 a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><msub><mi>f</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">t_r f_c</annotation></semantics></math>
+szorzat, és milyen válaszra érvényes?</li>
+<li>Hogyan változik az NTC-csomópont határfrekvenciája melegedéskor, és
+miért?</li>
+<li>Milyen feltételek mellett jogos a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>
+négyzetes összegzése?</li>
+<li>Mi vész el AC-csatoláskor, és mennyi idő alatt áll be az új nyugalmi
+szint?</li>
+</ol>
+<h3 data-number="12.2.9" id="feladatok"><span
+class="header-section-number">12.2.9</span> Feladatok</h3>
+<p><strong>1. (A)</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R = 4{,}7\,\mathrm{k\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C = 10\,\mathrm{nF}</annotation></semantics></math>
+aluláteresztő. Add meg
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>-t,
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>-t
+és a csillapítást
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><msub><mi>f</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">10 f_c</annotation></semantics></math>-n.</p>
+<p><strong>2. (A)</strong> Mekkora sávszélességű (elsőrendűnek
+tekinthető) erősítő kell, hogy a felfutási idő legfeljebb 1 µs legyen?
+Mennyi lesz a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>
+100 kHz sávszélességnél?</p>
+<p><strong>3. (B)</strong> Hangjel AC-csatolása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>L</mi></msub><mo>=</mo><mn>47</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R_L = 47\,\mathrm{k\Omega}</annotation></semantics></math>
+terhelésre: 20 Hz-en legfeljebb 1 dB csillapítás. Válassz E6-os
+kondenzátort, és add meg a valós
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>-t.</p>
+<p><strong>4. (B)</strong> A sönt-szűrő forrása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_S = 100\,\Omega</annotation></semantics></math>,
+terhelése
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>L</mi></msub><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R_L = 100\,\mathrm{k\Omega}</annotation></semantics></math>.
+Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><msup><mi>c</mi><mo>′</mo></msup></msub><annotation encoding="application/x-tex">f_c&#39;</annotation></semantics></math>
+és az egyenáramú hiba?</p>
+<p><strong>5. (B)</strong> A szkóp 70 MHz-es, a szonda 100 MHz-es, a
+képernyőn 9,0 ns felfutást látsz. Becsüld a jel saját felfutási idejét.
+Mennyire megbízható?</p>
+<p><strong>6. (C)</strong> Vezesd le a 20–80%-os felfutási időt
+elsőrendű rendszerre, és add meg a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>20</mn><mo>−</mo><mn>80</mn></mrow></msub><mo>⋅</mo><msub><mi>f</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">t_{20-80}\cdot f_c</annotation></semantics></math>
+szorzatot.</p>
+<p><strong>7. (C, kód)</strong> Szimulálj két azonos, pufferrel
+elválasztott RC-tagot
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">\tau = 1\,\mathrm{ms}</annotation></semantics></math>),
+és hasonlítsd a felfutási időt az RSS-becsléshez.</p>
+<h3 data-number="12.2.10" id="rövid-összefoglaló"><span
+class="header-section-number">12.2.10</span> Rövid összefoglaló</h3>
+<p>Az elsőrendű RC (vagy RL) szűrő határfrekvenciája
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>R</mi><mi>C</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f_c = 1/(2\pi RC)</annotation></semantics></math>
+(illetve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>L</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R/(2\pi L)</annotation></semantics></math>):
+itt −3 dB és 45° fázis, a zárótartományban 20 dB/dekád. Az aluláteresztő
+felfutási ideje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>9</mn><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><msub><mi>f</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">t_r = \tau\ln 9 \approx 0{,}35/f_c</annotation></semantics></math>.
+Nem terhelő fokozatok felfutási idejei közelítőleg négyzetesen adódnak
+össze (elsőrendű fokozatoknál néhány százalékkal alábecsülve). A forrás-
+és terhelésellenállás a Thévenin-ellenálláson keresztül eltolja
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>-t
+és csökkenti az erősítést, ezért
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>≪</mo><mi>R</mi><mo>≪</mo><msub><mi>R</mi><mi>L</mi></msub></mrow><annotation encoding="application/x-tex">R_S \ll R \ll R_L</annotation></semantics></math>
+vagy puffer kell. AC-csatolásnál az egyenszint elvész, a négyszögjel
+teteje lejt. Az NTC-csomópont határfrekvenciája hőmérsékletfüggő, mert a
+forrásellenállása is az. Szűrőt adott frekvenciára E-soros értékekből
+tervezünk, majd a csillapítást, a felfutási időt és a terhelés hatását
+ellenőrizzük. A felfutási időt a logikai jelek, az EMC és a
+távvezetékek, az RC-tervezést az aktív szűrők, a mintavételezés és a
+zajszűrés, az AC-csatolást az erősítők használják tovább.</p>
+<h3 data-number="12.2.11" id="megoldások"><span
+class="header-section-number">12.2.11</span> Megoldások</h3>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>4700</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>39</mn></mrow><annotation encoding="application/x-tex">f_c = 1/(2\pi\cdot 4700\cdot 10^{-8}) = 3{,}39</annotation></semantics></math>
+kHz.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mn>3386</mn><mo>=</mo><mn>103</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">t_r = 0{,}35/3386 = 103\,\mu\mathrm{s}</annotation></semantics></math>
+(pontosan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>197</mn><mo>⋅</mo><mn>47</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi><mo>=</mo><mn>103</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">2{,}197\cdot 47\,\mu\mathrm{s} = 103\,\mu\mathrm{s}</annotation></semantics></math>).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><msub><mi>f</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">10 f_c</annotation></semantics></math>-n
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mn>101</mn><mo>=</mo><mn>20</mn><mtext mathvariant="normal">,</mtext><mn>04</mn></mrow><annotation encoding="application/x-tex">10\lg 101 = 20{,}04</annotation></semantics></math>
+dB.</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>≥</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mspace width="0.167em"></mspace><mi mathvariant="normal">s</mi><mo>=</mo><mn>350</mn></mrow><annotation encoding="application/x-tex">f_c \ge 0{,}35/10^{-6}\,\mathrm{s} = 350</annotation></semantics></math>
+kHz. 100 kHz-nél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">t_r = 3{,}5\,\mu\mathrm{s}</annotation></semantics></math>.</p>
+<p><strong>3.</strong> Feltétel:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mstyle displaystyle="true"><mfrac><mi>x</mi><msqrt><mrow><mn>1</mn><mo>+</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></msqrt></mfrac></mstyle><mo>≥</mo><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">20\lg\dfrac{x}{\sqrt{1 + x^2}} \ge -1</annotation></semantics></math>,
+ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mi>f</mi><mi>/</mi><msub><mi>f</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">x = f/f_c</annotation></semantics></math>.
+Innen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>≥</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msup><mn>10</mn><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow></msup><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>86</mn></mrow><annotation encoding="application/x-tex">x^2 \ge 1/(10^{0{,}1} - 1) = 3{,}86</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>≥</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>96</mn></mrow><annotation encoding="application/x-tex">x \ge 1{,}96</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>≤</mo><mn>20</mn><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>96</mn><mo>=</mo><mn>10</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">f_c \le 20/1{,}96 = 10{,}2</annotation></semantics></math>
+Hz.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>≥</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>47</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>⋅</mo><mn>10</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>332</mn></mrow><annotation encoding="application/x-tex">C \ge 1/(2\pi\cdot 47\,000\cdot 10{,}2) = 332</annotation></semantics></math>
+nF, E6: <strong>470 nF</strong> (a 330 nF éppen a határ, tűréssel nem
+elég).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">f_c = 7{,}2</annotation></semantics></math>
+Hz, 20 Hz-en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>53</mn></mrow><annotation encoding="application/x-tex">-0{,}53</annotation></semantics></math>
+dB.</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>100</mn><mo>+</mo><mn>1600</mn><mo stretchy="false" form="postfix">)</mo><mo>∥</mo><mn>100</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>672</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">(100 + 1600)\parallel 100\,\mathrm{k\Omega} = 1{,}672\,\mathrm{k\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><msup><mi>c</mi><mo>′</mo></msup></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>1672</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>7</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>952</mn></mrow><annotation encoding="application/x-tex">f_c&#39; = 1/(2\pi\cdot 1672\cdot 10^{-7}) = 952</annotation></semantics></math>
+Hz.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>100</mn><mi>/</mi><mn>101</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>983</mn></mrow><annotation encoding="application/x-tex">G = 100/101{,}7 = 0{,}983</annotation></semantics></math>,
+azaz −0,15 dB, 1,7% erősítéshiba: egy 12 bites mérésnél (0,025%) ez sok,
+kalibrálni vagy pufferelni kell.</p>
+<p><strong>5.</strong> Szkóp:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mn>70</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>=</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">0{,}35/70\,\mathrm{MHz} = 5{,}0</annotation></semantics></math>
+ns; szonda: 3,5 ns.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><msqrt><mrow><msup><mn>9</mn><mn>2</mn></msup><mo>−</mo><msup><mn>5</mn><mn>2</mn></msup><mo>−</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><msup><mn>5</mn><mn>2</mn></msup></mrow></msqrt><mo>=</mo><msqrt><mrow><mn>43</mn><mtext mathvariant="normal">,</mtext><mn>75</mn></mrow></msqrt><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">t_r \approx \sqrt{9^2 - 5^2 - 3{,}5^2} = \sqrt{43{,}75} = 6{,}6</annotation></semantics></math>
+ns. A műszerlánc 6,1 ns (a jel nagyságrendje), ezért a becslés hibája
+nagy: ±0,3 ns a leolvasásban kb. ±0,4 ns-ot jelent, és a négyzetes
+szabály maga is néhány százalék. Nagyobb sávszélességű műszer jobb.</p>
+<p><strong>6.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mi>τ</mi></mrow></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">1 - e^{-t/\tau} = 0{,}2</annotation></semantics></math>-ből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>20</mn></msub><mo>=</mo><mi>−</mi><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">t_{20} = -\tau\ln 0{,}8</annotation></semantics></math>,
+és ugyanígy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>80</mn></msub><mo>=</mo><mi>−</mi><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">t_{80} = -\tau\ln 0{,}2</annotation></semantics></math>.
+A különbség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>4</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>386</mn><mspace width="0.167em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau\ln(0{,}8/0{,}2) = \tau\ln 4 = 1{,}386\,\tau</annotation></semantics></math>.
+A szorzat
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>⋅</mo><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>4</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>221</mn></mrow><annotation encoding="application/x-tex">t\cdot f_c = \ln 4/(2\pi) = 0{,}221</annotation></semantics></math>.</p>
+<p><strong>7.</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>c <span class="op">=</span> tr.Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;n0&quot;</span>, <span class="st">&quot;0&quot;</span>, tr.step(<span class="fl">0.0</span>, <span class="fl">1.0</span>))</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>c.add_resistor(<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;n0&quot;</span>, <span class="st">&quot;n1&quot;</span>, <span class="fl">1e3</span>).add_capacitor(<span class="st">&quot;C1&quot;</span>, <span class="st">&quot;n1&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1e-6</span>, u0<span class="op">=</span><span class="fl">0.0</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>c.add_vcvs(<span class="st">&quot;E1&quot;</span>, <span class="st">&quot;p1&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="st">&quot;n1&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1.0</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>c.add_resistor(<span class="st">&quot;R2&quot;</span>, <span class="st">&quot;p1&quot;</span>, <span class="st">&quot;n2&quot;</span>, <span class="fl">1e3</span>).add_capacitor(<span class="st">&quot;C2&quot;</span>, <span class="st">&quot;n2&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1e-6</span>, u0<span class="op">=</span><span class="fl">0.0</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> c.simulate(<span class="fl">10e-3</span>, <span class="fl">2e-6</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>t_r <span class="op">=</span> tr.rise_time(res.t, res.v(<span class="st">&quot;n2&quot;</span>), <span class="fl">0.0</span>, <span class="fl">1.0</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>t_1 <span class="op">=</span> np.log(<span class="dv">9</span>) <span class="op">*</span> <span class="fl">1e-3</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;lánc:&quot;</span>, units.fmt(t_r, <span class="st">&quot;s&quot;</span>), <span class="st">&quot; RSS:&quot;</span>, units.fmt(ac.rss_rise_time(t_1, t_1), <span class="st">&quot;s&quot;</span>))</span></code></pre></div>
+<pre class="text"><code>lánc: 3.36 ms  RSS: 3.11 ms</code></pre>
+<p>Az eltérés 7,5%: két azonos elsőrendű fokozatnál a legnagyobb a
+szabály hibája.</p>
+<h4 data-number="12.2.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">12.2.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>Amplitúdó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msqrt><mn>101</mn></msqrt><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0995</mn></mrow><annotation encoding="application/x-tex">1/\sqrt{101} \approx 0{,}0995</annotation></semantics></math>,
+azaz −20,04 dB; fázis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mrow><mi>arctan</mi><mo>&#8289;</mo></mrow><mn>10</mn><mo>≈</mo><mi>−</mi><msup><mn>84</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">-\arctan 10 \approx -84^\circ</annotation></semantics></math>.</li>
+<li>Mert
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>9</mn></mrow><annotation encoding="application/x-tex">t_r = \tau\ln 9</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mi>c</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\tau = 1/(2\pi f_c)</annotation></semantics></math>,
+szorzatuk
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>9</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn></mrow><annotation encoding="application/x-tex">\ln 9/(2\pi) \approx 0{,}35</annotation></semantics></math>.
+Elsőrendű aluláteresztőre érvényes.</li>
+<li>Nő: melegedéskor az NTC ellenállása csökken, a Thévenin-ellenállás
+kisebb lesz,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+nagyobb.</li>
+<li>A fokozatok nem terhelik egymást, és válaszaik nem lengenek túl;
+elsőrendű tagoknál a szabály közelítés.</li>
+<li>Az egyenfeszültségű szint; kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">5\tau</annotation></semantics></math>
+alatt.</li>
+</ol>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el035.html">← 12.1 Decibel, átviteli függvény és Bode-diagram</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el037.html">12.3 Rezonancia, jóság és sávszűrők →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

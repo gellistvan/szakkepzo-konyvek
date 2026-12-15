@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ipari leágazás-méretező</title>
+<title>NTC, PTC és Pt100 jelleggörbe</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,18 +18,14 @@ svg text{fill:var(--fg);font-family:system-ui,sans-serif}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="Sn">Trafó Sn</label><input id="Sn" type="range" min="100" max="2000" step="10" value="630" aria-label="Trafó Sn"><output id="Sn_o" for="Sn"></output></div>
-<div class="row"><label for="l">Kábelhossz l</label><input id="l" type="range" min="5" max="200" step="1" value="80" aria-label="Kábelhossz l"><output id="l_o" for="l"></output></div>
-<div class="row"><label for="ai">Keresztmetszet (sorszám: 1,5 2,5 4 6 10 16 25 35 mm²)</label><input id="ai" type="range" min="1" max="8" step="1" value="5" aria-label="Keresztmetszet (sorszám: 1,5 2,5 4 6 10 16 25 35 mm²)"><output id="ai_o" for="ai"></output></div>
-<div class="row"><label for="Im">Motor névleges árama</label><input id="Im" type="range" min="5" max="100" step="1" value="28" aria-label="Motor névleges árama"><output id="Im_o" for="Im"></output></div>
-<div class="row"><label for="ty">Kismegszakító (1 = B, 2 = C, 3 = D)</label><input id="ty" type="range" min="1" max="3" step="1" value="2" aria-label="Kismegszakító (1 = B, 2 = C, 3 = D)"><output id="ty_o" for="ty"></output></div>
+<div class="row"><label for="T">Hőmérséklet</label><input id="T" type="range" min="0" max="150" step="1" value="25" aria-label="Hőmérséklet"><output id="T_o" for="T"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 255" role="img" aria-label="Méretező kalkulátor: transzformátor teljesítménye, kábelhossz, keresztmetszet, motoráram és kismegszakító típusa alapján zárlati áram és indítási feszültségesés"></svg>
-<p class="small">Tanulási példa (ellenőrizendő): a fejezet képletei – Ztr = uk/100·U²/Sn (uk = 4 %), κ = 56, c = 1,0 (Ik3, egyvezetős ellenállás); a gyors kioldást az Ik1,min = 0,95·230 V/√((Rtr + 2·1,2·Rvez)² + Xtr²) dönti el (azonos keresztmetszetű PE), mágneses szorzók B 5 / C 10 / D 20 ·In (felső határ), 10 % indítási határ, 6 kA megszakítóképesség. Túlterhelési (Iz) ellenőrzés nincs benne; tervezéshez nem használható.</p>
+<svg id="v" viewBox="0 0 560 330" role="img" aria-label="NTC csökkenő, PTC ugrásszerűen növekvő, Pt100 enyhén lineárisan növekvő ellenállása a hőmérséklet függvényében"></svg>
+<p class="small">NTC: R = 10 kΩ·exp(B(1/T − 1/298,15 K)), B = 3500 K (a fejezet példája: 50 °C-on kb. 4 kΩ). PTC: 130 °C névleges működési hőmérsékletű motorvédő termisztor szemléltető jelleggörbéje (ellenőrizendő a gyártói adatlappal). Pt100: R = 100 Ω·(1 + A·t + B·t²), A = 3,9083·10⁻³, B = −5,775·10⁻⁷. Számított, nem mért görbék.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"Sn":"kVA", "l":"m", "ai":"", "Im":"A", "ty":""};
+const UN={"T":"°C"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -41,23 +37,20 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const AS=[1.5,2.5,4,6,10,16,25,35], A=AS[v.ai-1], TY=["B","C","D"][v.ty-1], KM=[5,10,20][v.ty-1];
-const STD=[6,10,13,16,20,25,32,40,50,63,80,100], UV=400, K=56, C=1.0;
-const Ztr=0.04*UV*UV/(v.Sn*1000), Xtr=Ztr/Math.sqrt(1.04), Rtr=0.2*Xtr, Rv=v.l/(K*A), Z=Math.hypot(Rtr+Rv,Xtr);
-const Ik=C*UV/(Math.sqrt(3)*Z), Ik1=0.95*230/Math.hypot(Rtr+2*1.2*Rv,Xtr), Ibus=C*UV/(Math.sqrt(3)*Math.hypot(Rtr,Xtr)), Iind=6*v.Im, dU=Math.sqrt(3)*Iind*v.l*0.4/(K*A), dUp=100*dU/UV;
-const In=STD.find(x=>x>=v.Im), Imag=KM*In;
-const okM=Ik1>=Imag, okU=dUp<=10, okB=Ibus<=6000;
-const row=(y,t,val,cls)=>{el("text",{x:20,y:y,"font-size":13},t);el("text",{x:330,y:y,"font-size":13,"font-weight":"bold",fill:cls?css(cls):css("--fg")},val);};
-row(30,"Trafó impedancia Ztr (R = 0,2·X)",fmt(Ztr*1000,1)+" mΩ");
-row(55,"Kábelellenállás Rvez = l/(κA), A = "+fmt(A,1)+" mm²",fmt(Rv*1000,1)+" mΩ");
-row(80,"Eredő impedancia Z",fmt(Z*1000,1)+" mΩ");
-row(105,"Háromfázisú (legnagyobb) Ik3 a kábel végén",fmt(Ik,0)+" A");
-row(130,"Legkisebb (L–PE, üzemmeleg) Ik1,min",fmt(Ik1,0)+" A");
-row(155,"Gyors kioldás: "+TY+fmt(In,0)+" ("+KM+"·In), Ik1,min-nel",">"+fmt(Imag,0)+" A  "+(okM?"✔":"✘"),okM?"--ok":"--bad");
-row(180,"Indítási feszültségesés (6·In = "+fmt(Iind,0)+" A, cosφ 0,4)",fmt(dU,1)+" V = "+fmt(dUp,1)+" %  "+(okU?"✔":"✘"),okU?"--ok":"--bad");
-row(205,"Várható Ik a trafó kapcsán (kábel nélkül)",fmt(Ibus/1000,1)+" kA  "+(okB?"✔ ≤ 6 kA":"✘ > 6 kA"),okB?"--ok":"--bad");
-status((okM?'<span class="ok">A mágneses kioldáshoz elég a zárlati áram.</span>':'<span class="bad">Ik1,min < '+fmt(Imag,0)+' A: a zárlat csak a hőkioldóval szakad meg – nagyobb keresztmetszet vagy rövidebb kábel kell.</span>')+" "+
-  (okU?'':'<span class="bad">Az indítási feszültségesés meghaladja a 10 %-ot. </span>')+(okB?'':'<span class="bad">Nagyobb megszakítóképességű készülék kell (a 6 kA tanulási érték). </span>'));
+const ntc=t=>10000*Math.exp(3500*(1/(t+273.15)-1/298.15));
+const ptc=t=>100+1e4/(1+Math.exp(-(t-133)/2));
+const pt=t=>100*(1+3.9083e-3*t-5.775e-7*t*t);
+const X0=70,X1=540,Y0=20,Y1=280,sx=t=>X0+(X1-X0)*t/150,sy=r=>Y1-(Y1-Y0)*(Math.log10(r/1000)+2)/5;
+for(let k=-2;k<=3;k++){const y=sy(Math.pow(10,k+3));el("line",{x1:X0,x2:X1,y1:y,y2:y,stroke:css("--grid"),"stroke-width":1});
+ el("text",{x:X0-6,y:y+4,"text-anchor":"end","font-size":12},fmt(Math.pow(10,k),k<0?-k:0)+" kΩ");}
+for(let t=0;t<=150;t+=25){el("line",{x1:sx(t),x2:sx(t),y1:Y0,y2:Y1,stroke:css("--grid"),"stroke-width":1});el("text",{x:sx(t),y:Y1+16,"text-anchor":"middle","font-size":12},t+" °C");}
+const curve=(f,dash)=>{let p=[];for(let t=0;t<=150;t+=0.5)p.push(sx(t)+","+sy(f(t)));el("polyline",{points:p.join(" "),fill:"none",stroke:css("--hl2"),"stroke-width":2.6,"stroke-dasharray":dash});};
+curve(ntc,"");curve(ptc,"9 5");curve(pt,"2 4");
+el("text",{x:sx(4),y:sy(ntc(4))-8,"font-size":12},"NTC");el("text",{x:sx(100),y:sy(ptc(100))+18,"font-size":12},"PTC (szaggatott)");el("text",{x:sx(102),y:sy(pt(102))-8,"font-size":12},"Pt100 (pontozott)");
+el("line",{x1:sx(v.T),x2:sx(v.T),y1:Y0,y2:Y1,stroke:css("--hl"),"stroke-width":1.6,"stroke-dasharray":"6 4"});
+[ntc,ptc,pt].forEach(f=>el("circle",{cx:sx(v.T),cy:sy(f(v.T)),r:5,fill:css("--fg")}));
+const u=r=>5*r/(10000+r), rs=(r)=>r>=1000?fmt(r/1000,2)+" kΩ":fmt(r,1)+" Ω";
+status("T = "+v.T+" °C: <b>NTC</b> "+rs(ntc(v.T))+" (U<sub>ki</sub> = "+fmt(u(ntc(v.T)),2)+" V), <b>PTC</b> "+rs(ptc(v.T))+" (U<sub>ki</sub> = "+fmt(u(ptc(v.T)),2)+" V), <b>Pt100</b> "+rs(pt(v.T))+" (U<sub>ki</sub> = "+fmt(u(pt(v.T)),3)+" V).<br>Osztó: 5 V, felül 10 kΩ fix ellenállás, alul az érzékelő.");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

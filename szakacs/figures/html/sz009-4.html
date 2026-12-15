@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Szaporodási szimulátor</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="n0">Kezdő csíraszám N0</label><input id="n0" type="range" min="1" max="1000" step="1" value="100" aria-label="Kezdő csíraszám N0"><output id="n0_o" for="n0"></output></div>
+<div class="row"><label for="g">Generációs idő (20–45 °C-on)</label><input id="g" type="range" min="10" max="120" step="1" value="20" aria-label="Generációs idő (20–45 °C-on)"><output id="g_o" for="g"></output></div>
+<div class="row"><label for="temp">Környezeti hőmérséklet</label><input id="temp" type="range" min="0" max="70" step="1" value="37" aria-label="Környezeti hőmérséklet"><output id="temp_o" for="temp"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 380" role="img" aria-label="Interaktív vonaldiagram a baktériumszám időbeli növekedéséről három csúszkával: kezdőszám, generációs idő és hőmérséklet; a diagramon jelölt a 2, 4 és 6 órás idő és az egymilliós szint."></svg>
+<p class="small">Szemléltető tanulási modell: N(t) = N0·2^(t/g). Alapbeállítás (N0 = 100, g = 20 perc, 37 °C): 3 óra után 51 200; N0 = 10, g = 15 perc esetén a 10^6 szint 255 perc (4 óra 15 perc) alatt érhető el (egész osztódásokkal, mint a fejezet 2. számításában). A hőmérséklet hatása egyszerűsített: 5 °C alatt g = 600 perc, 5–20 és 45–63 °C között háromszoros g, 63 °C felett nincs szaporodás. Nem mért adat.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"n0":"db", "g":"perc", "temp":"°C"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const W=640,H=380,L=70,R=20,T=18,B=48; S.setAttribute("viewBox","0 0 "+W+" "+H);
+const fg=css("--fg")||"#111";
+const temp=v.temp; let ge, note;
+if(temp>63){ge=Infinity;note="63 °C felett nincs szaporodás (a baktériumok pusztulnak).";}
+else if(temp<5){ge=600;note="5 °C alatt a szaporodás nagyon lassú (g = 600 perc).";}
+else if(temp<20){ge=v.g*3;note="5–20 °C: lassú szaporodás (g háromszoros).";}
+else if(temp<=45){ge=v.g;note="20–45 °C: a mezofil kórokozók ideális tartománya, g a csúszka értéke.";}
+else {ge=v.g*3;note="45–63 °C: lassul a szaporodás (g háromszoros), de nem áll meg.";}
+const tx=m=>L+(W-L-R)*m/360, ly=n=>T+(H-T-B)*(1-(Math.log10(n)-1)/8);
+for(let k=1;k<=9;k++){el("line",{x1:L,x2:W-R,y1:ly(Math.pow(10,k)),y2:ly(Math.pow(10,k)),stroke:"#ccc","stroke-width":0.6});
+  el("text",{x:L-6,y:ly(Math.pow(10,k))+4,"text-anchor":"end","font-size":11,fill:fg},"10"+"⁰¹²³⁴⁵⁶⁷⁸⁹"[k]);}
+for(let h=0;h<=6;h++){el("text",{x:tx(h*60),y:H-B+16,"text-anchor":"middle","font-size":11,fill:fg},String(h));}
+el("text",{x:(L+W-R)/2,y:H-8,"text-anchor":"middle","font-size":12,fill:fg},"idő (óra)");
+[2,4,6].forEach(h=>{el("line",{x1:tx(h*60),x2:tx(h*60),y1:T,y2:H-B,stroke:"#777","stroke-dasharray":"4 3"});
+  el("text",{x:tx(h*60)-4,y:T+12,"text-anchor":"end","font-size":11,fill:fg},h+" óra");});
+el("line",{x1:L,x2:W-R,y1:ly(1e6),y2:ly(1e6),stroke:"#c00","stroke-width":1.6,"stroke-dasharray":"7 3"});
+el("text",{x:L+6,y:ly(1e6)-5,"font-size":11,fill:"#c00"},"veszélyes szint: 10⁶ db");
+const N=m=>isFinite(ge)?v.n0*Math.pow(2,m/ge):v.n0;
+let pts="";for(let m=0;m<=360;m+=3){const n=Math.min(1e9,Math.max(10,N(m)));pts+=tx(m)+","+ly(n)+" ";}
+el("polyline",{points:pts,fill:"none",stroke:fg,"stroke-width":2.6});
+[120,240].forEach(m=>{});
+const n3=N(180);
+el("circle",{cx:tx(180),cy:ly(Math.min(1e9,Math.max(10,n3))),r:5,fill:"#fff",stroke:fg,"stroke-width":2});
+let res;
+if(isFinite(ge)&&v.n0<1e6){const gens=Math.ceil(Math.log2(1e6/v.n0));const tm=gens*ge;
+  res="veszélyes szint elérése: <b>"+Math.floor(tm/60)+" óra "+Math.round(tm%60)+" perc</b> ("+gens+" osztódás × "+fmt(ge,0)+" perc)";}
+else res="a veszélyes szint (10⁶) nem érhető el";
+const fr=x=>x>=1e9?">10⁹":Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ");
+status("<b>"+temp+" °C</b> – effektív generációs idő: "+(isFinite(ge)?fmt(ge,0)+" perc":"nincs szaporodás")+". "+note+"<br>3 óra (180 perc) után: <b>"+fr(n3)+"</b> db. "+res+".");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

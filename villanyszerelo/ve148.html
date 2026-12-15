@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>39.2 Vezérlések építése: direkt, reverzáló, Y-Δ –
+  <title>41.4 Vezérlőberendezések informatikai hálózatai és HMI –
 Villanyszerelő – villamos berendezés- és készülékszerelő
 szakirány</title>
   <link rel="stylesheet" href="pandoc.css" />
@@ -14,382 +14,512 @@ szakirány</title>
 </head>
 <body>
 <nav class="pagenav top" aria-label="Lapozás">
-<p class="crumbs"><a href="index.html#resz7">VII. RÉSZ – A Kisüzem vezérlése és energiaellátása: kapcsolók, vezérlések, ipari elosztók</a> › <a href="index.html#vech40">39 Gépek és vezérlések gyakorlatai</a></p>
-<div class="links"><a class="prev" rel="prev" href="ve147.html">← 39.1 Motor kapocsbekötése és beüzemelése</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="ve149.html">39.3 Transzformátor- és gépmérések →</a></div>
+<p class="crumbs"><a href="index.html#resz9">IX. RÉSZ – A Kisüzem vezérlése és energiaellátása: kapcsolók, vezérlések, ipari elosztók</a> › <a href="index.html#vech40">41 Ipari fogyasztók és vezérlőberendezések</a></p>
+<div class="links"><a class="prev" rel="prev" href="ve147.html">← 41.3 Felvonó- és állandó üzemű fogyasztók elosztói</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="ve149.html">41.5 Frekvenciaváltó és lágyindító paraméterezése →</a></div>
 </nav>
-<h2 data-number="39.2" id="ve148"><span
-class="header-section-number">39.2</span> Vezérlések építése: direkt,
-reverzáló, Y-Δ</h2>
-<h3 data-number="39.2.1" id="motiváció"><span
-class="header-section-number">39.2.1</span> Motiváció</h3>
-<p>Egy kapcsolószekrényben a motor nem indul, a mágneskapcsoló zúg, a
-biztosító leold, vagy a forgásirány rossz: ilyen helyzetekben a
-szerelőnek a kapcsolási rajz alapján gyorsan meg kell találnia a hibát.
-A tanműhelyben a vezérlések építése nem egyszerűen „vezetékek
-összekötése”: a rajz–valóság–mérés hármas elsajátítása dönti el, hogy a
-kész kapcsolás elsőre működik-e, és hogy a hibát meg tudjuk-e találni
-feszültség alatt nem tapogatva. Ebben az alfejezetben a három
-legalapvetőbb motorvezérlést építjük meg fokozatosan: a direkt
-(önfenntartásos) indítást, a reverzáló (irányváltó) kapcsolást és a
-csillag–delta (Y-Δ) indítást. Mindegyiknél az építés előtti ellenőrzés,
-a bekötési logika, a kipróbálás és a dokumentálás a hangsúly.</p>
-<h3 data-number="39.2.2"
-id="szemléletes-kép-direkt-indítás-vezérlőáramköre"><span
-class="header-section-number">39.2.2</span> Szemléletes kép: direkt
-indítás vezérlőáramköre</h3>
-<p>A direkt indítás a legegyszerűbb motorvezérlés: egy mágneskapcsoló
-(K1) kapcsolja a motor főáramkörét, a vezérlőáramkörben pedig az indító
-nyomógomb egy pillanatnyi zárása behúzza K1-et, és egy K1 segédérintkező
-(13–14) önfenntartja a kapcsolást. A stop nyomógomb (S0) sorosan bontja
-az áramkört.</p>
+<h2 data-number="41.4" id="ve148"><span
+class="header-section-number">41.4</span> Vezérlőberendezések
+informatikai hálózatai és HMI</h2>
+<h3 data-number="41.4.1"
+id="motiváció-miért-kell-értened-az-ipari-hálózatokhoz"><span
+class="header-section-number">41.4.1</span> Motiváció: miért kell
+értened az ipari hálózatokhoz?</h3>
+<p>Egy csomagológép villamos szerelőjeként egyszer azt látod, hogy a gép
+vezérlőszekrényében nemcsak mágneskapcsolók és motorvédő kapcsolók
+vannak, hanem egy PLC, egy érintőképernyős HMI-panel és egy switch,
+amelyből sárga Ethernet-kábelek indulnak a frekvenciaváltókhoz. A
+megrendelő arra kér, hogy kapcsold be az új HMI-t, és kösd rá a meglévő
+vezérlésre, hogy a kezelő a panelról lássa a hőmérséklet-riasztásokat.
+Ha a hálózatot „fekete dobozként” kezeled, nem tudod megállapítani,
+miért nem jelenik meg a kép, vagy miért szakad meg a kommunikáció egy
+földelési hiba miatt. Ez az alfejezet azt tanítja meg, hogy a
+vezérlőberendezések informatikai hálózatát is ugyanolyan szerelői
+fegyelemmel kezeld, mint az erősáramú részeket: megfelelő kábelezéssel,
+árnyékolással, címzéssel és dokumentálással.</p>
+<p><strong>Az úton.</strong> A <a href="ve147.html">Felvonó- és állandó
+üzemű fogyasztók elosztói</a> alfejezetből a felügyeleti jelek forrásait
+hozod magaddal (UPS-riasztás, ATS-állás, FI-kioldás potenciálmentes
+kontaktussal); ez a fejezet azt mutatja meg, hogyan jutnak el ezek a
+jelek a PLC-n át a HMI-ig. A Kisüzemben ugyanígy az M1 kompresszor
+bypass-kontaktoros lágyindítójának (<a href="ve145.html">Motorvédelmek,
+lágyindítók és frekvenciaváltók az elosztóban</a>, K12 döntés)
+üzemállapota, árama és hibajele (és az esetleges frekvenciaváltós
+leágazásé, például az M6 elszívó váltójáé) Modbus-regiszterként
+olvasható a HMI-n (a regiszterek címét a váltó dokumentációja adja,
+ellenőrizendő: gyártói adat).</p>
+<h3 data-number="41.4.2"
+id="szemléletes-kép-egy-kis-ipari-vezérlőhálózat"><span
+class="header-section-number">41.4.2</span> Szemléletes kép: egy kis
+ipari vezérlőhálózat</h3>
+<p>Egy tipikus gépi vezérlésben a berendezések három rétegbe
+rendeződnek: legalul a terepi eszközök (frekvenciaváltók, motorvédő
+relék, mérők), felettük a vezérlőhálózat (PLC, HMI, switch), legfelül a
+felügyeleti réteg (mérnöki munkaállomás, adatnaplózó), amely már az
+irodai hálózat felől érkezik. Az alábbi rajz ezt egy valódi
+szekrény-topológián mutatja: milyen eszköz hol van, milyen kábellel,
+melyik portra és milyen címmel csatlakozik. Három fogalom a rajzhoz: a
+<strong>VLAN</strong> a switch portjainak logikai szétválasztása külön
+hálózatokra; a <strong>tűzfal (átjáró)</strong> a két hálózat közötti
+szűrő, amely csak a megengedett forgalmat engedi át; a <strong>Modbus
+RTU-lánc</strong> és a <strong>lezáró ellenállás</strong> a
+<em>Kábelezés, csatlakozók és árnyékolás</em> szakaszban következik
+(lásd lentebb).</p>
+<figure id="fig-ve148-2">
+<div class="fig-interactive"><iframe src="figures/html/ve148-2.html" title="Vezérlőszekrény +S1: G1 24 V DC tápegység, A1 PLC 192.168.0.20, A2 HMI az ajtón 192.168.0.10, A3 nyolcportos ipari switch (8. port VLAN 10 az A4 tűzfal felé, 7. port portdugóval lezárva), A4 tűzfal/átjáró. Hajtásszekrény +S2: U1 192.168.0.31 és U2 192.168.0.32 frekvenciaváltó Cat 6 S/FTP kábellel. RS-485 Modbus RTU lánc A1 → P1 energiamérő (cím 1) → F5 motorvédő relé (cím 2), a két végén 120 Ω lezárás. Szaggatott zónahatár: gépi zóna | irodai zóna, az irodai hálózat csak az A4-en át érhető el. A szekrények között potenciálkiegyenlítő vezető." loading="lazy" style="width:100%;border:0;height:620px"></iframe><noscript><img src="figures/img/ve148-2.png" style="width:100.0%"
+alt="Vezérlőszekrény +S1: G1 24 V DC tápegység, A1 PLC 192.168.0.20, A2 HMI az ajtón 192.168.0.10, A3 nyolcportos ipari switch (8. port VLAN 10 az A4 tűzfal felé, 7. port portdugóval lezárva), A4 tűzfal/átjáró. Hajtásszekrény +S2: U1 192.168.0.31 és U2 192.168.0.32 frekvenciaváltó Cat 6 S/FTP kábellel. RS-485 Modbus RTU lánc A1 → P1 energiamérő (cím 1) → F5 motorvédő relé (cím 2), a két végén 120 Ω lezárás. Szaggatott zónahatár: gépi zóna | irodai zóna, az irodai hálózat csak az A4-en át érhető el. A szekrények között potenciálkiegyenlítő vezető." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/ve148-2.png" style="width:100.0%"
+alt="Vezérlőszekrény +S1: G1 24 V DC tápegység, A1 PLC 192.168.0.20, A2 HMI az ajtón 192.168.0.10, A3 nyolcportos ipari switch (8. port VLAN 10 az A4 tűzfal felé, 7. port portdugóval lezárva), A4 tűzfal/átjáró. Hajtásszekrény +S2: U1 192.168.0.31 és U2 192.168.0.32 frekvenciaváltó Cat 6 S/FTP kábellel. RS-485 Modbus RTU lánc A1 → P1 energiamérő (cím 1) → F5 motorvédő relé (cím 2), a két végén 120 Ω lezárás. Szaggatott zónahatár: gépi zóna | irodai zóna, az irodai hálózat csak az A4-en át érhető el. A szekrények között potenciálkiegyenlítő vezető." /></details></div>
+<figcaption>Egy kis ipari vezérlőhálózat szekrény-topológiája IP- és
+Modbus-címekkel, RS-485-lezárással és zónahatárral (sematikus
+rajz)</figcaption>
+</figure>
+<p><strong>Ábraértelmezés.</strong> A HMI (A2) nem közvetlenül a terepi
+eszközökhöz csatlakozik, hanem a switchen át a PLC-től (A1) kapja az
+adatokat; a PLC gyűjti az állapotjeleket, és küldi a parancsokat. A
+frekvenciaváltók ipari Etherneten, csillagban, a switch egy-egy portjára
+csatlakoznak; a mérő (P1) és a motorvédő relé (F5) RS-485 Modbus RTU
+<strong>láncon</strong>, leágazás nélkül, és a lánc két fizikai végén
+(A1 és F5) van egy-egy 120 Ω-os lezárás, középen (P1) nincs. Az irodai
+hálózatot a gépi zónától az A4 tűzfal választja el; a nem használt
+switchport portdugóval lezárt és a konfigurációban letiltott. A rajz
+adatait az alábbi címlista foglalja össze – ezt a dokumentációban a
+szekrény mellé kell tenni, és minden módosításkor frissíteni.</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>Eszköz</th>
+<th>Jelölés</th>
+<th>IP- / Modbus-cím</th>
+<th>Port</th>
+<th>Kábel</th>
+<th>Árnyékolás bekötése</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PLC</td>
+<td>A1</td>
+<td>192.168.0.20</td>
+<td>A3:1; soros port</td>
+<td>Cat 6 S/FTP; RS-485 árnyékolt csavart érpár</td>
+<td>Ethernet: mindkét végen, 360°; RS-485: egy ponton</td>
+</tr>
+<tr>
+<td>HMI (ajtón)</td>
+<td>A2</td>
+<td>192.168.0.10</td>
+<td>A3:2</td>
+<td>Cat 6 S/FTP, hajlékony</td>
+<td>mindkét végen</td>
+</tr>
+<tr>
+<td>Frekvenciaváltó 1</td>
+<td>U1</td>
+<td>192.168.0.31</td>
+<td>A3:3</td>
+<td>Cat 6 S/FTP</td>
+<td>mindkét végen, 360°</td>
+</tr>
+<tr>
+<td>Frekvenciaváltó 2</td>
+<td>U2</td>
+<td>192.168.0.32</td>
+<td>A3:4</td>
+<td>Cat 6 S/FTP</td>
+<td>mindkét végen, 360°</td>
+</tr>
+<tr>
+<td>Tűzfal / átjáró</td>
+<td>A4</td>
+<td>192.168.0.1 (gépi oldal)</td>
+<td>A3:8 (VLAN 10)</td>
+<td>Cat 6 S/FTP</td>
+<td>mindkét végen</td>
+</tr>
+<tr>
+<td>Energiamérő</td>
+<td>P1</td>
+<td>Modbus RTU cím 1</td>
+<td>RS-485 lánc</td>
+<td>árnyékolt csavart érpár (A, B, GND)</td>
+<td>egy ponton, a szekrényben</td>
+</tr>
+<tr>
+<td>Motorvédő relé</td>
+<td>F5</td>
+<td>Modbus RTU cím 2</td>
+<td>RS-485 lánc vége (120 Ω)</td>
+<td>árnyékolt csavart érpár (A, B, GND)</td>
+<td>egy ponton, a szekrényben</td>
+</tr>
+<tr>
+<td>24 V DC tápegység</td>
+<td>G1</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<p>A címek és a port-kiosztás mintaértékek; az árnyékolás bekötésének
+módját a protokoll-irányelv és a gyártó adja <strong>(ellenőrizendő:
+PROFINET/Modbus szerelési irányelv, gyártói előírás)</strong>. Kérdés:
+melyik eszközt kell a kiosztásban megváltoztatni, ha egy harmadik
+Modbus-eszköz kerül a lánc végére az F5 után? Válasz: az F5 lezárását ki
+kell kapcsolni (már nem a lánc vége), az új eszköz (3. cím) kerül a lánc
+végére, és ott lesz a 120 Ω-os lezárás; a címlistát ennek megfelelően
+frissíteni kell.</p>
+<h3 data-number="41.4.3"
+id="definíciók-protokollok-és-alapfogalmak"><span
+class="header-section-number">41.4.3</span> Definíciók, protokollok és
+alapfogalmak</h3>
+<p><strong>Definíció.</strong> Az <strong>ipari kommunikációs
+hálózat</strong> olyan adatátviteli rendszer, amely vezérlőberendezések
+(PLC-k, HMI-k, frekvenciaváltók, intelligens védelmek) között továbbít
+mérési, állapot- és parancsadatokat. Az ipari hálózat célja, hogy a
+vezetékek számát csökkentse, a diagnosztikát gyorsabbá tegye, és a
+termelési adatokat felügyeleti rendszerekbe juttassa el.</p>
+<p><strong>Definíció.</strong> A <strong>HMI</strong> (Human–Machine
+Interface, magyarul ember–gép kapcsolat) olyan kezelőfelület, amelyen a
+gépkezelő látja az üzemállapotot, kezeli a riasztásokat, állítja a
+paramétereket és nyugtázza az eseményeket; a HMI az eseményeket
+naplózza. A HMI lehet egyszerű szöveges kijelző, érintőképernyős panel
+vagy számítógépen futó felügyeleti képernyő.</p>
+<p>Az ipari hálózatokban a protokoll határozza meg, hogy az eszközök
+milyen formátumban és milyen sorrendben cserélnek adatot. A leggyakoribb
+ipari megoldások:</p>
+<ul>
+<li><strong>Modbus RTU</strong> – soros, RS-485 vonalon futó,
+mester–szolga elvű protokoll; egyszerű, nyílt, ezért kis- és közepes
+rendszerekben elterjedt. A címzés 1–247 tartományban szokásos, az
+adatcsere regisztercímekkel történik.</li>
+<li><strong>Modbus TCP</strong> – ugyanaz a logikai címzés, de
+Ethernet-hálózaton, TCP/IP keretben. Ipari switchekkel egyszerűen
+csatlakoztatható a PLC-hez és a HMI-hez.</li>
+<li><strong>Profinet</strong> – ipari Ethernet-alapú protokoll, amely a
+PROFIBUS utódjaként terjedt el; ciklikus valós idejű adatcserét és
+diagnosztikát is biztosít. <strong>(ellenőrizendő: a konkrét verziót a
+gyártói dokumentáció szerint)</strong></li>
+<li><strong>EtherNet/IP</strong> – az ODVA által gondozott ipari
+Ethernet-protokoll, amely a CIP protokollt használja; a magyarországi
+gyakorlatban elsősorban amerikai gyártók eszközeinél találkozunk
+vele.</li>
+<li><strong>EtherCAT</strong> – nagy sebességű, determinisztikus ipari
+Ethernet-rendszer, elsősorban mozgásvezérlésben és gyors
+I/O-rendszerekben. Ezt a könyv nem tárgyalja részletesen, de a
+kábelezési és földelési alapelvek hasonlóak.</li>
+</ul>
+<p><strong>Szabály.</strong> A protokoll kiválasztását nem a szerelőnek
+kell eldöntenie, hanem a tervezőnek vagy a gép gyártójának. A szerelő
+feladata a kiválasztott protokollhoz tartozó kábelezés, csatlakozók,
+lezárások és földelés pontos kivitelezése, valamint a beüzemelés utáni
+dokumentálás.</p>
+<p>A hálózat tervezett sebessége és a kábelhossz a gyártói adatlapon
+szerepel; például a 100 Mbit/s-os Ethernetnél a réz szegmens legfeljebb
+100 m, a Modbus RTU-nál a maximális hossz a sebességtől függ, tipikusan
+1200 m lassú sebességnél <strong>(ellenőrizendő: az aktuális gyártói
+adatok szerint)</strong>. A szerelő ezeket az értékeket nem tervezési
+előírásként, hanem a helyszíni ellenőrzés támpontjaként használja.</p>
+<h3 data-number="41.4.4" id="kábelezés-csatlakozók-és-árnyékolás"><span
+class="header-section-number">41.4.4</span> Kábelezés, csatlakozók és
+árnyékolás</h3>
+<p>Az ipari hálózat megbízhatóságát legtöbbször a kábelezés minősége
+dönti el. A hálózati kábel nem „gyengeáramú, tehát mindegy”; a rossz
+árnyékolás vagy a hibás földelés a frekvenciaváltók és motorok zavarai
+miatt kommunikációs hibákat okoz.</p>
+<p><strong>Ethernet-kábelezés.</strong> A gépi vezérlésben legalább Cat
+5e, jobb esetben Cat 6 vagy Cat 6a kábelt használnak. A csatlakozó
+általában RJ45 (8P8C), de a rezgésnek kitett gépeken gyakran M12,
+D-kódolású, 4 pólusú ipari csatlakozó. A kábel lehet UTP
+(árnyékolatlan), FTP (közös fóliaárnyékolású) vagy S/FTP (páronkénti
+fólia és közös fonat; köznyelven gyakran STP – a továbbiakban S/FTP).
+Ipari környezetben UTP-t csak nagyon tiszta, zavarszegény szekrényen
+belül szabad használni; a szekrények közötti szakaszokon FTP vagy S/FTP
+a jó választás. Az árnyékolás bekötését a protokoll szerelési irányelve
+és a gépgyártó határozza meg. Ipari Ethernetnél (pl. PROFINET) az
+árnyékolást jellemzően mindkét végén, kis impedanciájú (360°-os)
+csatlakozással kötjük be, és a szekrények között potenciálkiegyenlítő
+vezetőt húzunk, hogy az árnyékoláson ne folyjon kiegyenlítő áram;
+alacsony frekvenciás analóg jeleknél (0–10 V, 4–20 mA) gyakori az
+egyvégű bekötés <strong>(ellenőrizendő: PROFINET/PROFIBUS szerelési
+irányelv, gépgyártói földelési utasítás)</strong>.</p>
+<p><strong>Soros kábelezés (RS-485 / Modbus RTU).</strong> Itt csavart
+érpárt és közös jel-vonatkoztatási (GND) vezetőt használnak. Az RS-485
+vonal két adatvezetője A és B jelű; a vonal mindkét fizikai végére a
+gyártó által előírt lezáró ellenállást (tipikusan 120 Ω) kell bekötni. A
+lezárás hiánya reflexiót okoz, ezért a kommunikáció időnként megszakad,
+vagy rossz keretek érkeznek. A soros vonal (RS-485) árnyékolásának
+bekötése is a gyártói utasítás szerint történik; egyvégű vagy mindkét
+végű bekötésnél a potenciálkiegyenlítésről és a földhurok elkerüléséről
+gondoskodni kell.</p>
+<p>Az alábbi tabló a leggyakoribb csatlakozókat és kábeleket mutatja. Az
+(a) rajzon az 1 RJ45 dugó érintkezőire a 2 T568B sorrend szerint
+kerülnek az erek (1 fehér-narancs, 2 narancs, 3 fehér-zöld, 4 kék, 5
+fehér-kék, 6 zöld, 7 fehér-barna, 8 barna); a két kábelvégen azonos
+sorrend kell. A (b) rajz az M12 D-kódolású csatlakozót mutatja: a 3
+kódolóhorony csak az illeszkedő párt engedi, a 4 érintkezők kiosztását a
+gyártói rajzról vedd. A (c) keresztmetszeteken az UTP árnyékolatlan, az
+FTP közös fóliát, az S/FTP páronkénti fóliát és közös fonatot kap. A (d)
+rajzon az 5 RS-485 vonal az állomásokat láncszerűen fűzi fel, a 6 lezáró
+ellenállás csak a vonal két fizikai végén van.</p>
+<figure id="fig-ve148-1">
+<div class="fig-interactive"><iframe src="figures/html/ve148-1.html" title="Négy rajz: (a) RJ45 dugó nyolc érrel T568B sorrendben (1 fehér-narancs … 8 barna), a párok felsorolásával; (b) M12 D-kódolású négypólusú csatlakozó kódolóhoronnyal, 1–4 érintkező TD+, RD+, TD–, RD– példafelirattal; (c) UTP, FTP és S/FTP kábel keresztmetszete (fólia szaggatottal, fonat sraffozással); (d) RS-485 vonal mester és két állomás között A, B és GND vezetővel, a két végén 120 Ω-os lezáró ellenállással." loading="lazy" style="width:100%;border:0;height:560px"></iframe><noscript><img src="figures/img/ve148-1.png" style="width:100.0%"
+alt="Négy rajz: (a) RJ45 dugó nyolc érrel T568B sorrendben (1 fehér-narancs … 8 barna), a párok felsorolásával; (b) M12 D-kódolású négypólusú csatlakozó kódolóhoronnyal, 1–4 érintkező TD+, RD+, TD–, RD– példafelirattal; (c) UTP, FTP és S/FTP kábel keresztmetszete (fólia szaggatottal, fonat sraffozással); (d) RS-485 vonal mester és két állomás között A, B és GND vezetővel, a két végén 120 Ω-os lezáró ellenállással." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/ve148-1.png" style="width:100.0%"
+alt="Négy rajz: (a) RJ45 dugó nyolc érrel T568B sorrendben (1 fehér-narancs … 8 barna), a párok felsorolásával; (b) M12 D-kódolású négypólusú csatlakozó kódolóhoronnyal, 1–4 érintkező TD+, RD+, TD–, RD– példafelirattal; (c) UTP, FTP és S/FTP kábel keresztmetszete (fólia szaggatottal, fonat sraffozással); (d) RS-485 vonal mester és két állomás között A, B és GND vezetővel, a két végén 120 Ω-os lezáró ellenállással." /></details></div>
+<figcaption>Ipari kommunikációs csatlakozók és kábelek: RJ45 T568B, M12
+D-kódolás, árnyékolási típusok, RS-485 lezárás (sematikus
+rajz)</figcaption>
+</figure>
+<p>Tipikus hiba, hogy a krimpelésnél a párokat „logikusan” egymás mellé
+rakják (1-2, 3-4, 5-6, 7-8): ilyenkor a 3-as és a 6-os érintkezőre nem
+egy sodrott pár két ere kerül, a folytonossági próba mégis jó, de a
+vonal zavarérzékeny lesz; vagy hogy az RS-485 lezáró ellenállást minden
+állomáson bekapcsolják. A HTML-kiadásban a részekre mutatva azok szerepe
+olvasható.</p>
+<p><strong>Táp- és jelkábel szétválasztása.</strong>
+<strong>Szabály.</strong> Az ipari hálózati kábeleket a
+motorvezetékektől és a frekvenciaváltó kimeneti kábeleitől elkülönítve
+kell vezetni. Ha a jelkábel és az erősáramú kábel azonos kábeltálcában
+fut, legalább a gyártói vagy szabványos elkülönítési távolságot
+(példaként a <a href="ve145.html">Motorvédelmek, lágyindítók és
+frekvenciaváltók az elosztóban</a> alfejezetben a vezérlőkábelre 30 cm)
+meg kell tartani, vagy a kettő közé földelt fém elválasztólapot kell
+tenni. A kereszteződéseknél a jelkábel ne feküdjön hosszan a
+motorvezeték mellé. Az MSZ EN 60204-1 gépi berendezésekre vonatkozó
+szabvány is megköveteli a feszültségkategóriák szerinti elkülönítést, de
+a pontos távolságokat a gyártói és üzembe helyezési utasítás adja meg
+<strong>(ellenőrizendő: aktuális szabvány és gyártói
+adatlap)</strong>.</p>
+<h3 data-number="41.4.5"
+id="hmi-kezelőpanel-riasztások-és-adatnaplózás"><span
+class="header-section-number">41.4.5</span> HMI: kezelőpanel, riasztások
+és adatnaplózás</h3>
+<p>A HMI-t a vezérlőszekrény elejére vagy a gép kezelőpultjára szerelik.
+A panel hátlapján jellemzően 24 V DC tápfeszültség-, Ethernet- és
+esetenként soros kommunikációs csatlakozó, valamint USB- vagy
+SD-kártyanyílás található. A beépítésnél az előlapi védettség szokásos
+értéke IP65, a hátlapé IP20; ezt a szekrény kialakításánál figyelembe
+kell venni.</p>
+<p><strong>A HMI feladatai:</strong></p>
+<ul>
+<li><strong>Állapotjelzés:</strong> motor be/ki, frekvenciaváltó hiba,
+nyomás, hőmérséklet, működési óraszám.</li>
+<li><strong>Beavatkozás:</strong> indítás, leállás, alapjel-állítás,
+kézi/automata üzemmód váltás.</li>
+<li><strong>Riasztáskezelés:</strong> a riasztás megjelenítése,
+nyugtázása, okának jelzése, a nyugtázott esemény naplózása.</li>
+<li><strong>Adatnaplózás:</strong> az események időbélyeggel történő
+tárolása, például CSV-fájlban vagy hálózati adatbázisban.</li>
+</ul>
+<p>A HMI a PLC-vel kommunikál, ezért a panelban nem a fizikai
+kapocsszámokat, hanem a PLC-változók címét kell megadni. Például egy
+Modbus TCP-s HMI-n a <code>%MW10</code> regiszter jelentheti a
+vízhőmérsékletet, az <code>%M100</code> pedig a „szivattyú túlmelegedés”
+riasztást. A változó-összerendelést a HMI fejlesztőkörnyezetében kell
+elvégezni, amelyet a gyártó biztosít <strong>(ellenőrizendő: a konkrét
+változócímek a PLC programjából)</strong>.</p>
+<h4 data-number="41.4.5.1" id="ve148-skalazas"><span
+class="header-section-number">41.4.5.1</span> Mit mutat a HMI?
+Jelskálázás</h4>
+<p>A terepi jel (áram, feszültség vagy regiszterérték) és a kijelzett
+fizikai mennyiség között <strong>skálázás</strong> van. Ha ezt a szerelő
+ki tudja számolni, mérőműszerrel ellenőrizni tudja, hogy a jel és a
+kijelzés összhangban van-e. Legyen a tartomány alsó és felső vége
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">x_{min}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">x_{max}</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><msub><mi>x</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>+</mo><mfrac><mrow><mi>I</mi><mo>−</mo><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><mrow><mn>16</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow></mfrac><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>−</mo><msub><mi>x</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mspace width="1.0em"></mspace><mtext mathvariant="normal">(4–20 mA-es jel)</mtext></mrow><annotation encoding="application/x-tex">
+x = x_{min} + \frac{I - 4\,\text{mA}}{16\,\text{mA}}\,(x_{max} - x_{min}) \quad \text{(4–20 mA-es jel)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><msub><mi>x</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>+</mo><mfrac><mi>U</mi><mrow><mn>10</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow></mfrac><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>−</mo><msub><mi>x</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mspace width="1.0em"></mspace><mtext mathvariant="normal">(0–10 V-os jel)</mtext></mrow><annotation encoding="application/x-tex">
+x = x_{min} + \frac{U}{10\,\text{V}}\,(x_{max} - x_{min}) \quad \text{(0–10 V-os jel)}
+</annotation></semantics></math></p>
+<p>Egész értékű (például Modbus-) regiszternél:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">érték</mtext><mo>=</mo><mtext mathvariant="normal">regiszter</mtext><mo>⋅</mo><mtext mathvariant="normal">felbontás</mtext></mrow><annotation encoding="application/x-tex">\text{érték} = \text{regiszter} \cdot \text{felbontás}</annotation></semantics></math>.
+A felbontást, az előjelet és a tartományt mindig a készülék
+dokumentációja adja meg.</p>
+<p><strong>Gyakorlati tipp.</strong> A hurokáramot sorosan kötött
+multiméterrel vagy mA-lakatfogóval mérheted. A hurok megbontása előtt a
+PLC-ben a jelet – az üzemeltetővel egyeztetve – kézi értékre kell
+állítani, különben a folyamat hamis jelet kap; a mérést törpefeszültségű
+körben, a gyártói utasítás szerint végezd.</p>
+<p><strong>Skálázási feladatok</strong> (a megoldás közvetlenül utánuk
+következik):</p>
+<ul>
+<li><strong>S1 (A).</strong> 4–20 mA, 0–16 bar; mért áram 9 mA. Mekkora
+a nyomás?</li>
+<li><strong>S2 (B).</strong> 0–10 V, −20…+80 °C; mért feszültség 3 V.
+Mekkora a hőmérséklet?</li>
+<li><strong>S3 (A).</strong> 4–20 mA, 0–2000 m³/h; mért áram 15 mA.
+Mekkora a térfogatáram?</li>
+<li><strong>S4 (B).</strong> Egy hőmérséklet-regiszter tartalma 2450,
+felbontása 0,1 °C/egység. Mit mutat a HMI, és mi a gyanús?</li>
+<li><strong>S5 (A).</strong> 0–10 V = 0–100 %, a PLC bemenete 0–27648; a
+nyers érték 13824. Hány százalék?</li>
+<li><strong>S6 (C).</strong> Egy 4–20 mA-es hurokban 20,8 mA mérhető.
+Mit jelent?</li>
+</ul>
+<p><strong>Megoldások.</strong></p>
+<ul>
+<li><strong>S1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>0</mn><mo>+</mo><mstyle displaystyle="true"><mfrac><mrow><mn>9</mn><mo>−</mo><mn>4</mn></mrow><mn>16</mn></mfrac></mstyle><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>16</mn><mo>−</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">bar</mtext></mrow><annotation encoding="application/x-tex">x = 0 + \dfrac{9-4}{16}\,(16-0) = 5\,\text{bar}</annotation></semantics></math>.</li>
+<li><strong>S2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mi>−</mi><mn>20</mn><mo>+</mo><mstyle displaystyle="true"><mfrac><mn>3</mn><mn>10</mn></mfrac></mstyle><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>80</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>20</mn><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>−</mi><mn>20</mn><mo>+</mo><mn>30</mn><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><msup><mrow></mrow><mo>∘</mo></msup><mtext mathvariant="normal">C</mtext></mrow><annotation encoding="application/x-tex">x = -20 + \dfrac{3}{10}\,(80-(-20)) = -20 + 30 = 10\,{}^{\circ}\text{C}</annotation></semantics></math>.</li>
+<li><strong>S3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mn>15</mn><mo>−</mo><mn>4</mn></mrow><mn>16</mn></mfrac></mstyle><mo>⋅</mo><mn>2000</mn><mo>=</mo><mn>1375</mn><mspace width="0.167em"></mspace><msup><mtext mathvariant="normal">m</mtext><mn>3</mn></msup><mi>/</mi><mtext mathvariant="normal">h</mtext></mrow><annotation encoding="application/x-tex">x = \dfrac{15-4}{16}\cdot 2000 = 1375\,\text{m}^3/\text{h}</annotation></semantics></math>.</li>
+<li><strong>S4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2450</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>=</mo><mn>245</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mspace width="0.167em"></mspace><msup><mrow></mrow><mo>∘</mo></msup><mtext mathvariant="normal">C</mtext></mrow><annotation encoding="application/x-tex">2450 \cdot 0{,}1 = 245{,}0\,{}^{\circ}\text{C}</annotation></semantics></math>;
+ez egy szivattyúnál valószerűtlen, tizedesvessző- vagy felbontáshiba
+gyanús (0,01 °C/egységnél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>24</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><msup><mrow></mrow><mo>∘</mo></msup><mtext mathvariant="normal">C</mtext></mrow><annotation encoding="application/x-tex">24{,}5\,{}^{\circ}\text{C}</annotation></semantics></math>
+adódna). Ellenőrzés: a terepi értéket hőmérővel is meg kell mérni.</li>
+<li><strong>S5.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="true"><mfrac><mn>13824</mn><mn>27648</mn></mfrac></mstyle><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\dfrac{13824}{27648} = 0{,}5</annotation></semantics></math>,
+azaz 50 % (a 10 V-os végérték 27648), vagyis 5 V.</li>
+<li><strong>S6.</strong> A 20,8 mA a 20 mA-es tartományvég felett van:
+túlvezérlés (a mennyiség túllépte a méréstartományt) vagy érzékelőhiba.
+A NAMUR NE 43 szerint a mérési információ 3,8–20,5 mA, a hibajel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">\le 3{,}6</annotation></semantics></math>
+mA vagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>21</mn></mrow><annotation encoding="application/x-tex">\ge 21</annotation></semantics></math>
+mA; a 20,8 mA a tartomány-túllépés sávjába esik, nem biztosan hibajel
+(ellenőrizendő: gyártói adat).</li>
+</ul>
+<h3 data-number="41.4.6"
+id="kiberbiztonság-alapjai-az-ipari-hálózatokban"><span
+class="header-section-number">41.4.6</span> Kiberbiztonság alapjai az
+ipari hálózatokban</h3>
+<p>Egy gép hálózata ma már nemcsak a gép, hanem a gyár informatikai
+rendszerének része is: egy gondatlanul bekötött eszköz vagy egy
+ismeretlen USB-s adathordozó leállíthatja a termelést. A szerelő
+feladata nem a teljes informatikai védelem kialakítása, hanem az, hogy a
+saját munkájával ne gyengítse, hanem erősítse azt.</p>
+<ul>
+<li><strong>Fizikai hozzáférés.</strong> A hálózati eszközöket (switch,
+PLC, HMI) zárható szekrényben kell elhelyezni; a nem használt
+switch-portokat le kell zárni (portdugó, letiltás), mert egy szabadon
+hagyott port idegen eszköz csatlakoztatását teszi lehetővé.</li>
+<li><strong>Hálózati szegmentálás.</strong> A gépi (vezérlési) hálózatot
+el kell választani az irodai hálózattól és az internettől: külön
+alhálózat vagy VLAN, tűzfal vagy ipari átjáró a szegmensek között; csak
+a szükséges forgalom engedélyezett (zónák és átjárók elve;
+ellenőrizendő: az MSZ EN IEC 62443 sorozat).</li>
+<li><strong>Alapértelmezett jelszavak cseréje.</strong> A HMI-n, a
+PLC-n, a switchen és a frekvenciaváltón a gyári felhasználónevet és
+jelszót át kell állítani, és a jelszót a gépgyártó vagy az üzemeltető
+szabálya szerint kell kezelni.</li>
+<li><strong>Távoli hozzáférés.</strong> Csak engedélyezett, naplózott
+csatornán (pl. VPN), az üzemeltető jóváhagyásával; a szerelő nem hoz
+létre saját, ellenőrizetlen távoli elérést.</li>
+<li><strong>Adathordozók.</strong> USB- és SD-kártyát csak az üzemeltető
+szabályai szerint, ellenőrzött eszközzel szabad csatlakoztatni.</li>
+<li><strong>A szerelő szerepe.</strong> Nem köt be saját, nem
+engedélyezett eszközt (pl. magáncélú routert), és dokumentálja az általa
+beállított IP-címeket, portokat és jelszókezelési megállapodást.</li>
+</ul>
+<p><strong>Szabály.</strong> A gép hálózatán csak az üzemeltető által
+jóváhagyott eszköz és beállítás megengedett; jelszavakat nem hagyunk
+gyári értéken, és nem írjuk fel a szekrényre. <strong>(ellenőrizendő: az
+üzemeltető informatikai/ipari kiberbiztonsági szabályzata)</strong></p>
+<h3 data-number="41.4.7" id="szabvány-és-összefüggések"><span
+class="header-section-number">41.4.7</span> Szabvány és
+összefüggések</h3>
+<p><strong>Szabvány.</strong> A gépek villamos berendezéseire az
+<strong>MSZ EN 60204-1</strong> vonatkozik, amely a gépi vezérlések
+tápellátásán, védelmein és vezetékezésén túl a kommunikációs kábelezés
+elkülönítésére, az árnyékolások földelésére és az érintésvédelemre is ad
+előírásokat. A konkrét kivitelezési szabályokat mindig a gép gyártójának
+dokumentációja és a hatályos szabványkiadás szerint kell alkalmazni
+<strong>(ellenőrizendő: aktuális MSZ EN 60204-1 kiadás és gyártói
+utasítás)</strong>. Az irodai hálózatoknál használt MSZ EN 50173 jellegű
+strukturált kábelezési előírások ipari műhelyben csak kiindulási pontok;
+a gépi hálózatokra a gyártói specifikáció a mérvadó.</p>
+<p><strong>Továbbvitt eredmény.</strong> Az itt bemutatott rétegek a <a
+href="ve135.html">PLC-alapok és ipari vezérlés</a> alfejezet PLC-ciklus-
+és analógbemenet-fogalmaira, a címzés a <a
+href="ve094.html">Számítógépes hálózatok és adatkommunikáció</a>
+IP-címzésére épül; a Modbus-címzést és a HMI-változókat itt vezetjük be.
+A <a href="ve147.html">Felvonó- és állandó üzemű fogyasztók elosztói</a>
+alfejezetben kivezetett felügyeleti jelek (UPS-állapot, ATS-állás,
+RCD-kioldás) ilyen hálózaton jutnak a felügyeleti rendszerbe. Az itt
+tanultak a <a href="ve159.html">Gyakorlati vizsgafeladatok és
+hibakeresés, értékelési szempontok</a> alfejezetben is visszatérnek,
+amikor egy adott HMI-kép alapján kell hibát feltárni. A következő
+alfejezet, a <a href="ve149.html">Frekvenciaváltó és lágyindító
+paraméterezése</a> a frekvenciaváltó beépítésének és EMC-kábelezésének
+szabályait (<a href="ve145.html">Motorvédelmek, lágyindítók és
+frekvenciaváltók az elosztóban</a>) használja, amikor a váltót
+beüzemeled.</p>
+<h3 data-number="41.4.8" id="valós-életbeli-alkalmazás"><span
+class="header-section-number">41.4.8</span> Valós életbeli
+alkalmazás</h3>
+<p>Egy élelmiszerüzemi szállítószalag vezérlőszekrényébe új HMI-panelt
+szereltek. A panel a gyári háttérvilágítással bekapcsolt, de a kezelő
+nem látta a PLC adatait. A szerelő először a kábelt vizsgálta: a HMI-t
+és a PLC-t egy menedzselt switchen át kötötték össze; a HMI-hez Cat 5e
+FTP kábelt húztak, a csatlakozó RJ45 volt (ez az üzem a tankönyv többi
+példájától eltérő, régebbi kábelezésű gép). A multiméteres
+folytonosságvizsgálat rendben volt. Ezután a hálózati beállításokat
+nézte: a HMI IP-címe <code>192.168.0.10</code>, a PLC-é
+<code>192.168.0.20</code>, a maszk mindkettőnél
+<code>255.255.255.0</code>. A ping a HMI-ből a PLC-re nem válaszolt. A
+kapcsolószekrényben kiderült, hogy a HMI Ethernet-kábele egy menedzselt
+switch olyan portjába csatlakozott, amely a gépi hálózattól eltérő
+VLAN-ba volt konfigurálva (pl. az irodai hálózat VLAN-jába)
+<strong>(ellenőrizendő: a konkrét switch-beállítás)</strong>. Miután a
+portot a gépi VLAN-hoz rendelték (vagy a kábelt a gépi VLAN egyik
+portjára tették), a kapcsolat felépült, és a HMI megjelenítette a
+motoráramokat. A tanulság: a hálózati hibák egy része nem kábel-, hanem
+konfigurációs hiba, de a szerelőnek a fizikai rétegtől a címzésig végig
+kell tudni járni a láncot.</p>
+<h3 data-number="41.4.9" id="tipikus-hibák"><span
+class="header-section-number">41.4.9</span> Tipikus hibák</h3>
+<ol type="1">
+<li><p><strong>Árnyékolás hibás földelése.</strong> Sok szerelő az
+irányelv ismerete nélkül köti be az árnyékolást. Kétvégű bekötésnél
+potenciálkiegyenlítő vezető nélkül a szekrények közötti kiegyenlítő áram
+az árnyékoláson folyik, és kommunikációs hibákban jelenik meg; egyvégű
+bekötés nagyfrekvenciás zavar ellen kevésbé hatásos. A gyártó és a
+protokoll szerelési irányelvét kell követni.</p></li>
+<li><p><strong>Táp- és jelkábel közös csatornában.</strong> A
+frekvenciaváltó kimeneti kábele nagy kapcsolási feszültségcsúcsokat
+sugároz. Ha a Modbus- vagy Ethernet-kábel hosszan mellette halad, a
+jelátvitel hibássá válik. A helyes gyakorlat a szétválasztott kábelút
+vagy az erős árnyékolás.</p></li>
+<li><p><strong>IP-cím- vagy maszkhiba.</strong> A HMI és a PLC nem éri
+el egymást, ha a címük más alhálózatban van, vagy ha a cím ütközik egy
+másik eszközzel. A beüzemelés előtt a helyi hálózati tervből kell
+kikerülni a szabad címeket, és a beállítást dokumentálni.</p></li>
+<li><p><strong>Modbus lezáró ellenállás hiánya.</strong> A hosszabb
+RS-485-vonalon a hiányzó lezárás reflexiót okoz, ezért a kommunikáció
+időszakosan megszakad. A lezáró ellenállást a fizikai vonal két végére,
+a gyártó értékével (tipikusan 120 Ω) kell bekötni, nem minden
+résztvevőre.</p></li>
+</ol>
+<h3 data-number="41.4.10" id="hibakeresés-lépésről-lépésre"><span
+class="header-section-number">41.4.10</span> Hibakeresés lépésről
+lépésre</h3>
+<p>A hibakeresés a fizikai rétegtől halad a protokoll felé: a felsőbb
+szintet csak akkor vizsgáljuk, ha az alatta lévő rendben van. Az
+általános, rétegenkénti hálózati hibakeresési táblázat: <a
+href="ve094.html">Számítógépes hálózatok és adatkommunikáció</a>; itt a
+vezérlési hálózat sajátosságai következnek.</p>
 <figure>
 <img src="assets/ve148-diagram-1.png"
-alt="Direkt indítás vezérlőáramköre - Önfenntartásos mágneskapcsoló-vezérlés: L → F2 vezérlőbiztosító → F1 hőkioldó 95-96 (NC) → S0 STOP (NC) → (S1 START (NO) ∥ K1 13-14 önfenntartó) → K1 tekercs (A1-A2) → N. Túlterhelésnél az F1 95-96 bont, és K1 elenged." />
-<figcaption aria-hidden="true">Direkt indítás vezérlőáramköre -
-Önfenntartásos mágneskapcsoló-vezérlés: L → F2 vezérlőbiztosító → F1
-hőkioldó 95-96 (NC) → S0 STOP (NC) → (S1 START (NO) ∥ K1 13-14
-önfenntartó) → K1 tekercs (A1-A2) → N. Túlterhelésnél az F1 95-96 bont,
-és K1 elenged.</figcaption>
+alt="Kommunikációs hibakeresés - Ha egy lépés nem megfelelő, javítsd a hibát, majd ellenőrizd újra onnan. Modbus RTU-nál a ping és a VLAN lépés helyett a sebesség, paritás, állomáscím és lezárás ellenőrzése következik." />
+<figcaption aria-hidden="true">Kommunikációs hibakeresés - Ha egy lépés
+nem megfelelő, javítsd a hibát, majd ellenőrizd újra onnan. Modbus
+RTU-nál a ping és a VLAN lépés helyett a sebesség, paritás, állomáscím
+és lezárás ellenőrzése következik.</figcaption>
 </figure>
-<p>A rajzon a vezérlőáramkör fázisa (itt tanműhelyben 24 V AC, de
-iparban gyakran 230 V AC) a bal oldalról indul. Az F2 vezérlőbiztosító
-és az F1 hőkioldó 95–96 bontóérintkezője után az S0 NC stop nyomógomb
-következik. Amikor a start (S1) nyomógombot megnyomjuk, a K1 tekercs
-áramot kap, behúz, és a 13–14 segédérintkezője párhuzamosan zárja az
-S1-et. A start gomb elengedése után az áram a 13–14 érintkezőn keresztül
-folyik tovább, így a kapcsolás „beragad”. A stop megnyomásával
-megszakítjuk a tekercs áramát, és a kapcsolás kiesik.</p>
-<p>A főáramkörben az F3 zárlatvédelem (kismegszakító vagy biztosító)
-után a K1 főérintkezői kapcsolják a motort; a hőkioldó (F1) a motor
-vezetékeiben méri az áramot, és túlterhelésnél a vezérlőkörbe kötött
-95–96 bontóérintkezőjével ejti K1-et:</p>
-<figure>
-<img src="assets/ve148-diagram-2.png"
-alt="Direkt indítás főáramköre - L1, L2, L3 → F3 zárlatvédelem (3P kismegszakító vagy biztosító) → K1 főérintkezői → F1 hőkioldó (a motor névleges áramára állítva) → M1 (U1, V1, W1); a motor fém testén PE. A K1 tekercsét a vezérlőáramkör kapcsolja." />
-<figcaption aria-hidden="true">Direkt indítás főáramköre - L1, L2, L3 →
-F3 zárlatvédelem (3P kismegszakító vagy biztosító) → K1 főérintkezői →
-F1 hőkioldó (a motor névleges áramára állítva) → M1 (U1, V1, W1); a
-motor fém testén PE. A K1 tekercsét a vezérlőáramkör
-kapcsolja.</figcaption>
-</figure>
-<h4 data-number="39.2.2.1"
-id="a-teljes-motorleágazás-egy-rajzlapon"><span
-class="header-section-number">39.2.2.1</span> A teljes motorleágazás egy
-rajzlapon</h4>
-<p>A műhelyben a szerelő nem két külön vázlatból, hanem egy
-<strong>tervlapból</strong> dolgozik, amelyen a főkör, a vezérlőtáp, a
-vezérlőkör és a jelzések együtt szerepelnek. Az alábbi lap a <a
-href="ve113.html">Direktindítás, önfenntartás és kezelőszervek</a>
-alfejezet (35.1) VL-01 rajza (B változat: Q2 motorvédő kapcsoló a
-főkörben); a lap olvasását a <a href="ve047.html">Vezérlési rajzok
-olvasása és rajzolása</a> alfejezet (13.3) tanítja.</p>
-<figure id="fig-ve148-vl01">
-<div class="fig-interactive"><iframe src="figures/html/ve113-4.html" title="A3 fekvő tervlap kilenc számozott áramúttal. 1–3: X1 betáp, Q1 lakatolható főkapcsoló, Q2 motorvédő 14,5 A-re állítva, K1 főérintkezők, X1:U1 V1 W1, W1 kábel, M1 7,5 kW-os motor PE-vel. 4: F4, T1 400/230 V 63 VA, 0 V a PE-n, F2 az 1-es vezérlősínre. 5–6: Q2 13–14, X2:1, S0 STOP, X2:2, S1 START ∥ K1 13–14, X2:3, K1 tekercs. 7–9: K1 43–44 → H1 ÜZEM, Q2 97–98 → H2 ZAVAR a +B1 kezelődobozban, H0 vezérlőfeszültség-jelző. Alul a Q2 és a K1 érintkezőtükre, jobbra lent feliratmező." loading="lazy" style="width:100%;border:0;height:760px"></iframe><noscript><img src="figures/img/ve113-4.png" style="width:100.0%"
-alt="A3 fekvő tervlap kilenc számozott áramúttal. 1–3: X1 betáp, Q1 lakatolható főkapcsoló, Q2 motorvédő 14,5 A-re állítva, K1 főérintkezők, X1:U1 V1 W1, W1 kábel, M1 7,5 kW-os motor PE-vel. 4: F4, T1 400/230 V 63 VA, 0 V a PE-n, F2 az 1-es vezérlősínre. 5–6: Q2 13–14, X2:1, S0 STOP, X2:2, S1 START ∥ K1 13–14, X2:3, K1 tekercs. 7–9: K1 43–44 → H1 ÜZEM, Q2 97–98 → H2 ZAVAR a +B1 kezelődobozban, H0 vezérlőfeszültség-jelző. Alul a Q2 és a K1 érintkezőtükre, jobbra lent feliratmező." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/ve113-4.png" style="width:100.0%"
-alt="A3 fekvő tervlap kilenc számozott áramúttal. 1–3: X1 betáp, Q1 lakatolható főkapcsoló, Q2 motorvédő 14,5 A-re állítva, K1 főérintkezők, X1:U1 V1 W1, W1 kábel, M1 7,5 kW-os motor PE-vel. 4: F4, T1 400/230 V 63 VA, 0 V a PE-n, F2 az 1-es vezérlősínre. 5–6: Q2 13–14, X2:1, S0 STOP, X2:2, S1 START ∥ K1 13–14, X2:3, K1 tekercs. 7–9: K1 43–44 → H1 ÜZEM, Q2 97–98 → H2 ZAVAR a +B1 kezelődobozban, H0 vezérlőfeszültség-jelző. Alul a Q2 és a K1 érintkezőtükre, jobbra lent feliratmező." /></details></div>
-<figcaption>A teljes motorleágazás egy rajzlapon: a 32.1 VL-01 tervlapja
-mint szerelési bemenet</figcaption>
-</figure>
-<p>Így dolgozol a lapról: egy készüléket az
-<strong>oszlopszámmal</strong> keresel meg (a K1 tekercse az 5.
-oszlopban), a készüléken a <strong>kapocsjel</strong> szerint kötsz (A1,
-A2, 13, 14); a tekercs alatti <strong>tükör</strong> megmondja, hová
-kerültek a segédérintkezők (a K1 13–14 a 6., a 43–44 a 7. oszlopban), az
-érintkező melletti „/5” pedig visszavezet a tekercshez. A vezetékek
-melletti <strong>potenciálszámot</strong> (1, 2, 3, 4, 5, 6, 0)
-vezetékjelölő gyűrűre írod mindkét végen. A szekrény és a kezelődoboz
-közötti kötés az <strong>X2</strong> sorkapcson át megy, a motor az
-<strong>X1</strong>-en. Túlterhelés lefutása a lapon: a Q2 kiold (1–3.
-oszlop) → a Q2 13–14 (5. oszlop) bont, a K1 elenged, a motor leáll, a 6.
-oszlop öntartása megszűnik → a Q2 97–98 (8. oszlop) zár, a H2 ZAVAR
-világít; a Q2 visszakapcsolása után a motor nem indul újra magától, csak
-az S1-gyel.</p>
-<p><strong>Rajzolvasási ellenőrző kérdések</strong></p>
-<ol type="1">
-<li>Melyik oszlopban dolgozik a K1 13–14 érintkezője?</li>
-<li>Honnan kap tápot a H2 jelzőlámpa?</li>
-<li>Mi történik, ha az F2 kiold?</li>
-<li>Miért a Q1 után, de a Q2 előtt ágazik le a T1
-vezérlőtranszformátor?</li>
-<li>Melyik sorkapcson át jut a vezérlés az S0 STOP gombhoz?</li>
-</ol>
-<p><em>Megoldások.</em> (1) A 6. oszlopban (a K1 tükre: 13–14 → 6). (2)
-Az 1-es vezérlősínről a Q2 97–98 záróérintkezőn (8. oszlop), az X2:6-on
-át, a H2-n keresztül az X2:5-ön a 0 V-ra; csak akkor világít, ha a Q2
-kioldott. (3) Az 1-es sín feszültségmentes lesz: a K1 elenged, a motor
-leáll, a H0 kialszik (ebből látszik, hogy a vezérlőtáp hiányzik, nem a
-motor hibás). (4) A Q1 főkapcsolóval a vezérlés is
-feszültségmentesíthető, de a Q2 kioldása után a vezérlőkör feszültség
-alatt marad, így a H2 hibajelzés működik. (5) Az X2:1 sorkapcson megy ki
-a +B1 kezelődobozba, és az X2:2-n jön vissza (3-as potenciál).</p>
-<p>A lap szerinti megépítés a lenti direktindítási gyakorlat.</p>
-<h3 data-number="39.2.3" id="a-vezérlésépítés-általános-rendje"><span
-class="header-section-number">39.2.3</span> A vezérlésépítés általános
-rendje</h3>
-<p><strong>Szabály.</strong> Minden vezérlésépítést ugyanazzal a hármas
-módszerrel végezzünk: <em>rajz</em> → <em>valóság</em> → <em>mérés</em>.
-Először a rajzot értelmezzük és a kapcsolást bekötjük, majd
-szemrevételezéssel és tápfeszültség nélküli mérésekkel ellenőrizzük,
-végül feszültség alatt működési próbát végzünk. Ez megfelel a
-gépvillamos berendezések szerelésénél előírt szemléletnek, amelyet az <a
-href="index.html#vech23">Ellenőrzés, mérés és felülvizsgálat</a>
-fejezetben is használunk (vö. MSZ EN 60204-1 ellenőrzési előírásai;
-ellenőrizendő).</p>
-<p><strong>Biztonsági korlát.</strong> A feladat tanműhelyi
-(törpefeszültségű) környezetre vagy jogosult oktató felügyeletére
-vonatkozik; hálózati feszültségen önállóan ne végezd. Minden szerelés
-előtt feszültségmentesítünk, és betartjuk az öt biztonsági szabályt:
-lekapcsolás, visszakapcsolás elleni biztosítás, feszültségmentesség
-ellenőrzése, földelés és rövidre zárás, szomszédos feszültség alatti
-részek lefedése.</p>
-<h3 data-number="39.2.4" id="direkt-és-reverzáló-vezérlés-építése"><span
-class="header-section-number">39.2.4</span> Direkt és reverzáló vezérlés
-építése</h3>
-<h4 data-number="39.2.4.1" id="direkt-indítás-építése"><span
-class="header-section-number">39.2.4.1</span> Direkt indítás
-építése</h4>
-<p><strong>Gyakorlat.</strong> A direkt indítás vezérlőáramkörét az
-alábbi anyagokkal építjük fel:</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr>
-<th>Megnevezés</th>
-<th>Rajzjel</th>
-<th>Példa típus / érték</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Mágneskapcsoló</td>
-<td>K1</td>
-<td>3 pólusú főérintkező, 1 NO segédérintkező (13–14), 24 V AC
-tekercs</td>
-</tr>
-<tr>
-<td>Nyomógomb NC</td>
-<td>S0 (STOP)</td>
-<td>piros, bontó érintkező</td>
-</tr>
-<tr>
-<td>Nyomógomb NO</td>
-<td>S1 (START)</td>
-<td>zöld, záró érintkező</td>
-</tr>
-<tr>
-<td>Vezérlőbiztosító</td>
-<td>F2</td>
-<td>2 A, 24 V AC körhöz</td>
-</tr>
-<tr>
-<td>Hőkioldó (motorvédő relé)</td>
-<td>F1</td>
-<td>95–96 bontó, a motor névleges áramára állítva</td>
-</tr>
-<tr>
-<td>Jelzőlámpa (opcionális)</td>
-<td>H1</td>
-<td>24 V AC</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Recept.</strong> Direkt indítás bekötési algoritmusa:</p>
-<ol type="1">
-<li><strong>Szereld fel az alkatrészeket</strong> a kapcsolási rajz
-sorrendjében, balról jobbra: biztosító, hőkioldó 95–96 bontója, stop,
-start, mágneskapcsoló.</li>
-<li><strong>Kösd be a táp felőli oldalt</strong>: F2 bemenete a 24 V AC
-fázisra, kimenete az F1 hőkioldó 95. kapcsára; az F1 96. kapcsa az S0 NC
-bemenetére (11. kapocs; régi/egyszerű jelöléssel 1).</li>
-<li><strong>Kösd az S0 kimenetét (12. kapocs; régi jelöléssel
-2)</strong> az S1 NO bemenetére (13. kapocs; régi jelöléssel 3) és a K1
-segédérintkező 13. kapcsára.</li>
-<li><strong>Kösd az S1 kimenetét (14. kapocs; régi jelöléssel
-4)</strong> és a K1 segédérintkező 14. kapcsát közösítve a K1 tekercs A1
-kapcsára.</li>
-<li><strong>Kösd a K1 tekercs A2 kapcsát</strong> a 24 V AC nulla
-visszatérőre.</li>
-<li><strong>Ellenőrizd a csatlakozásokat</strong> a rajz alapján, majd
-mérd meg a folytonosságot.</li>
-</ol>
-<p>A 2–5. lépés minden egyes vezetékénél ugyanaz a kézfogás ismétlődik,
-ezt mutatja az alábbi képsor: 1 a vezetéket a kábelcsatornából a
-kapocsig méretre vágjuk, kis ráhagyással; 2 a hüvely csőhosszára
-csupaszolunk; 3 érvéghüvelyt préselünk a sodrott érre; 4 felhúzzuk a
-jelölőgyűrűt (mindkét vezetékvégen azonos jelöléssel, a huzalozási lista
-szerint); 5 szigetelt (1000 V) csavarhúzóval, a gyártó által megadott
-nyomatékkal bekötjük; 6 húzáspróbát végzünk, és a rajzon kipipáljuk az
-áramutat.</p>
-<figure id="fig-ve148-4">
-<div class="fig-interactive"><iframe src="figures/html/ve148-4.html" title="Hat panel: vezeték a kábelcsatornából a K1 kapcsáig, csupaszolás a hüvelyhosszra, préselt érvéghüvely, K1:A1 jelölőgyűrű, bekötés szigetelt csavarhúzóval, húzáspróba" loading="lazy" style="width:100%;border:0;height:560px"></iframe><noscript><img src="figures/img/ve148-4.png" style="width:100.0%"
-alt="Hat panel: vezeték a kábelcsatornából a K1 kapcsáig, csupaszolás a hüvelyhosszra, préselt érvéghüvely, K1:A1 jelölőgyűrű, bekötés szigetelt csavarhúzóval, húzáspróba" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/ve148-4.png" style="width:100.0%"
-alt="Hat panel: vezeték a kábelcsatornából a K1 kapcsáig, csupaszolás a hüvelyhosszra, préselt érvéghüvely, K1:A1 jelölőgyűrű, bekötés szigetelt csavarhúzóval, húzáspróba" /></details></div>
-<figcaption>Egy vezérlővezeték kikészítése és bekötése hat lépésben
-(sematikus rajz)</figcaption>
-</figure>
-<p>A leggyakoribb kézügyességi hibák: a réz kilóg a hüvelyből, a
-szigetelés a kapocs alá szorul, vagy a jelölés csak az egyik végen van.
-A HTML-kiadásban a képsor lépésenként lejátszható.</p>
-<h4 data-number="39.2.4.2"
-id="reverzáló-irányváltó-vezérlés-építése"><span
-class="header-section-number">39.2.4.2</span> Reverzáló (irányváltó)
-vezérlés építése</h4>
-<p>A reverzáló kapcsolás két mágneskapcsolót használ: K1 az előre, K2 a
-hátra irányt kapcsolja. A főáramkörben a két kapcsoló két fázist
-felcserél, ezért <strong>K1 és K2 egyidejű behúzása tilos</strong>, mert
-két fázis közvetlenül zárlatba kerül. A reteszelés két szintű: villamos
-reteszelés (a másik kapcsoló NC segédérintkezője a tekercs áramkörében)
-és mechanikus reteszelés (a két mágneskapcsoló közé szerelt mechanikus
-blokk).</p>
-<p><strong>Kapcsolási logika:</strong></p>
-<ul>
-<li>F2 vezérlőbiztosító és F1 hőkioldó 95–96 sorosan a közös ágban, az
-S0 előtt.</li>
-<li>S0 NC stop nyomógomb közös.</li>
-<li>S1 NO start „előre”, K1 tekercs; K1 NO önfenntartó (13–14) az
-S1-gyel párhuzamosan.</li>
-<li>S2 NO start „hátra”, K2 tekercs; K2 NO önfenntartó (13–14) az S2-vel
-párhuzamosan.</li>
-<li>K2 NC segédérintkező (21–22) a K1 tekercs áramkörében sorosan.</li>
-<li>K1 NC segédérintkező (21–22) a K2 tekercs áramkörében sorosan.</li>
-</ul>
-<p>A főáramkört és a vezérlőkört az alábbi két rajz mutatja. A főkörben
-K2 az L1 és az L3 fázist felcseréli; a vezérlőkörben a két start ág
-közös része F2, F1 95–96 és S0, az egyes ágakban az önfenntartó 13–14 a
-start gombbal párhuzamos, a másik mágneskapcsoló 21–22 bontója pedig a
-tekercs előtt sorosan reteszel.</p>
-<figure>
-<img src="assets/ve148-diagram-3.png"
-alt="Reverzáló indítás főáramköre - K1 (előre) a fázisokat sorrendben (L1→U1, L2→V1, L3→W1), K2 (hátra) az L1 és L3 felcserélésével kapcsolja a motorra; a két mágneskapcsoló egyidejű behúzása fázis–fázis zárlat, ezért villamos és mechanikus reteszelés kell. F3 zárlatvédelem a betáplálásnál, F1 hőkioldó a közös ágban, a motor névleges áramára állítva; a motortesten PE. A vezeték-keresztezések pont nélkül nem csatlakoznak." />
-<figcaption aria-hidden="true">Reverzáló indítás főáramköre - K1 (előre)
-a fázisokat sorrendben (L1→U1, L2→V1, L3→W1), K2 (hátra) az L1 és L3
-felcserélésével kapcsolja a motorra; a két mágneskapcsoló egyidejű
-behúzása fázis–fázis zárlat, ezért villamos és mechanikus reteszelés
-kell. F3 zárlatvédelem a betáplálásnál, F1 hőkioldó a közös ágban, a
-motor névleges áramára állítva; a motortesten PE. A
-vezeték-keresztezések pont nélkül nem csatlakoznak.</figcaption>
-</figure>
-<figure id="fig-ve148-1">
-<div class="fig-interactive"><iframe src="figures/html/ve148-1.html" title="Reverzáló motorvezérlés fő- és vezérlőköre kölcsönös villamos reteszeléssel" loading="lazy" style="width:100%;border:0;height:560px"></iframe><noscript><img src="figures/img/ve148-1.png" style="width:90.0%"
-alt="Reverzáló motorvezérlés fő- és vezérlőköre kölcsönös villamos reteszeléssel" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/ve148-1.png" style="width:90.0%"
-alt="Reverzáló motorvezérlés fő- és vezérlőköre kölcsönös villamos reteszeléssel" /></details></div>
-<figcaption>Reverzáló vezérlés vezérlőköre: L → F2 → F1 95-96 → S0 → (S1
-∥ K1 13-14) → K2 21-22 → K1, illetve (S2 ∥ K2 13-14) → K1 21-22 → K2 →
-N</figcaption>
-</figure>
-<p>A HTML-kiadásban a vezérlőkör kipróbálható: az S1, S2, S0 gombokkal a
-mágneskapcsolók behúznak és elengednek, az áramot vivő ág kiemelődik, a
-„Mindkét start egyszerre” próba pedig megmutatja, hogy a villamos
-reteszelés miatt csak az egyik mágneskapcsoló húzhat be.</p>
-<p><strong>Ellenőrzés tápfeszültség nélkül.</strong> Mielőtt
-feszültséget adnánk, multiméterrel folytonosságot mérünk:</p>
-<ul>
-<li>Az S0 (STOP, NC) nyugalmi állapotban zárt, megnyomva bont. Ha S1 és
-S2 sincs megnyomva, a vezérlő tápkapocs (F2 kimenete) és a K1, illetve
-K2 A1 kapcsa között nincs folytonosság.</li>
-<li>S1 megnyomva (S0 nyugalomban): a vezérlő tápkapocs és K1 A1 között
-folytonosság van. S1 és S0 egyszerre megnyomva: szakadás (a STOP
-bont).</li>
-<li>K1 kézzel behúzva, S2 megnyomva: a K2 ágában a K1 21–22 bontó
-nyitott, ezért nincs folytonosság K2 A1-ig. Ugyanez fordítva: K2 kézzel
-behúzva, S1 megnyomva: nincs folytonosság K1 A1-ig.</li>
-<li>Az önfenntartó érintkezők kézzel történő behúzásával szimulálható,
-hogy a start gomb elengedése után is zárt marad-e az áramkör.</li>
-</ul>
-<h4 data-number="39.2.4.3"
-id="bővítés-irányváltás-végálláskapcsolókkal"><span
-class="header-section-number">39.2.4.3</span> Bővítés: irányváltás
-végálláskapcsolókkal</h4>
-<p>A kész reverzáló tanpanelt két üzemi végálláskapcsolóval bővíted: a
-gép (szán, kapu) a pálya végén magától megáll. A kapcsolási rajz a <a
-href="ve114.html">Reverzáló kapcsolás és reteszelés</a> alfejezet (35.2)
-„Irányváltás végálláskapcsolóval” részének első rajza: a B1 (ELŐRE-vég)
-11–12 bontója a K1 ágában, a K2 21–22 retesz előtt, a B2 (HÁTRA-vég)
-11–12 bontója a K2 ágában; a B3/B4 vészvégálláskapcsoló a közös ágban
-mindkét irányt bontja. Építés előtt keresd meg a rajzon: melyik
-tekercságban van a B1, és miért nem a közös ágban? (A K1 ágában: ELŐRE
-végállásban csak az ELŐRE irány tiltott, HÁTRA el lehet indulni.)</p>
-<p><strong>Szabály.</strong> Az öt biztonsági szabály szerint
-feszültségmentesen dolgozol; a próbához a feszültséget az oktató adja
-rá.</p>
-<p><strong>Végálláskapcsolók a tanpanelen.</strong> A pályavégeket két
-kényszernyitású helyzetkapcsoló (vagy kézzel működtetett, reteszelő
-helyzetkapcsoló) szimulálja: B1 és B2 a 11–12 bontójával; ha van
-harmadik-negyedik kapcsoló, az a B3/B4 vészvégállás. A meglévő
-vezérlőkörben a K1 ágát a K1 13–14 ∥ S1 csomópont és a K2 21–22 között
-megbontod, és ide kötöd a B1 11–12-t; ugyanígy a K2 ágába a B2
-11–12-t.</p>
-<p><strong>Ellenőrző mérések (feszültségmentesen).</strong></p>
-<ol type="1">
-<li>B1 nyugalomban, S1 megnyomva: a vezérlő tápkapocs és a K1 A1 között
-folytonosság; B1 működtetve: szakadás.</li>
-<li>B1 működtetve, S2 megnyomva: a K2 A1-ig folytonosság (a B1 a HÁTRA
-irányt nem tiltja).</li>
-</ol>
-<p><strong>Működési próba (felügyelettel).</strong> (1) ELŐRE indítás,
-majd a B1 működtetése: a K1 elenged, a motor áll; az S1 újbóli
-megnyomása hatástalan. (2) HÁTRA indítás ugyanebből a helyzetből:
-elindul. (3) Ugyanez a B2-vel a HÁTRA irányra. (4) Reteszelés: járó
-ELŐRE iránynál az S2 hatástalan. (5) Vészvégállás (ha be van építve): a
-B3/B4 működtetésére mindkét irány leáll, és csak kézi visszaállítás után
-indítható. A vészvégálláskapcsoló azért kell, mert az üzemi
-végálláskapcsoló elállítódhat vagy meghibásodhat, és akkor a gép a
-mechanikus ütközőnek futna (a szükségessége és kialakítása a gép
-kockázatértékelésétől függ, ellenőrizendő: MSZ EN 60204-1, MSZ EN ISO
-12100).</p>
-<p><strong>Tipikus hibák.</strong></p>
-<ul>
-<li>A B1-et a K2 ágába kötik: ELŐRE végálláson nem áll meg a gép,
-viszont HÁTRA nem indul – a végálláskapcsoló mindig annak az iránynak az
-ágában van, amerre a gép a kapcsolóhoz ér.</li>
-<li>A végálláskapcsoló záró (13–14) érintkezőjét kötik be bontó helyett:
-a gép csak a végálláson indulna.</li>
-<li>A B1-et az önfenntartás előtt, csak az S1-gyel sorosan kötik: a
-végállás az öntartott K1-et nem ejti, a gép továbbfut.</li>
-</ul>
-<p><strong>Feladat (C, hibakeresés).</strong> A szán ELŐRE irányban a
-végálláson túlfut, és a vészvégállás állítja meg; HÁTRA rendben működik.
-Mérés feszültségmentesen, a szán a B1-en áll: a B1 11–12 között 0 Ω. Mi
-a hiba? <em>Megoldás:</em> a működtetett B1 bontójának nyitnia kellene
-(∞). A 0 Ω vagy azt jelenti, hogy a B1 nem működtetődik (elállított
-bütyök, rossz helyzet), vagy az érintkezőt egy áthidaló vezeték rövidre
-zárja (pl. a záró és a bontó kapocs összekeverése miatt). Ellenőrizd a
-működtető helyzetét, majd a kapcsolót kiszerelve mérd: nyugalomban 0 Ω,
-működtetve ∞.</p>
-<p><strong>Értékelés</strong> az egységes gyakorlati rubrika szerint
-(rajz olvasása 15, szerelés 25, mérés 20, működési próba 20,
-dokumentáció 10, munkavédelem 10 pont; kizáró hibák: feszültség alá
-helyezés engedély nélkül, a védővezető hiánya vagy felcserélése, az öt
-szabály elmulasztása, a védelem kiiktatása, életveszélyes állapot
-átadása).</p>
-<h4 data-number="39.2.4.4"
-id="bővítés-szintvezérelt-szivattyú-ürítés"><span
-class="header-section-number">39.2.4.4</span> Bővítés: szintvezérelt
-szivattyú (ürítés)</h4>
-<p>A direktindítási tanpanelből szintvezérelt szivattyúvezérlés lesz
-KÉZI–0–AUTO választókapcsolóval és szárazonfutás-védelemmel. A
-kapcsolási lap a <a href="ve116.html">Kétsebességű, sorrendi és
-késleltetett vezérlések</a> alfejezet (35.4) szivattyú-tervlapja (Q1, Q2
-motorvédő, K1, F2, S0, S1, S3 KÉZI–0–AUTO, B1 alsó és B2 felső úszó, B3
-szárazonfutás-védő, H1 ÜZEM, H2 ZAVAR, H3 AUTO). A lap töltő
-(tartálytöltő) logikát rajzol; ürítésnél (akna, zsomp) – a lap „Feladat
-(B)” megoldása szerint – az AUTO ágban a két úszó szerepe felcserélődik:
-az <strong>indító</strong> a B2 felső úszó záró érintkezője, vele
-párhuzamosan a K1 23–24 öntartás, a <strong>leállító</strong> a B1 alsó
-úszó bontó érintkezője. Mielőtt építesz, rajzold át ennek megfelelően a
-lap AUTO ágát.</p>
-<p><strong>Szabály.</strong> Az öt biztonsági szabály szerint
-feszültségmentesen építesz; a próbához a feszültséget az oktató adja rá.
-A szárazonfutás-védő (B3) bontója és a Q2 13–14 a közös ágban van:
-<strong>KÉZI üzemben is</strong> leállítja a szivattyút.</p>
-<p><strong>Úszók a tanpanelen.</strong> A B1, B2 és B3 helyett reteszelő
-(billenő) kapcsolók: „felkapcsolva” = az úszó fent van (víz az úszó
-szintjén). A szintet így kézzel „játszod le”.</p>
-<p><strong>Működési próba (felügyelettel):</strong></p>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -399,484 +529,111 @@ szintjén). A szintet így kézzel „játszod le”.</p>
 </colgroup>
 <thead>
 <tr>
-<th>Lépés</th>
-<th>S3</th>
-<th>Szint (úszók)</th>
-<th>Elvárt állapot</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td>0</td>
-<td>bármely</td>
-<td>K1 nem húz be, semmilyen gombra; H3 nem világít</td>
-</tr>
-<tr>
-<td>2</td>
-<td>KÉZI</td>
-<td>a két úszó között</td>
-<td>S1 → K1 behúz, H1 ÜZEM világít; S0 → K1 elenged</td>
-</tr>
-<tr>
-<td>3</td>
-<td>AUTO</td>
-<td>a két úszó között, a szivattyú áll</td>
-<td>K1 nem húz be (a B2 nyitva); H3 AUTO világít</td>
-</tr>
-<tr>
-<td>4</td>
-<td>AUTO</td>
-<td>a szint eléri a felső úszót (B2 zár), majd csökken (B2 nyit)</td>
-<td>K1 behúz, és a K1 23–24 öntartással jár tovább</td>
-</tr>
-<tr>
-<td>5</td>
-<td>AUTO</td>
-<td>a szint eléri az alsó úszót (B1 nyit)</td>
-<td>K1 elenged, H1 kialszik; a szivattyú csak a következő felső szintnél
-indul</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Hiszterézis ellenőrzése.</strong> A 4–5. lépés között a B2-t
-többször ki-be kapcsolod, amíg a szint „a két úszó között” van: a
-szivattyú állapota nem változhat (bekapcsolás csak a felső, kikapcsolás
-csak az alsó szintnél) – ez a kétpontos szabályozás hiszterézise.
-<strong>Szárazonfutás-teszt:</strong> járó szivattyúnál a B3-at „víz
-nélkül” állásba kapcsolod – KÉZI és AUTO állásban is azonnal leáll, és a
-H2 ZAVAR világít.</p>
-<p><strong>Ellenőrző mérés (feszültségmentesen):</strong> az S3 AUTO
-állásában, a B2 felkapcsolva és a B1 felkapcsolva (magas szint) a
-vezérlő tápkapocs és a K1 A1 között folytonosság van; a B1 lekapcsolva
-(alacsony szint) szakadás.</p>
-<p><strong>Tipikus hibák.</strong></p>
-<ul>
-<li>Az öntartó K1 23–24-et a B1 (leállító) mellé kötik párhuzamosan: a
-szivattyú az alsó szinten sem áll le, szárazon fut, amíg a B3 le nem
-állítja.</li>
-<li>A töltő és az ürítő logikát összekeverik (a lap töltő logikáját
-változtatás nélkül építik meg aknára): a szivattyú üres aknánál
-indul.</li>
-<li>A B3-at csak az AUTO ágba kötik: KÉZI üzemben nincs
-szárazonfutás-védelem.</li>
-<li>Öntartás nélkül építik: a szivattyú a felső úszó körül folyamatosan
-ki-be kapcsol (a motor és a kontaktor melegszik, kopik).</li>
-</ul>
-<p><strong>Feladat (B).</strong> A próbán a 4. lépésnél a szivattyú
-elindul, de amint a szint a felső úszó alá csökken, leáll. Mi a hiba?
-<em>Megoldás:</em> hiányzik vagy nem zár a K1 23–24 öntartás (rossz
-érintkezőre kötötték, pl. bontóra, vagy nincs párhuzamosan a B2-vel); a
-szivattyút ilyenkor csak a B2 tartja, és a hiszterézis elvész.</p>
-<p><strong>Értékelés</strong> az egységes gyakorlati rubrika szerint
-(rajz olvasása és átrajzolása 15, szerelés 25, mérés 20, működési próba
-20, dokumentáció 10, munkavédelem 10 pont; kizáró hibák: feszültség alá
-helyezés engedély nélkül, a védővezető hiánya vagy felcserélése, az öt
-szabály elmulasztása, a védelem kiiktatása, életveszélyes állapot
-átadása).</p>
-<h3 data-number="39.2.5" id="y-δ-vezérlés-és-időrelé-beállítás"><span
-class="header-section-number">39.2.5</span> Y-Δ vezérlés és időrelé
-beállítás</h3>
-<p>Az Y-Δ indítás elvét a <a href="ve115.html">Csillag–delta indítás
-vezérlése</a> alfejezetben már megismertük. Most a gyakorlati építés a
-cél. A vezérlőáramkörben három mágneskapcsoló van:</p>
-<ul>
-<li><strong>K1</strong> – hálózati kapcsoló, a tekercskezdetekre (U1,
-V1, W1) kapcsolja a tápot.</li>
-<li><strong>K2</strong> – csillagkapcsoló, a tekercsvégeket (U2, V2, W2)
-közösítve csillagpontba köti.</li>
-<li><strong>K3</strong> – deltakapcsoló, a tekercsvégeket delta
-mintázatba köti (U1–W2, V1–U2, W1–V2).</li>
-<li><strong>KT</strong> – időrelé, amely az indítási idő letelte után
-átvált csillagról deltára.</li>
-</ul>
-<p><strong>Reteszelés:</strong> K2 és K3 soha nem húzhat egyszerre. A
-főáramkörben ez fáziszárlatot okozna, ezért villamos reteszelés (K2 NC a
-K3 áramkörében, K3 NC a K2 áramkörében) és mechanikus reteszelés is
-szükséges.</p>
-<p>A csillag–delta indítás főáramkörét és vezérlőkörét az alábbi rajzok
-mutatják. A főkörben az F1 hőkioldó a tekercsáramkörben van, ezért a
-motor névleges áramának
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msqrt><mn>3</mn></msqrt></mrow><annotation encoding="application/x-tex">1/\sqrt{3}</annotation></semantics></math>-szorosára
-állítjuk; a vezérlőkörben START után K1 és K2 (csillag) húz be, KT méri
-az indítási időt, majd a késleltetve bontó 55–56 ejti K2-t, a
-késleltetve záró 67–68 behúzza K3-at (delta). A K2 és K3 21–22 bontói
-kölcsönösen reteszelnek.</p>
-<figure>
-<img src="assets/ve148-diagram-4.png"
-alt="Csillag–delta (Y-Δ) indítás főáramköre - K1 a hálózatot a tekercskezdetekre (U1, V1, W1) kapcsolja; K2 a végeket (U2, V2, W2) csillagpontba köti; K3 deltába köt (U1–W2, V1–U2, W1–V2: a szabványos kapocstábla függőleges hídjai). Az F1 hőkioldó a tekercsáramkörben van, ezért a motor névleges áramának 1/√3-szorosára állítjuk; a zárlatvédelem az F3. K2 és K3 egyidejű behúzása zárlat: villamos és mechanikus reteszelés kell. A motortesten PE. A vezeték-keresztezések pont nélkül nem csatlakoznak." />
-<figcaption aria-hidden="true">Csillag–delta (Y-Δ) indítás főáramköre -
-K1 a hálózatot a tekercskezdetekre (U1, V1, W1) kapcsolja; K2 a végeket
-(U2, V2, W2) csillagpontba köti; K3 deltába köt (U1–W2, V1–U2, W1–V2: a
-szabványos kapocstábla függőleges hídjai). Az F1 hőkioldó a
-tekercsáramkörben van, ezért a motor névleges áramának 1/√3-szorosára
-állítjuk; a zárlatvédelem az F3. K2 és K3 egyidejű behúzása zárlat:
-villamos és mechanikus reteszelés kell. A motortesten PE. A
-vezeték-keresztezések pont nélkül nem csatlakoznak.</figcaption>
-</figure>
-<figure id="fig-ve148-2">
-<div class="fig-interactive"><iframe src="figures/html/ve148-2.html" title="Csillag–delta indítás vezérlőköre időrelével és K2–K3 kölcsönös reteszeléssel" loading="lazy" style="width:100%;border:0;height:600px"></iframe><noscript><img src="figures/img/ve148-2.png" style="width:90.0%"
-alt="Csillag–delta indítás vezérlőköre időrelével és K2–K3 kölcsönös reteszeléssel" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/ve148-2.png" style="width:90.0%"
-alt="Csillag–delta indítás vezérlőköre időrelével és K2–K3 kölcsönös reteszeléssel" /></details></div>
-<figcaption>Csillag–delta indítás vezérlőköre: K1 önfenntartással, KT
-időrelé, KT 55-56 → K3 21-22 → K2 (csillag), KT 67-68 → K2 21-22 → K3
-(delta)</figcaption>
-</figure>
-<p>A HTML-kiadásban a START gombbal indítható a folyamat, az
-átkapcsolási idő csúszkával állítható, és lépésről lépésre látszik,
-melyik mágneskapcsoló van behúzva; K2 és K3 egyszerre sosem kap
-feszültséget. Az időrelé kapocsszámai (55–56, 67–68) tipikus jelölések,
-a gyártói adatlap szerint ellenőrizendők.</p>
-<p><strong>Indítási sorrend:</strong></p>
-<ol type="1">
-<li>A start nyomógomb behúzza K1-et, amely önfenntart.</li>
-<li>K1 zárja a K2 áramkörét (a K3 NC érintkezőn keresztül): a motor
-csillagban indul.</li>
-<li>Ezzel egyidejűleg az időrelé (KT) feszültséget kap, és elkezdi mérni
-az indítási időt.</li>
-<li>Az idő lejárta után a KT késleltetett érintkezője bontja K2-t, majd
-egy másik késleltetett érintkezője zárja K3-at.</li>
-<li>A motor deltában fut tovább.</li>
-</ol>
-<p><strong>Mérési feladat: a saját panel sorrendje a kanonikus
-idődiagrammal összevetve.</strong> A <a href="ve115.html">Csillag–delta
-indítás vezérlése</a> alfejezet (35.3) „Y-Δ vezérlés
-kontaktor-idődiagramja átkapcsolási szünettel” ábrája mutatja a helyes
-lefutást (jelölés: K1 hálózati, K2 csillag, K3 delta, KT időrelé; a
-példában az átkapcsolás 6 s-nál, a K2 bontása és a K3 zárása között kb.
-50 ms szünet – szemléltető, a holtidő az időrelétől függ). Nyisd meg, és
-hasonlítsd össze a saját megépített paneled működésével (felügyelettel,
-tanműhelyi feszültségen):</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr>
-<th>Megfigyelés</th>
-<th>Idődiagram szerint</th>
-<th>Saját panel (beállított / mért)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>a KT beállított ideje</td>
-<td>6 s</td>
-<td>… s (az időrelé skáláján)</td>
-</tr>
-<tr>
-<td>START-tól a K2 elengedéséig</td>
-<td>≈ 6 s</td>
-<td>… s (stopperrel)</td>
-</tr>
-<tr>
-<td>a K2 és a K3 sorrendje</td>
-<td>előbb a K2 bont, utána a K3 húz</td>
-<td>megfigyelt sorrend: …</td>
-</tr>
-<tr>
-<td>egyszerre behúzva K2 és K3?</td>
-<td>soha</td>
-<td>igen / nem</td>
-</tr>
-<tr>
-<td>a motor kapcsolása</td>
-<td>Y → rövid szünet → Δ</td>
-<td>…</td>
-</tr>
-</tbody>
-</table>
-<p>A holtidő stopperrel nem mérhető (ezredmásodpercek), de a sorrend
-hallható és a jelzőlámpákon látható: a K2 előbb enged el, mint ahogy a
-K3 behúz. Gondold végig, mi történne, ha a K2 és a K3 egyszerre lenne
-behúzva: a K2 a tekercsvégeket csillagpontba köti, a K3 ugyanezeket a
-végeket a delta-hidakon át a hálózati fázisokra kapcsolja – a hálózat a
-csillagponton át rövidre zárulna. Ezért kell a holtidő, a K2–K3 21–22
-kölcsönös villamos retesz és a mechanikus retesz is.</p>
-<p><strong>Időrelé beállítása.</strong> Az átkapcsolási időt úgy kell
-beállítani, hogy a motor csillagban elérje a fordulatszámának 80–90%-át.
-Tipikus értékek: kis motoroknál 3–10 s, nagyobbaknál 10–30 s. A pontos
-időt az adattábla és a terhelés határozza meg; túl rövid idő esetén a
-motor még nem gyorsult fel, és nagy áramlökéssel vált deltába, túl
-hosszú időnél a motor csillagban melegszik. <strong>(ellenőrizendő: a
-konkrét motor gyártói adatlapja és a terhelési viszonyok)</strong>.</p>
-<p><strong>Szabvány.</strong> A gépvillamos berendezések vezérléseire az
-MSZ EN 60204-1, a kapcsolókészülékekre és motorindítókra az MSZ EN 60947
-sorozat vonatkozik. A vezérlési rajzokon az MSZ EN 60617 szerinti
-jelöléseket használjuk. A kapcsolások típusvizsgálati követelményeit, a
-reteszelés kialakítását és az érintkezők terhelhetőségét a gyártói
-adatlapok és a hatályos szabványok rögzítik <strong>(ellenőrizendő:
-aktuális kiadások)</strong>.</p>
-<h3 data-number="39.2.6" id="hibakeresés-és-dokumentáció"><span
-class="header-section-number">39.2.6</span> Hibakeresés és
-dokumentáció</h3>
-<p>A vezérlések építésénél a hibakeresés nem a feszültség alatti
-tapogatásról szól, hanem a tünet → hipotézis → mérés → ok → javítás →
-megelőzés láncolatról. Ezt az algoritmust használjuk később a gyakorlati
-vizsgán is (<a href="ve158.html">Gyakorlati vizsgafeladatok és
-hibakeresés, értékelési szempontok</a> alfejezet).</p>
-<p><strong>Hibakeresési eset.</strong> Tünet: a reverzáló kapcsolás
-„előre” irányban működik, de „hátra” irányban a K2 mágneskapcsoló nem
-húz be, semmi nem történik (csend).</p>
-<ul>
-<li><strong>Hipotézisek:</strong> (1) a K1 NC reteszelő érintkező
-szakadt vagy rossz típusú; (2) a K2 tekercs szakadt; (3) a hátra start
-nyomógomb érintkezője rossz; (4) szakadás a vezérlőágban. (Zúgás –
-feszültséget kapó, de be nem húzó tekercs – esetén alacsony
-tekercsfeszültség, rossz tekercsfeszültség-típus vagy mechanikai
-szorulás gyanús.)</li>
-<li><strong>Mérés:</strong> feszültségmentes állapotban (öt szabály)
-multiméterrel mérjük a vezérlőágat: S0 nyugalomban (zárt), S2 megnyomva,
-K1 nincs behúzva; az F2 kimenete és a K2 A1 kapocs között folytonosságot
-várunk (a tekercs ellenállását külön, A1–A2 között mérjük). Ha nincs
-folytonosság, szakaszosan keressük a hibát: az S2 érintkező, a K1 NC
-érintkező, a tekercs.</li>
-<li><strong>Ok:</strong> a K1 NC érintkezőt tévedésből a K1 NO
-érintkezővel cserélték fel, így álló K1 mellett a K2 ága nem
-záródik.</li>
-<li><strong>Figyelem.</strong> Ez a hiba nem ártalmatlan: előre futás
-közben az S2 megnyomásakor a K1 záró érintkezője épp engedélyezi a K2-t,
-így K1 és K2 egyszerre lehet behúzva, ami a főáramkörben fázis–fázis
-zárlat (mechanikus retesz nélkül biztosan). Ezért a próbát először
-főáramkör nélkül (motor és főérintkezők lekötve) végezzük, és a
-reteszelés ellenőrzése (K1 kézzel behúzva, a K2 ága szakadt) a működési
-próba előfeltétele.</li>
-<li><strong>Javítás:</strong> a megfelelő NC (21–22) érintkezőt
-bekötni.</li>
-<li><strong>Megelőzés:</strong> a kapcsolási rajz alapján minden
-érintkező típusát ellenőrizni, és a bekötés után a reteszelés
-folytonossági ellenőrzését (K1 kézzel behúzva, a K2 ága szakadt) nem
-kihagyni.</li>
-</ul>
-<p><strong>Dokumentáció.</strong> Minden megépített vezérlésről
-jegyzőkönyvet készítünk, amely tartalmazza: a kapcsolási rajz
-azonosítóját, az alkatrészek típusát és névleges adatait, a beállított
-időrelé-értéket, a mérési eredményeket (folytonosság, tekercsellenállás,
-szigetelés), és a működési próba eredményét. Ez a dokumentáció szolgál
-alapul a későbbi felülvizsgálathoz és a vizsgán a szóbeli
-bemutatáshoz.</p>
-<h4 data-number="39.2.6.1" id="oktatói-hibakártyák-vk1vk10"><span
-class="header-section-number">39.2.6.1</span> Oktatói hibakártyák
-(VK1–VK10)</h4>
-<p>Az oktató feszültségmentes panelen épít be egy-egy hibát; te a
-tünetből és a mérésből keresed meg. A mérőpontok neve a fejezet rajzai
-szerinti (a direkt és reverzáló körben az F2 kimenete a közös
-kiindulópont; a Y-Δ körben <strong>B</strong> a K1 13–14 és az S1 közös
-kimeneti csomópontja). <strong>A mérés előtt a mért tekercs A2 kapcsáról
-vedd le a vezetékeket</strong>, és a jelzőlámpákat kösd le, különben a
-másik tekercseken és lámpákon át párhuzamos út adódik, és a mérő sem ≈ 0
-Ω-ot, sem OL-t nem mutat.</p>
-<table>
-<colgroup>
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-</colgroup>
-<thead>
-<tr>
-<th>Kártya</th>
-<th>Beépítés</th>
-<th>Tünet</th>
-<th>Mérés (hibás érték)</th>
+<th>Jelenség</th>
+<th>Valószínű ok</th>
+<th>Ellenőrzés</th>
 <th>Javítás</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>VK1</td>
-<td>K1 13–14 az S0-t megkerülve (13 a 95–96 után, 14 az A1-en)</td>
-<td>a STOP nem állítja le</td>
-<td>S0 nyomva, K1 benyomva: F2 kimenet – K1 A1 ≈ 0 Ω (helyesen OL)</td>
-<td>13 az S0 12. kapcsára</td>
+<td>nincs link-LED</td>
+<td>nincs táp, hibás kábel vagy csatlakozó, letiltott port</td>
+<td>tápfeszültség; kábelteszter</td>
+<td>kábel cseréje, port engedélyezése</td>
 </tr>
 <tr>
-<td>VK2</td>
-<td>önfenntartónak 21–22 a 13–14 helyett</td>
-<td>START nélkül kelepel: behúz, ejt, újra behúz</td>
-<td>K1 nyugalomban, S1 elengedve: F2 – A1 ≈ 0 Ω (helyesen OL); K1
-benyomva OL</td>
-<td>13–14 bekötése</td>
+<td>link van, ping nincs</td>
+<td>eltérő alhálózat, címütközés, más VLAN</td>
+<td>IP-beállítás, switch-konfiguráció</td>
+<td>cím, maszk, VLAN javítása</td>
 </tr>
 <tr>
-<td>VK3</td>
-<td>a K1 ágában a K2 21–22 retesz áthidalva
-(<strong>zárlatveszély</strong>)</td>
-<td>a két irány egyszerre behúzhat</td>
-<td>K2 benyomva, S1 nyomva: F2 – K1 A1 ≈ 0 Ω (helyesen OL)</td>
-<td>retesz helyreállítása</td>
+<td>ping van, adat nincs</td>
+<td>protokollbeállítás, port, egységazonosító, regisztercím</td>
+<td>HMI- és PLC-diagnosztika</td>
+<td>beállítások egyeztetése</td>
 </tr>
 <tr>
-<td>VK4</td>
-<td>S1 és S2 kimeneti vezetéke a kezelődobozban felcserélve</td>
-<td>„előre” gombra hátra forog</td>
-<td>S1 nyomva: F2 – K1 A1 OL, F2 – K2 A1 ≈ 0 Ω</td>
-<td>a vezetékek visszacserélése</td>
+<td>időszakos kiesés a frekvenciaváltó indításakor</td>
+<td>zavar: közös nyomvonal, hibás árnyékolás</td>
+<td>a kiesés időbeli egybeesése; nyomvonal</td>
+<td>szétválasztás, árnyékolás az irányelv szerint</td>
 </tr>
 <tr>
-<td>VK5</td>
-<td>F1 95–96 helyett 97–98</td>
-<td>a vezérlés nem indul</td>
-<td>F2 kimenet – S0 bemenet OL (helyesen ≈ 0 Ω)</td>
-<td>95–96 bekötése</td>
+<td>RS-485: egy állomás nem válaszol</td>
+<td>cím- vagy sebességhiba, A/B csere, szakadt vezeték vagy laza kapocs
+a lánc ezen szakaszán</td>
+<td>állomásbeállítás; folytonosság (táp nélkül)</td>
+<td>beállítás, kötés javítása</td>
 </tr>
 <tr>
-<td>VK6</td>
-<td>Y-Δ: KT 55–56 és 67–68 felcserélve</td>
-<td>START-ra azonnal delta, a beállított idő után csillag</td>
-<td>B – K2 A1 OL, B – K3 A1 ≈ 0 Ω (helyesen fordítva)</td>
-<td>az érintkezők visszacserélése</td>
+<td>RS-485: minden állomás hibás</td>
+<td>hiányzó vagy többszörös lezárás, A/B zárlat, mester beállítása</td>
+<td>lezárás ellenállásmérése táp nélkül (két 120 Ω párhuzamosan kb. 60
+Ω)</td>
+<td>lezárás a két végre, zárlat megszüntetése</td>
 </tr>
 <tr>
-<td>VK7</td>
-<td>Y-Δ: a K3 utáni vezetékek rossz sorrendben, a W tekercs két vége
-ugyanarra a fázisra jut (<strong>nagy áram, fázishiba</strong>)</td>
-<td>csillagban jó; deltában erős zúgás, a motor lassul, a védelem
-old</td>
-<td>motor lekötve, K3 benyomva: a W2 vezetékvég a K1 L3 kimenetén
-folytonos (helyesen az L1 kimenetén)</td>
-<td>U1–W2, V1–U2, W1–V2 a rajz szerint</td>
+<td>rossz érték a HMI-n (pl. 10-szeres)</td>
+<td>skálázás vagy tizedesbeállítás hibás</td>
+<td>regiszter és terepi jel összevetése (<a
+href="#ve148-skalazas">jelskálázás</a>)</td>
+<td>felbontás, tartomány javítása</td>
 </tr>
 <tr>
-<td>VK8</td>
-<td>Y-Δ: a K2–K3 villamos retesz kihagyva
-(<strong>zárlatveszély</strong>)</td>
-<td>időrelé-hibánál K2 és K3 együtt húz be</td>
-<td>K2 benyomva: KT 68 – K3 A1 ≈ 0 Ω (helyesen OL); K3 benyomva: KT 56 –
-K2 A1 ugyanígy</td>
-<td>21–22 reteszek bekötése</td>
-</tr>
-<tr>
-<td>VK9</td>
-<td>KT rossz funkcióra állítva (pl. elengedés-késleltetés)</td>
-<td>nincs késleltetett átkapcsolás: azonnal vált, vagy csillagban marad
-(típusfüggő)</td>
-<td>szemrevételezés; stopperes próba csak vezérlőkörön</td>
-<td>meghúzás-késleltetés beállítása</td>
-</tr>
-<tr>
-<td>VK10</td>
-<td>Y-Δ: F1 a hálózati ágban, de
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>n</mi></msub><mi>/</mi><msqrt><mn>3</mn></msqrt></mrow><annotation encoding="application/x-tex">I_n/\sqrt{3}</annotation></semantics></math>-ra
-(vagy a tekercsáramkörben
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>n</mi></msub><annotation encoding="application/x-tex">I_n</annotation></semantics></math>-re)
-állítva</td>
-<td>terhelve téves leoldás (vagy: nem véd)</td>
-<td>szemrevételezés: az F1 helye és beállítása</td>
-<td>beállítás a <a href="ve147.html">Motor kapocsbekötése és
-beüzemelése</a> (39.1) és a Y-Δ főköri rajz szerint</td>
+<td>kommunikáció csak egy irányban</td>
+<td>írási jog, rossz regisztertípus, szétvált adatér</td>
+<td>PLC-ben az írt változó; kábelminősítő</td>
+<td>jogosultság, címzés, kábel javítása</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Miért veszélyes, mi romlik el?</strong></p>
-<ul>
-<li><strong>VK1:</strong> a leállítás hatástalan, a gép a STOP
-megnyomásakor tovább jár.</li>
-<li><strong>VK2:</strong> a kontaktor érintkezői összeéghetnek, a motor
-parancs nélkül, rángatva indul.</li>
-<li><strong>VK3:</strong> fázis–fázis zárlat a főkörben.</li>
-<li><strong>VK4:</strong> a gép a kezelő várakozásával ellentétes
-irányba indul.</li>
-<li><strong>VK5:</strong> a gép áll; a hőkioldó leoldásakor viszont a
-97–98 zár, vagyis éppen túlterhelésnél engedélyezné az indítást.</li>
-<li><strong>VK6:</strong> a motor közvetlenül deltában, a teljes
-indítóárammal indul, majd terhelve vált csillagra.</li>
-<li><strong>VK7:</strong> egy tekercs nem kap feszültséget, forgómező
-helyett nagy, aszimmetrikus áram folyik; a motor túlmelegszik.</li>
-<li><strong>VK8:</strong> egyetlen KT- vagy kontaktorhiba hálózati
-zárlatot okoz a csillagponton át.</li>
-<li><strong>VK9:</strong> a motor nem a tervezett módon indul: nagy
-áramlökés vagy tartós csillagüzem és melegedés.</li>
-<li><strong>VK10:</strong> vagy fölösleges leállások, vagy a motor
-tekercse védelem nélkül marad.</li>
-</ul>
-<p><strong>Biztonsági korlát.</strong> A VK3, VK7 és VK8 kártyával a
-<strong>főkör soha nem kerül feszültség alá</strong>: a motor és a
-főérintkezők tápja le van kötve, a hibát méréssel kell megtalálni. A
-többi kártyánál is csak az oktató kapcsolhat feszültséget.</p>
-<p><strong>Tanulói feladatlap.</strong> Két véletlenszerűen húzott
-kártya, 40 perc. Mindkettőre töltsd ki a hibajegyzőkönyvet a <a
-href="ve146.html">Hibakeresés épületvillamossági modelleken</a>
-alfejezet (27.2) mintája szerint: tünet, hipotézis, mérés (műszer,
-mérőpont, várt és mért érték), hiba, javítás, újraellenőrzés. A módszert
-a <a href="ve117.html">Vezérlések hibakeresése</a> (35.5) alfejezet
-tanítja. Javasolt pontozás: helyes diagnózis méréssel igazolva 6,
-jegyzőkönyv 2, biztonságos munkavégzés 2 pont kártyánként.</p>
-<h3 data-number="39.2.7" id="tipikus-hibák"><span
-class="header-section-number">39.2.7</span> Tipikus hibák</h3>
-<ol type="1">
-<li><strong>Az önfenntartó érintkezőt a start nyomógombbal sorosan
-kötik.</strong> A kapcsolás nem marad behúzva, mert a start gomb
-elengedésekor az áramkör megszakad. Helyes: a 13–14 érintkezőt az
-S1-gyel párhuzamosan kell kötni.</li>
-<li><strong>A reteszelő NC érintkezők felcserélése vagy
-elhagyása.</strong> Reverzálónál mindkét irány behúzhat, ami a
-főáramkörben fáziszárlatot okoz; a biztosító leold, vagy a kapcsoló
-összeég. Helyes: mindkét irány tekercsének áramkörébe a másik kapcsoló
-NC érintkezőjét sorosan bekötni.</li>
-<li><strong>Az Y-Δ időrelé átkapcsolási idejét túl rövidre
-állítják.</strong> A motor csillagban nem gyorsul fel kellően, és a
-delta átváltáskor nagy áramlökés keletkezik, ami leoldhatja a
-túláramvédelmet. Helyes: az időt a motor és a terhelés alapján úgy
-megválasztani, hogy a motor elérje a 80–90%-os fordulatszámot.</li>
-<li><strong>A főáramkörben a K2 és K3 kapcsolók tekercsvégekhez való
-bekötését felcserélik.</strong> A motor nem delta mintázatba kapcsol,
-hanem például egy tekercsre nem jut feszültség, vagy rossz fázissorrend
-alakul ki. Helyes: a kapocsjelölések (U1, V1, W1, U2, V2, W2) szerinti
-bekötés.</li>
-</ol>
+<p><strong>Kábelteszter.</strong> A multiméter csak folytonosságot (és
+zárlatot) mér, a <strong>szétválasztott párt</strong> (split pair: a
+jelpár két ere nem ugyanabból a sodrott párból való) nem veszi észre,
+mert minden ér végponttól végpontig jó. A split pairt a párosítást is
+vizsgáló wire-map teszter vagy a kábelminősítő mutatja ki (az egyszerű,
+LED-es folytonosságteszter nem minden esetben; ellenőrizendő: a műszer
+adatlapja). A wire-map a szakadást, a zárlatot, a felcserélt ereket és
+párokat is megmutatja. Az Ethernet-kábel vizsgálatakor mindkét végét
+válaszd le az aktív eszközökről.</p>
 <blockquote>
 <p><strong>Gyakorlás:</strong> ennek az alfejezetnek a kidolgozott
 példái, gyakorlatai és megoldással ellátott feladatai az
 <em>Összefoglaló feladatgyűjtemény villanyszerelő tanulóknak</em> című
-kötet 41.2 szakaszában találhatók.</p>
+kötet 41.4 szakaszában találhatók.</p>
 </blockquote>
-<h3 data-number="39.2.8" id="rövid-összefoglaló"><span
-class="header-section-number">39.2.8</span> Rövid összefoglaló</h3>
-<p>A motorvezérlések építése a rajz–valóság–mérés hármas módszerével
-történik: a kapcsolási rajzot először bekötjük, majd tápfeszültség
-nélkül folytonosságméréssel ellenőrizzük, végül törpefeszültségen
-működési próbát végzünk. A direkt indításnál az önfenntartó érintkezőt
-(13–14) a start nyomógombbal párhuzamosan kötjük; a stop NC nyomógomb
-sorosan bont. A reverzáló kapcsolás két mágneskapcsolót használ, és a
-két irány egyidejű behúzását villamos (NC reteszelő érintkezők) és
-mechanikus reteszeléssel akadályozzuk meg, mert a fáziszárlatot okozna.
-Az Y-Δ indításnál három mágneskapcsoló (K1 hálózat, K2 csillag, K3
-delta) és egy időrelé dolgozik: indításkor K1+K2 húz, majd az idő
-lejárta után K2 ejt, K3 húz; a K2 és K3 egyidejű behúzása tilos. A
-hibakeresés tünet → hipotézis → mérés → ok → javítás → megelőzés
-láncolatban történik, feszültségmentes állapotban. <strong>Továbbvitt
-eredmény.</strong> Az itt tanult rajzolvasási, bekötési és mérési
-módszert használjuk a <a href="ve149.html">Transzformátor- és
-gépmérések</a>, a <a href="ve150.html">Frekvenciaváltó és lágyindító
-paraméterezése</a> és a <a href="ve158.html">Gyakorlati vizsgafeladatok
-és hibakeresés, értékelési szempontok</a> alfejezetekben; a
-dokumentációs fegyelem és a feszültségmentes hibakeresés minden későbbi
-gyakorlat alapfeltétele.</p>
-<h3 data-number="39.2.9" id="források-és-ellenőrzési-hiányok"><span
-class="header-section-number">39.2.9</span> Források és ellenőrzési
+<h3 data-number="41.4.11" id="rövid-összefoglaló"><span
+class="header-section-number">41.4.11</span> Rövid összefoglaló</h3>
+<p>Az ipari vezérlőberendezések informatikai hálózata a PLC, a HMI és az
+intelligens terepi eszközök közötti adatcserét szolgálja. A leggyakoribb
+protokollok a Modbus RTU/TCP, a Profinet és az EtherNet/IP; a szerelő
+feladata a protokollhoz tartozó kábelezés, csatlakozók, lezárások és
+árnyékolás pontos kivitelezése. Az Ethernet-hálózatban Cat 5e vagy jobb
+kábelt, RJ45 vagy M12 csatlakozót használunk; az RS-485-ös Modbus
+RTU-nál csavart érpárt, közös GND-t és a vonal két végén lezáró
+ellenállást kell kötni. Az árnyékolás bekötését a protokoll szerelési
+irányelve szerint végezzük, szükség esetén potenciálkiegyenlítéssel. A
+HMI a PLC-vel kommunikál, megjeleníti az állapotokat, kezeli a
+riasztásokat és naplózza az eseményeket. A kiberbiztonság alapja – a
+„Kiberbiztonság alapjai az ipari hálózatokban” szakaszban leírtak
+szerint – a fizikai hozzáférések korlátozása, a hálózati szegmentálás,
+az erős jelszavak és az ismeretlen hálózati eszközök csatlakoztatásának
+tiltása. Hálózati feszültségű részt érintő munkát csak jogosult személy
+végezhet; az öt biztonsági szabályt mindig be kell tartani.</p>
+<h3 data-number="41.4.12" id="források-és-ellenőrzési-hiányok"><span
+class="header-section-number">41.4.12</span> Források és ellenőrzési
 hiányok</h3>
-<ul>
-<li>MSZ EN 60204-1 (gépek villamos berendezése): a vezérlőáramkörök
-kialakítására, a védelmek és reteszelések követelményeire vonatkozik; a
-konkrét szakaszszámokat és határértékeket ellenőrizni kell.</li>
-<li>MSZ EN 60947 sorozat (kapcsolókészülékek): a mágneskapcsolók
-használati kategóriáit, az érintkezők terhelhetőségét és a motorindítók
-koordinációját rögzíti <strong>(ellenőrizendő: aktuális
-kiadás)</strong>.</li>
-<li>MSZ EN 60617 (rajzjelek): a kapcsolási rajzok szabványos
-jelöléseihez.</li>
-<li>A tekercsellenállás, a bekapcsolási áramlökés és a biztosítóérték
-példaértékek; a tényleges értékeket a gyártói adatlapok és a mindenkori
-szabványok határozzák meg. A 80–90%-os fordulatszámarány az Y-Δ
-átkapcsoláshoz gyakorlati ökölszabály, amely a terheléstől függően
-pontosítandó.</li>
-</ul>
+<p>A fejezet az MSZ EN 60204-1 (gépek villamos berendezése), az MSZ EN
+IEC 62443 sorozat (ipari kiberbiztonság), az MSZ EN 50173 (strukturált
+kábelezés) szabványra, a PROFINET/PROFIBUS szerelési irányelvekre, a
+Modbus-specifikációra és a PLC-, HMI- és switchgyártók dokumentációjára
+támaszkodik. A kábelhosszak, az árnyékolás bekötési módja, az
+előlapi/hátlapi IP-védettség és a változócímek gyártó- és projektfüggők
+(ellenőrizendő: aktuális kiadás, gyártói utasítás).</p>
 <nav class="pagenav bottom" aria-label="Lapozás">
-<div class="links"><a class="prev" rel="prev" href="ve147.html">← 39.1 Motor kapocsbekötése és beüzemelése</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="ve149.html">39.3 Transzformátor- és gépmérések →</a></div>
+<div class="links"><a class="prev" rel="prev" href="ve147.html">← 41.3 Felvonó- és állandó üzemű fogyasztók elosztói</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="ve149.html">41.5 Frekvenciaváltó és lágyindító paraméterezése →</a></div>
 </nav>
 <script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
 </html>

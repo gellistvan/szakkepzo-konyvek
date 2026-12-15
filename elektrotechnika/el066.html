@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>21.2 Derating, tűrésanalízis és megbízhatóság – Elektronika és
+elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz7">VII. RÉSZ – Tervezési szabályok és szabványok</a> › <a href="index.html#elch20">21 Adatlap, derating és hőtervezés</a></p>
+<div class="links"><a class="prev" rel="prev" href="el065.html">← 21.1 Az adatlap olvasása</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el067.html">21.3 Hőtervezés és vezetőmelegedés →</a></div>
+</nav>
+<h2 data-number="21.2" id="el066"><span
+class="header-section-number">21.2</span> Derating, tűrésanalízis és
+megbízhatóság</h2>
+<p>Az adatkártyán most már a garantált számok szerepelnek. De egy valódi
+darab nem a névleges érték, a hőmérséklet változik, az alkatrész
+öregszik, és néha túlfeszültség éri. Ez az alfejezet arról szól, hogyan
+hagyj <strong>tartalékot</strong>, és hogyan <strong>számold
+ki</strong>, elég-e. Az alfejezet végére:</p>
+<ul>
+<li>derating-szabályokat alkalmazol egy kapcsolás alkatrészeire, és meg
+tudod indokolni a tartalékot;</li>
+<li>ugyanazt a kapcsolást legrosszabb esetre, négyzetes összegzéssel és
+Monte Carlo-szimulációval elemzed, és érted, miért mást mondanak;</li>
+<li>megnevezed az élettartamot korlátozó alkatrészeket, és látod a
+hőmérséklet szerepét.</li>
+</ul>
+<p>Ami ehhez kell: <a href="el010.html">Szuperpozíció és
+forrásátalakítás</a>, <a href="el019.html">Mérési hiba, bizonytalanság
+és jegyzőkönyv</a>, <a href="el020.html">E-sorok, tűrés és
+jelölések</a>, <a href="el025.html">A valós kondenzátor: ESR, ESL,
+önrezonancia, élettartam</a>, <a href="el038.html">Szűrőtervezés
+alapjai: rendűség, Butterworth és tűrés</a>, <a href="el042.html">A BJT
+működése, tartományai és munkapontja</a>, <a href="el051.html">Valós
+paraméterek: offset, zaj, sávszélesség, slew rate, stabilitás</a>, <a
+href="el064.html">Érzékelők illesztése és a jelút hibaköltségvetése</a>
+és <a href="el065.html">Az adatlap olvasása</a>.</p>
+<h3 data-number="21.2.1" id="motiváció"><span
+class="header-section-number">21.2.1</span> Motiváció</h3>
+<p>Az <a href="el020.html">E-sorok, tűrés és jelölések</a> alfejezetben
+E24-es értékekből megterveztük a bemeneti feszültség mérőosztóját:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+= 130 kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+= 30 kΩ, 1 %-os tűréssel, 16 V-nál 3,0 V kimenet. (A <a
+href="el008.html">Feszültségosztó, áramosztó és a terhelés hatása</a>
+4,3 kΩ/1 kΩ-os osztója bevezető példa volt; a modulban ez a tervezett
+változat.) Tegyük fel, hogy valaki „jobb felbontásért” 120 kΩ-ot javasol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>-nek:
+a kimenet 16 V-nál 3,2 V, kisebb a 3,3 V-os ADC-referenciánál. Rendben
+van?</p>
+<p>Nem. A referencia a 3,3 V-os sín, amely az XL3300 mintaadatlapja
+szerint (<a href="el065.html">Az adatlap olvasása</a>) 3,234 V is lehet,
+és az ellenállások sem pontosak. Hasonló kérdés: a 12 V-os sín tápjelző
+LED-jének előtétellenállása (2 kΩ) 16 V-nál majdnem a határáig
+melegedhet.</p>
+<h3 data-number="21.2.2" id="szemlélet"><span
+class="header-section-number">21.2.2</span> Szemlélet</h3>
+<p>A derating (terhelhetőség-csökkentés) olyan, mint a híd megengedett
+terhelése: jóval kisebb, mint amennyinél leszakad, mert a híd öregszik,
+a rakomány nem pontosan ismert, és a teherautó nem finoman gurul rá. Az
+analógia ott sántít, hogy egy alkatrésznél a túlterhelés ritkán
+látványos: gyakran csak az élettartam rövidül.</p>
+<p>A tűrésanalízis három módja úgy képzelhető el, mint több dobókocka
+összege. A <strong>legrosszabb eset</strong> azt kérdezi: mi van, ha
+mind a hatos (vagy mind az egyes)? A <strong>négyzetes
+összegzés</strong> azt használja ki, hogy ritkán esik minden a rossz
+irányba egyszerre. A <strong>Monte Carlo</strong> sokszor ténylegesen
+„dob”, és megnézi az eredmények eloszlását.</p>
+<figure>
+<img src="assets/el066-diagram-1.png"
+alt="VIN mérőosztó a szenzormodulban - A kimenet 16 V-nál sem lépheti túl a legkisebb 3,234 V-os referenciát" />
+<figcaption aria-hidden="true">VIN mérőosztó a szenzormodulban - A
+kimenet 16 V-nál sem lépheti túl a legkisebb 3,234 V-os
+referenciát</figcaption>
+</figure>
+<p>Az ADC-bemenet terhelését és a mintavevő kondenzátor beállását most
+elhanyagoljuk (az osztó 24,4 kΩ-os belső ellenállása miatt ezt a <a
+href="el061.html">Mintavétel, kvantálás és ADC</a> szerint külön
+ellenőrizni kell). A 30 V-os tesztimpulzus elleni védelem a <a
+href="el054.html">Szintillesztés, bemenetvédelem és pergésmentesítés</a>
+témája.</p>
+<h3 data-number="21.2.3"
+id="formalizmus-derating-tűrésanalízis-és-megbízhatóság"><span
+class="header-section-number">21.2.3</span> Formalizmus: derating,
+tűrésanalízis és megbízhatóság</h3>
+<h4 data-number="21.2.3.1" id="a-derating-elve"><span
+class="header-section-number">21.2.3.1</span> A derating elve</h4>
+<p><strong>Definíció.</strong> A <strong>derating</strong> az a
+gyakorlat, hogy egy alkatrészt szándékosan a névleges (vagy adatlapi)
+határánál kisebb igénybevételre tervezünk:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mtext mathvariant="normal">üzem</mtext></msub><mo>≤</mo><msub><mi>k</mi><mi>d</mi></msub><mo>⋅</mo><msub><mi>x</mi><mtext mathvariant="normal">névl</mtext></msub><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">x_{\text{üzem}} \le k_d \cdot x_{\text{névl}}(T).</annotation></semantics></math></p>
+<p>Itt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+feszültség, áram, teljesítmény vagy hőmérséklet-különbség,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mtext mathvariant="normal">névl</mtext></msub><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">x_{\text{névl}}(T)</annotation></semantics></math>
+az <strong>adott hőmérsékleten</strong> megengedett érték (az ellenállás
+teljesítménye például egy hőmérséklet felett csökken, lásd <a
+href="el021.html">Teljesítmény, hőfoktényező, feszültségtűrés és
+típusok</a>),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>d</mi></msub><mo>≤</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k_d \le 1</annotation></semantics></math>
+a derating-tényező, dimenzió nélkül. Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mtext mathvariant="normal">üzem</mtext></msub><annotation encoding="application/x-tex">x_{\text{üzem}}</annotation></semantics></math>
+a <strong>legrosszabb</strong> üzemi eset, nem a névleges.</p>
+<p>Miért kell a tartalék? A darabok <strong>szórnak</strong>; az
+alkatrész <strong>öregszik</strong>; <strong>tranziensek</strong>
+jönnek, amelyeket nem mértél; a <strong>hőmérséklet</strong> gyorsítja a
+hibamechanizmusokat; és a számításban is lehet hiba.</p>
+<p>Az irányelv táblázat formájú: alkatrésztípusonként a mennyiség és a
+megengedett arány. Az alábbi <strong>példa</strong> a könyv saját
+munkaszabálya – a valós arányok szervezeti vagy iparági irányelvből
+származnak (ellenőrizendő: a saját cég, megrendelő vagy iparág
+előírása):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Alkatrész</th>
+<th>Mennyiség</th>
+<th>Példa-korlát</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ellenállás</td>
+<td>disszipáció a hőmérsékleten megengedetthez képest</td>
+<td>50 %</td>
+</tr>
+<tr>
+<td>kerámia kondenzátor</td>
+<td>feszültség a névlegeshez képest</td>
+<td>60 %</td>
+</tr>
+<tr>
+<td>elektrolit kondenzátor</td>
+<td>tartós feszültség; hőmérséklet és hullámáram</td>
+<td>80 % (rövid, fogott tranziens: legfeljebb 100 %, vagy a gyártó
+surge-feszültsége)</td>
+</tr>
+<tr>
+<td>MOSFET, dióda</td>
+<td>zárófeszültség (tranzienssel együtt)</td>
+<td>80 %</td>
+</tr>
+<tr>
+<td>félvezető</td>
+<td>záróréteg-hőmérséklet</td>
+<td>legalább 25 K a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mrow><mi>J</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">T_{J,max}</annotation></semantics></math>
+alatt</td>
+</tr>
+</tbody>
+</table>
+<p>A kerámiánál a derating a DC-bias miatti kapacitásvesztést is
+mérsékli (<a href="el024.html">Kondenzátorfajták és dielektrikumok</a>);
+a tényleges kapacitást ettől még külön ki kell számolni.</p>
+<h4 data-number="21.2.3.2" id="tűrésforrások"><span
+class="header-section-number">21.2.3.2</span> Tűrésforrások</h4>
+<p>Egy paraméter eltérése a névlegestől több forrásból áll össze:</p>
+<ol type="1">
+<li><strong>kezdeti tűrés</strong> (például ±1 %);</li>
+<li><strong>hőfokfüggés</strong>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">R</mi></mrow><mo>⋅</mo><mi mathvariant="normal">Δ</mi><mi>T</mi></mrow><annotation encoding="application/x-tex">\mathrm{TCR}\cdot\Delta T</annotation></semantics></math>
+(±100 ppm/K és 45 K esetén ±0,45 %);</li>
+<li><strong>öregedés</strong> és beültetés utáni elcsúszás (a példában
+±0,5 %, mintaadat);</li>
+<li>félvezetőknél a <strong>nagy gyári szórás</strong>: a BJT
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>-ja
+többszörös, a MOSFET
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">U_{GS(th)}</annotation></semantics></math>-ja
+a mintaadatban 0,6 … 1,4 V. Ezekre a kapcsolást érzéketlenné tesszük
+(például emitterellenállás, kapcsolóüzemben bőséges meghajtás).</li>
+</ol>
+<p>Mi történik ezekkel a kapcsolás kimenetén? Ezt a három módszer
+válaszolja meg.</p>
+<h4 data-number="21.2.3.3" id="érzékenység"><span
+class="header-section-number">21.2.3.3</span> Érzékenység</h4>
+<p><strong>Definíció.</strong> A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+kimenet <strong>érzékenysége</strong> az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+paraméterre:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>∂</mi><mi>y</mi><mi>/</mi><mi>∂</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">\partial y/\partial x</annotation></semantics></math>,
+a <strong>parciális derivált</strong>, vagyis a meredekség úgy, hogy
+csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+változik, minden más rögzített. A <strong>relatív</strong> érzékenység
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mstyle displaystyle="true"><mfrac><mi>x</mi><mi>y</mi></mfrac></mstyle><mstyle displaystyle="true"><mfrac><mrow><mi>∂</mi><mi>y</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">S = \dfrac{x}{y}\dfrac{\partial y}{\partial x}</annotation></semantics></math>
+azt mondja meg, hogy 1 % változás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>-ben
+hány %-ot okoz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>-ban
+(dimenzió nélküli).</p>
+<p>Deriválni nem kell tudnod: változtasd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>-et
+egy kicsit, és nézd meg, mennyit mozdult
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>.
+Az osztónál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mspace width="0.167em"></mspace><mi>k</mi></mrow><annotation encoding="application/x-tex">U = U_{be}\,k</annotation></semantics></math>,
+ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">k = R_2/(R_1 + R_2)</annotation></semantics></math>.
+Rövid számolással
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><msub><mi>R</mi><mn>2</mn></msub></msub><mo>=</mo><mn>1</mn><mo>−</mo><mi>k</mi></mrow><annotation encoding="application/x-tex">S_{R_2} = 1 - k</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><msub><mi>R</mi><mn>1</mn></msub></msub><mo>=</mo><mi>−</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>k</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">S_{R_1} = -(1 - k)</annotation></semantics></math>.
+A mi osztónknál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>3</mn><mi>/</mi><mn>16</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1875</mn></mrow><annotation encoding="application/x-tex">k = 3/16 = 0{,}1875</annotation></semantics></math>,
+tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mi>±</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8125</mn></mrow><annotation encoding="application/x-tex">S = \pm 0{,}8125</annotation></semantics></math>:
+ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+1 %-kal nagyobb, a kimenet kb. 0,81 %-kal nő.</p>
+<h4 data-number="21.2.3.4" id="legrosszabb-eset-rss-monte-carlo"><span
+class="header-section-number">21.2.3.4</span> Legrosszabb eset, RSS,
+Monte Carlo</h4>
+<p>A három módszert már ismered: a legrosszabb esetet és a négyzetes
+összegzést (RSS) a <a href="el019.html">Mérési hiba, bizonytalanság és
+jegyzőkönyv</a> alfejezetben mérési bizonytalanságra, a Monte
+Carlo-szimulációt a <a href="el038.html">Szűrőtervezés alapjai:
+rendűség, Butterworth és tűrés</a> alfejezetben szűrőtűrésre használtuk.
+Itt nem definiáljuk újra őket: az új az, hogy ugyanazt az érzékenységi
+tényezőkkel felírt függvényt (az előző szakasz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mi>i</mi></msub><annotation encoding="application/x-tex">S_i</annotation></semantics></math>
+értékei) mindhárom módszerrel vizsgáljuk, és az eredményből döntünk. Kis
+eltéréseknél a legrosszabb eset
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>y</mi><mi>/</mi><mi>y</mi><mo>≈</mo><msub><mo>∑</mo><mi>i</mi></msub><mo stretchy="false" form="prefix">|</mo><msub><mi>S</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">|</mo><mspace width="0.167em"></mspace><msub><mi>δ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\Delta y/y \approx \sum_i |S_i|\,\delta_i</annotation></semantics></math>,
+az RSS
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><msub><mo>∑</mo><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>S</mi><mi>i</mi></msub><mspace width="0.167em"></mspace><msub><mi>δ</mi><mi>i</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{\sum_i (S_i\,\delta_i)^2}</annotation></semantics></math>,
+ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\delta_i</annotation></semantics></math>
+az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>-edik
+paraméter relatív tűrése.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Legrosszabb eset</th>
+<th>RSS</th>
+<th>Monte Carlo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mit ad?</td>
+<td>a tűrésmező szélső kimenetei</td>
+<td>a független hatások becsült sávja</td>
+<td>a kimenet eloszlása, percentilisek, kihozatal</td>
+</tr>
+<tr>
+<td>Mikor érvényes?</td>
+<td>ha a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\delta_i</annotation></semantics></math>
+valódi határok; kis eltérésnél a lineáris közelítés, egyébként a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mi>n</mi></msup><annotation encoding="application/x-tex">2^n</annotation></semantics></math>
+sarok</td>
+<td>ha a források függetlenek és nagyjából szimmetrikusak</td>
+<td>ha ismered a (valós) eloszlásokat</td>
+</tr>
+<tr>
+<td>Garancia?</td>
+<td>igen, ha a tűrések igazak</td>
+<td>nem, csak becslés</td>
+<td>nem, az eloszlásfeltevéstől függ</td>
+</tr>
+</tbody>
+</table>
+<p>Gondolkodj előre: a Monte Carlo 20 000 mintájának legszélső értéke
+eléri-e a legrosszabb eset határát, ha hat független tűrésforrás
+van?</p>
+<figure id="fig-el066-tures-modszerek">
+<div class="fig-interactive"><iframe src="figures/html/el066-tures-modszerek.html" title="Két hisztogram: 120 kiloohmnál az eloszlás felső vége a legkisebb referencia fölé nyúlik, a legrosszabb eset 3,101-től 3,301 voltig terjed; 130 kiloohmnál 2,906-től 3,096 voltig, teljesen a határ alatt" loading="lazy" style="width:100%;border:0;height:560px"></iframe><noscript><img src="figures/img/el066-tures-modszerek.png" style="width:90.0%"
+alt="Két hisztogram: 120 kiloohmnál az eloszlás felső vége a legkisebb referencia fölé nyúlik, a legrosszabb eset 3,101-től 3,301 voltig terjed; 130 kiloohmnál 2,906-től 3,096 voltig, teljesen a határ alatt" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el066-tures-modszerek.png" style="width:90.0%"
+alt="Két hisztogram: 120 kiloohmnál az eloszlás felső vége a legkisebb referencia fölé nyúlik, a legrosszabb eset 3,101-től 3,301 voltig terjed; 130 kiloohmnál 2,906-től 3,096 voltig, teljesen a határ alatt" /></details></div>
+<figcaption>Az osztó kimenetének eloszlása a két R1 értékkel, a
+legrosszabb eset és az RSS határaival</figcaption>
+</figure>
+<p>Nem: a hat forrás mindegyikének egyszerre a szélére kellene esnie, ez
+ritka. A 130 kΩ-os osztónál az eredmények (egyenletes eloszlás, 20 000
+minta, mag: 65):</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Módszer</th>
+<th>Alsó</th>
+<th>Felső</th>
+<th>Mit mond?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>legrosszabb eset</td>
+<td>2,906 V</td>
+<td>3,096 V</td>
+<td>ennél rosszabb nem lehet (ha a tűrések igazak)</td>
+</tr>
+<tr>
+<td>RSS</td>
+<td>2,958 V</td>
+<td>3,042 V</td>
+<td>független hatások „tipikus szélső” sávja</td>
+</tr>
+<tr>
+<td>Monte Carlo</td>
+<td>2,922 V</td>
+<td>3,080 V</td>
+<td>a húzott minták szélsői – az eloszlásfeltevéstől függenek</td>
+</tr>
+</tbody>
+</table>
+<p>Mikor melyiket használd? Ahol a túllépés károsodást vagy biztonsági
+gondot okoz (feszültség a bemeneten, hőmérséklet), <strong>legrosszabb
+esettel</strong> dönts. Ha egy nagy sorozatban a kihozatal (a határon
+belüli darabok aránya) a kérdés, és ismered az eloszlásokat, a
+<strong>Monte Carlo</strong> ad választ. Az <strong>RSS</strong> gyors
+becslés, és megmutatja a domináns hibaforrást.</p>
+<p>Egy fontos kivétel a függetlenség alól: ha két ellenállás <strong>egy
+tokból vagy egy tételből</strong> származik, a hőfokfüggésük együtt jár.
+Az osztó arányát a <strong>tracking</strong> (a két érték együttfutása)
+nem változtatja: az illesztett pár hőfoktagja kiesik. Fordítva is igaz:
+ha a hatások egy irányba korreláltak, az RSS alábecsli a hibát.</p>
+<h4 data-number="21.2.3.5" id="melyik-tag-számít"><span
+class="header-section-number">21.2.3.5</span> Melyik tag számít?</h4>
+<p>Most a mért <strong>bemeneti feszültség</strong> hibáját nézzük: a
+mikrovezérlő a kódból
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>A</mi><mi>D</mi><mi>C</mi></mrow></msub><mi>/</mi><msub><mi>k</mi><mtext mathvariant="normal">névl</mtext></msub></mrow><annotation encoding="application/x-tex">U_{be} = U_{ADC}/k_{\text{névl}}</annotation></semantics></math>
+alapján számol, és 3,3 V-os referenciát feltételez. A relatív hiba kis
+eltéréseknél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mi>k</mi><mi>/</mi><mi>k</mi><mo>−</mo><mi>δ</mi><msub><mi>U</mi><mtext mathvariant="normal">ref</mtext></msub><mi>/</mi><msub><mi>U</mi><mtext mathvariant="normal">ref</mtext></msub></mrow><annotation encoding="application/x-tex">\delta k/k - \delta U_{\text{ref}}/U_{\text{ref}}</annotation></semantics></math>.</p>
+<figure id="fig-el066-erzekenyseg">
+<img src="figures/img/el066-erzekenyseg.png" style="width:90.0%"
+alt="Oszlopdiagram: a referencia 2 százalékos hibája a négyzetes összeg 68 százaléka, a két ellenállás kezdeti tűrése 11-11 százalék, az öregedés és a hőfokfüggés a maradék" />
+<figcaption>A bemeneti feszültség mérési hibájának összetevői és
+részesedésük a négyzetes összegből</figcaption>
+</figure>
+<p>A ±2 %-os referencia adja a négyzetes összeg 68 %-át. Pontosabb
+ellenállás itt keveset segít; a referenciát kell javítani (vagy a mérést
+kalibrálni, <a href="el064.html">Érzékelők illesztése és a jelút
+hibaköltségvetése</a>). Az eredő: legrosszabb esetben −5,0 … +5,3 %, RSS
+szerint ±2,4 %.</p>
+<p><strong>Továbbvitt eredmény.</strong> Minden alkatrésznél a
+legrosszabb üzemi igénybevételt az irányelv szerinti derating-határhoz
+mérjük (táblázatban), a pontosságot és a határsértést pedig ugyanarra a
+függvényre legrosszabb esettel, RSS-sel és Monte Carlóval vizsgáljuk; a
+domináns tagot az érzékenység mutatja meg. Ezt használja a <a
+href="el078.html">Követelményektől a blokkdiagramig</a>, a <a
+href="el080.html">Szimuláció és ellenőrzés</a>, a <a
+href="el081.html">Tervezési átvizsgálás és átadás a
+NYÁK-tervezésnek</a>, az <a href="el082.html">1. záróprojekt: védett
+tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a> és a <a href="el083.html">2.
+záróprojekt: érzékelő-illesztő és mérőlánc</a>.</p>
+<h4 data-number="21.2.3.6" id="meghibásodási-ráta"><span
+class="header-section-number">21.2.3.6</span> Meghibásodási ráta</h4>
+<p><strong>Definíció.</strong> A <strong>meghibásodási ráta</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+annak mértéke, hogy a még működő darabok időegység alatt mekkora hányada
+hibásodik meg. Egysége 1/h; elterjedt egység a <strong>FIT</strong>
+(failures in time): 1 FIT = 1 hiba
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>9</mn></msup><annotation encoding="application/x-tex">10^9</annotation></semantics></math>
+üzemórára.</p>
+<p>Ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+állandó, a még működők aránya exponenciálisan fogy (ahogy a kisülő
+kondenzátor feszültsége, <a href="el029.html">RC és RL töltés–kisütés,
+időállandó</a>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>λ</mi><mi>t</mi></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">MTBF</mtext><mo>=</mo><mfrac><mn>1</mn><mi>λ</mi></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">R(t) = e^{-\lambda t}, \qquad \text{MTBF} = \frac{1}{\lambda}.</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R(t)</annotation></semantics></math>
+a <strong>megbízhatóság</strong> (túlélési valószínűség), dimenzió
+nélkül;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\lambda t</annotation></semantics></math>
+is dimenzió nélküli. Az <strong>MTBF</strong> (mean time between
+failures, két hiba közti átlagos idő) a ráta reciproka. Ha a készülék
+bármely alkatrészének hibája a készülék hibája (soros rendszer), a ráták
+<strong>összeadódnak</strong>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mo>∑</mo><msub><mi>λ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\lambda = \sum \lambda_i</annotation></semantics></math>.</p>
+<p>Az MTBF nem élettartam. Ha egy modul MTBF-je 500 év, az nem azt
+jelenti, hogy 500 évig működik, hanem azt, hogy sok darabból a hasznos
+élettartam alatt évente kb. 1/500 hibásodik meg.</p>
+<h4 data-number="21.2.3.7" id="a-kádgörbe"><span
+class="header-section-number">21.2.3.7</span> A kádgörbe</h4>
+<figure id="fig-el066-kadgorbe">
+<img src="figures/img/el066-kadgorbe.png" style="width:85.0%"
+alt="U alakú görbe: kezdetben magas, a korai hibák miatt csökkenő ráta, hosszú közel állandó szakasz, majd az elhasználódás miatt emelkedő ráta; a három összetevő külön vonalként" />
+<figcaption>A meghibásodási ráta kádgörbéje (szemléltető, relatív
+egységben)</figcaption>
+</figure>
+<p>A <strong>kádgörbe</strong> (bathtub curve) három összetevő összege:
+a <strong>korai hibák</strong> (gyártási gyengeségek; a gyártó vagy a
+bejáratás szűri), a <strong>véletlen hibák</strong> közel állandó rátája
+(erre érvényes az exponenciális képlet és a FIT) és az
+<strong>elhasználódás</strong>. Az ábra alakja jellegzetes, de nem
+minden alkatrészre igaz; a számok tetszőlegesek.</p>
+<h4 data-number="21.2.3.8" id="hőmérséklet-és-élettartam"><span
+class="header-section-number">21.2.3.8</span> Hőmérséklet és
+élettartam</h4>
+<p>Sok kémiai és fizikai hibamechanizmus gyorsul a hőmérséklettel az
+<strong>Arrhenius-összefüggés</strong> szerint:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi>F</mi><mo>=</mo><mrow><mi>exp</mi><mo>&#8289;</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><msub><mi>E</mi><mi>a</mi></msub><msub><mi>k</mi><mi>B</mi></msub></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><msub><mi>T</mi><mtext mathvariant="normal">üzem</mtext></msub></mfrac><mo>−</mo><mfrac><mn>1</mn><msub><mi>T</mi><mtext mathvariant="normal">teszt</mtext></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">AF = \exp\left[\frac{E_a}{k_B}\left(\frac{1}{T_{\text{üzem}}} - \frac{1}{T_{\text{teszt}}}\right)\right].</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">AF</annotation></semantics></math>
+a gyorsítási tényező (dimenzió nélkül),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>a</mi></msub><annotation encoding="application/x-tex">E_a</annotation></semantics></math>
+az aktiválási energia (eV, mechanizmusfüggő feltevés),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>B</mi></msub><annotation encoding="application/x-tex">k_B</annotation></semantics></math>
+a Boltzmann-állandó (8,62·10⁻⁵ eV/K), a hőmérsékletek
+<strong>kelvinben</strong>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>a</mi></msub><annotation encoding="application/x-tex">E_a</annotation></semantics></math>
+= 0,7 eV, 55 °C üzem és 125 °C teszt mellett
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi>F</mi><mo>≈</mo><mn>78</mn></mrow><annotation encoding="application/x-tex">AF \approx 78</annotation></semantics></math>:
+a tesztben eltelt 1 óra kb. 78 üzemórának felel meg – ha a feltevés
+igaz. Egy mechanizmusra becsült tényező más mechanizmusra nem vihető
+át.</p>
+<p>Néhány alkatrész nem véletlenszerűen, hanem
+<strong>elhasználódással</strong> megy tönkre, és ezek szabják meg a
+készülék élettartamát:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Alkatrész</th>
+<th>Mi fogy</th>
+<th>Mitől gyorsul</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>elektrolit kondenzátor</td>
+<td>elektrolit (nő az ESR)</td>
+<td>hőmérséklet, hullámáram (<a href="el025.html">A valós kondenzátor:
+ESR, ESL, önrezonancia, élettartam</a>)</td>
+</tr>
+<tr>
+<td>relé, kapcsoló</td>
+<td>érintkezők, mechanika</td>
+<td>kapcsolásszám, induktív terhelés ívkisülése</td>
+</tr>
+<tr>
+<td>optocsatoló</td>
+<td>a LED fénye (csökken az áramátvitel)</td>
+<td>LED-áram, hőmérséklet</td>
+</tr>
+<tr>
+<td>ventilátor</td>
+<td>csapágy</td>
+<td>hőmérséklet, por</td>
+</tr>
+<tr>
+<td>akkumulátor</td>
+<td>kapacitás</td>
+<td>töltési ciklus, hőmérséklet</td>
+</tr>
+</tbody>
+</table>
+<p>Formális megbízhatóságbecslő módszerek is vannak (például
+MIL-HDBK-217, IEC 61709; ellenőrizendő: a hatályos kiadás); eredményük
+erősen függ a feltett adatoktól, a könyv nem tárgyalja őket.</p>
+<p><strong>Továbbvitt eredmény.</strong> Az élettartamot jellemzően
+néhány elhasználódó alkatrész korlátozza (elektrolit kondenzátor,
+optocsatoló, ventilátor, relé), a hőmérséklet erősen gyorsítja; ezeket a
+terv átvizsgálásakor külön kell becsülni (<a href="el081.html">Tervezési
+átvizsgálás és átadás a NYÁK-tervezésnek</a>).</p>
+<h3 data-number="21.2.4"
+id="kézi-számpélda-osztó-előtét-élettartam"><span
+class="header-section-number">21.2.4</span> Kézi számpélda: osztó,
+előtét, élettartam</h3>
+<p><strong>A) Legrosszabb eset kézzel.</strong> Mindkét ellenállás
+eltérése legfeljebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>45</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>95</mn></mrow><annotation encoding="application/x-tex">1 + 0{,}45 + 0{,}5 = 1{,}95</annotation></semantics></math>
+%. A kimenet akkor a legnagyobb, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+nagy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>0195</mn><mo>=</mo><mn>30</mn><mtext mathvariant="normal">,</mtext><mn>585</mn></mrow><annotation encoding="application/x-tex">30 \cdot 1{,}0195 = 30{,}585</annotation></semantics></math>
+kΩ) és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+kicsi
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>130</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9805</mn><mo>=</mo><mn>127</mn><mtext mathvariant="normal">,</mtext><mn>47</mn></mrow><annotation encoding="application/x-tex">130 \cdot 0{,}9805 = 127{,}47</annotation></semantics></math>
+kΩ):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">max</mtext></msub><mo>=</mo><mn>16</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>⋅</mo><mfrac><mrow><mn>30</mn><mtext mathvariant="normal">,</mtext><mn>585</mn></mrow><mrow><mn>127</mn><mtext mathvariant="normal">,</mtext><mn>47</mn><mo>+</mo><mn>30</mn><mtext mathvariant="normal">,</mtext><mn>585</mn></mrow></mfrac><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>096</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">U_{\text{max}} = 16\,\mathrm{V}\cdot\frac{30{,}585}{127{,}47 + 30{,}585} = 3{,}096\,\mathrm{V}.</annotation></semantics></math></p>
+<p>A legkisebb:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mo>⋅</mo><mn>29</mn><mtext mathvariant="normal">,</mtext><mn>415</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>132</mn><mtext mathvariant="normal">,</mtext><mn>54</mn><mo>+</mo><mn>29</mn><mtext mathvariant="normal">,</mtext><mn>415</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>906</mn></mrow><annotation encoding="application/x-tex">16 \cdot 29{,}415/(132{,}54 + 29{,}415) = 2{,}906</annotation></semantics></math>
+V. A 3,096 V a 3,234 V-os legkisebb referencia alatt marad, 138 mV
+tartalékkal. (Az <a href="el020.html">E-sorok, tűrés és jelölések</a>
+alfejezetben csak az 1 %-os kezdeti tűréssel számolt 2,95 … 3,05 V sáv
+most a hőfokkal és az öregedéssel kétszer olyan széles.) A 120 kΩ-os
+változatnál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">max</mtext></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>301</mn></mrow><annotation encoding="application/x-tex">U_{\text{max}} = 3{,}301</annotation></semantics></math>
+V: még a névleges 3,3 V-os referenciát is túllépi.</p>
+<p>Józanész-ellenőrzés az érzékenységgel:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mi>/</mi><mi>U</mi><mo>≈</mo><mn>2</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8125</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>95</mn><mspace width="0.167em"></mspace><mi>%</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>17</mn></mrow><annotation encoding="application/x-tex">\Delta U/U \approx 2\cdot 0{,}8125\cdot 1{,}95\,\% = 3{,}17</annotation></semantics></math>
+%, azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0317</mn><mo>=</mo><mn>95</mn></mrow><annotation encoding="application/x-tex">3{,}0 \cdot 0{,}0317 = 95</annotation></semantics></math>
+mV – egyezik a legrosszabb eset 95 mV-os fél sávjával.</p>
+<p>RSS:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8125</mn><mo>⋅</mo><msqrt><mrow><mn>2</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msup><mn>1</mn><mn>2</mn></msup><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>45</mn><mn>2</mn></msup><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>5</mn><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow></msqrt><mspace width="0.167em"></mspace><mi>%</mi><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>38</mn></mrow><annotation encoding="application/x-tex">0{,}8125\cdot\sqrt{2\,(1^2 + 0{,}45^2 + 0{,}5^2)}\,\% = 1{,}38</annotation></semantics></math>
+%, vagyis ±41,5 mV.</p>
+<p><strong>B) Derating az előtéten</strong> (ugyanaz a döntés, mint a <a
+href="el021.html">Teljesítmény, hőfoktényező, feszültségtűrés és
+típusok</a> alfejezetben, most a táblázat egy soraként). A 2 kΩ-os
+tápjelző-előtét 16 V-nál és 2 V LED-feszültségnél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>16</mn><mo>−</mo><mn>2</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mi>/</mi><mn>2000</mn><mo>=</mo><mn>98</mn></mrow><annotation encoding="application/x-tex">P = (16 - 2)^2/2000 = 98</annotation></semantics></math>
+mW-ot disszipál. 60 °C-on a mintaadat-derating (70 °C-ig névleges) még
+nem csökkent: 0603 (100 mW) esetén 98 %, 0805 (125 mW) esetén 78 % –
+mindkettő sérti az 50 %-os példa-korlátot. 1206 (250 mW): 39 %,
+<strong>megfelel</strong>.</p>
+<figure>
+<img src="assets/el066-diagram-2.png"
+alt="A tápjelző LED előtétje 16 V-nál - R1 disszipációja a legnagyobb bemeneti feszültségen számítandó" />
+<figcaption aria-hidden="true">A tápjelző LED előtétje 16 V-nál - R1
+disszipációja a legnagyobb bemeneti feszültségen számítandó</figcaption>
+</figure>
+<p><strong>C) Megbízhatóság (mintaadat).</strong> A modul alkatrészeinek
+összege 209,5 FIT (a kódban tételesen). MTBF
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><msup><mn>10</mn><mn>9</mn></msup><mi>/</mi><mn>209</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>77</mn><mo>⋅</mo><msup><mn>10</mn><mn>6</mn></msup></mrow><annotation encoding="application/x-tex">= 10^9/209{,}5 = 4{,}77\cdot 10^6</annotation></semantics></math>
+h (kb. 545 év). Öt év folyamatos üzem (43 800 h) alatt a hibás arány
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>209</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>⋅</mo><mn>43</mn><mspace width="0.167em"></mspace><mn>800</mn></mrow></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>91</mn></mrow><annotation encoding="application/x-tex">1 - e^{-209{,}5\cdot 10^{-9}\cdot 43\,800} = 0{,}91</annotation></semantics></math>
+%: ezer darabból kb. 9.</p>
+<p>A modul elhasználódó elemei viszont: az elektrolit kondenzátor (2000
+h 105 °C-on, 60 °C környezet + 5 K önmelegedés):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2000</mn><mo>⋅</mo><msup><mn>2</mn><mrow><mo stretchy="false" form="prefix">(</mo><mn>105</mn><mo>−</mo><mn>65</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>10</mn></mrow></msup><mo>=</mo><mn>32</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">2000 \cdot 2^{(105 - 65)/10} = 32\,000</annotation></semantics></math>
+h (3,7 év); és egy relé, amelynek elektromos élettartama 100 000
+kapcsolás (mintaadat): óránként 20 kapcsolásnál 5000 h, kb. 7 hónap. A
+FIT-összeg erről semmit sem mond.</p>
+<h3 data-number="21.2.5" id="kód"><span
+class="header-section-number">21.2.5</span> Kód</h3>
+<p>Az <code>elkit.budget</code> ugyanarra a függvényre futtatja a három
+módszert; a derating-táblát és a megbízhatósági számítást a fejezet
+saját modulja adja.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> budget <span class="im">as</span> bg, extra_elch20 <span class="im">as</span> ex</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> uadc(a1, t1, g1, a2, t2, g2):                  <span class="co"># a: kezdeti, t: hőfok, g: öregedés</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ex.u_adc(<span class="fl">16.0</span>, <span class="fl">130e3</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> a1 <span class="op">+</span> t1 <span class="op">+</span> g1), <span class="fl">30e3</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> a2 <span class="op">+</span> t2 <span class="op">+</span> g2))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>lim <span class="op">=</span> [<span class="fl">0.01</span>, <span class="fl">0.0045</span>, <span class="fl">0.005</span>] <span class="op">*</span> <span class="dv">2</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>nev <span class="op">=</span> [<span class="st">&quot;a1&quot;</span>, <span class="st">&quot;t1&quot;</span>, <span class="st">&quot;g1&quot;</span>, <span class="st">&quot;a2&quot;</span>, <span class="st">&quot;t2&quot;</span>, <span class="st">&quot;g2&quot;</span>]</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>par <span class="op">=</span> [bg.absolute(n, <span class="fl">0.0</span>, d) <span class="cf">for</span> n, d <span class="kw">in</span> <span class="bu">zip</span>(nev, lim)]</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(bg.analyze(uadc, par, n<span class="op">=</span><span class="dv">20000</span>, seed<span class="op">=</span><span class="dv">65</span>).table(<span class="st">&quot;V&quot;</span>, <span class="dv">4</span>))</span></code></pre></div>
+<pre class="text"><code>módszer                         alsó       felső     fél sáv  [V]
+legrosszabb eset               2.906       3.096      0.0951
+négyzetes összeg               2.958       3.042      0.0415
+Monte Carlo (20000)            2.922        3.08       0.079
+névleges: 3, MC átlag: 3, MC szórás: 0.0241, mag: 65</code></pre>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> [ex.Stress(<span class="st">&quot;LED-előtét 0805&quot;</span>, <span class="st">&quot;P&quot;</span>, <span class="fl">0.098</span>, <span class="fl">0.125</span>, <span class="fl">0.5</span>, <span class="st">&quot;W&quot;</span>),</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>        ex.Stress(<span class="st">&quot;LED-előtét 1206&quot;</span>, <span class="st">&quot;P&quot;</span>, <span class="fl">0.098</span>, <span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="st">&quot;W&quot;</span>),</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        ex.Stress(<span class="st">&quot;sönt, 2 A&quot;</span>, <span class="st">&quot;P&quot;</span>, <span class="fl">0.2</span>, <span class="fl">1.0</span>, <span class="fl">0.5</span>, <span class="st">&quot;W&quot;</span>),</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        ex.Stress(<span class="st">&quot;MN1, tranziens&quot;</span>, <span class="st">&quot;U_DS&quot;</span>, <span class="fl">30.45</span>, <span class="fl">40.0</span>, <span class="fl">0.8</span>, <span class="st">&quot;V&quot;</span>),</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        ex.Stress(<span class="st">&quot;5 V-os kimeneti C&quot;</span>, <span class="st">&quot;U&quot;</span>, <span class="fl">5.15</span>, <span class="fl">10.0</span>, <span class="fl">0.6</span>, <span class="st">&quot;V&quot;</span>)]</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(ex.derating_table(rows))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>fit <span class="op">=</span> ex.total_fit()</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>fit<span class="sc">}</span><span class="ss"> FIT, MTBF = </span><span class="sc">{</span>ex<span class="sc">.</span>mtbf_hours(fit)<span class="sc">:.3g}</span><span class="ss"> h, &quot;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;5 év alatt hibás: </span><span class="sc">{</span>ex<span class="sc">.</span>failure_probability(fit, <span class="dv">43800</span>)<span class="sc">:.2%}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>alkatrész               mennyiség      igény  névleges  arány  korlát  eredmény
+LED-előtét 0805         P              98 mW    125 mW    78%     50%  NEM FELEL MEG
+LED-előtét 1206         P              98 mW    250 mW    39%     50%  rendben
+sönt, 2 A               P             200 mW       1 W    20%     50%  rendben
+MN1, tranziens          U_DS          30.4 V      40 V    76%     80%  rendben
+5 V-os kimeneti C       U             5.15 V      10 V    52%     60%  rendben
+209.5 FIT, MTBF = 4.77e+06 h, 5 év alatt hibás: 0.91%</code></pre>
+<h3 data-number="21.2.6" id="próbáld-ki"><span
+class="header-section-number">21.2.6</span> Próbáld ki</h3>
+<ol type="1">
+<li>Állítsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>-et
+120 kΩ-ra: a Monte Carlo-minták kb. tizede a „referencia fölött” sávba
+kerül, a legrosszabb maximum 3,301 V. Vissza 130 kΩ-ra: a sáv üres.</li>
+<li>Növeld a TCR-t 200 ppm/K-re és ΔT-t 65 K-re, nézd a legrosszabb eset
+és az RSS távolságát; majd kapcsold be az „illesztett pár”
+jelölőnégyzetet. Az arányon a hőfok hatása eltűnik, mert
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+egyformán változik.</li>
+<li>Válts normális eloszlásra: a hisztogram keskenyebb, a Monte Carlo
+szélsői beljebb vannak. A legrosszabb eset <strong>nem
+változott</strong> – az csak a határoktól függ.</li>
+<li>Állíts 500 mintát, és nyomd többször az „új minta” gombot: a szélsők
+ugrálnak, az átlagos alak állandó. Ezért nem helyettesíti a Monte Carlo
+szélsője a legrosszabb esetet.</li>
+</ol>
+<h3 data-number="21.2.7" id="tipikus-hibák"><span
+class="header-section-number">21.2.7</span> Tipikus hibák</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tünet</th>
+<th>Ok</th>
+<th>Javítás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Néhány darab ADC-je telítődik</td>
+<td>névleges értékekkel ellenőrzött határ</td>
+<td>legrosszabb eset, a referencia tűrésével együtt</td>
+</tr>
+<tr>
+<td>Az ellenállás elszíneződik</td>
+<td>derating a névleges, nem a legrosszabb bemenettel</td>
+<td>a maximális tápfeszültséggel és hőmérsékleten számolni</td>
+</tr>
+<tr>
+<td>„Monte Carlóval rendben volt”, a gyártásban mégsem</td>
+<td>rossz eloszlásfeltevés, korreláció figyelmen kívül</td>
+<td>a határokra legrosszabb eset, az eloszlás indoklása</td>
+</tr>
+<tr>
+<td>Drága 0,1 %-os ellenállás, a hiba alig javul</td>
+<td>nem a domináns tagot javították</td>
+<td>érzékenységanalízis, előbb a referencia</td>
+</tr>
+<tr>
+<td>„500 év MTBF, tehát sosem romlik el”</td>
+<td>MTBF és élettartam összekeverése</td>
+<td>az elhasználódó alkatrészek külön becslése</td>
+</tr>
+</tbody>
+</table>
+<p>Gyakori félreértés: „a derating túlbiztosítás, csak pénzkidobás”. A
+tartalék egy része fizikai szükségszerűség (tranziens, öregedés), és a
+nagyobb tok vagy feszültségosztály gyakran fillérekbe kerül; az
+aránytalanul nagy tartalék viszont valóban pazarlás, vagy új hibát hoz
+(nagyobb parazita, drágább alkatrész) – ezért indokoljuk.</p>
+<h3 data-number="21.2.8" id="önellenőrzés"><span
+class="header-section-number">21.2.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mi a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>d</mi></msub><annotation encoding="application/x-tex">k_d</annotation></semantics></math>
+derating-tényező, és melyik üzemi értékkel hasonlítjuk össze?</li>
+<li>Miért lehet az RSS-sáv jóval keskenyebb a legrosszabb esetnél?</li>
+<li>Mikor becsüli alá a hibát az RSS?</li>
+<li>Mit mutat meg az érzékenységelemzés?</li>
+<li>Mi a különbség az MTBF és az élettartam között?</li>
+</ol>
+<h3 data-number="21.2.9" id="feladatok"><span
+class="header-section-number">21.2.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> A sönt (50 mΩ, 1 W) 4 A-es hibaáramot kap.
+Mekkora a teljesítmény-kihasználtság, és megfelel-e az 50 %-os
+példa-korlátnak?</li>
+<li><strong>(A)</strong> Egy készülékben 100 darab 0,5 FIT-es és 2 darab
+50 FIT-es alkatrész van. Mekkora a ráta, az MTBF, és 3000 darabból
+várhatóan hány hibásodik meg 2 év folyamatos üzem alatt?</li>
+<li><strong>(B)</strong> A bemenetfigyelés hibáját csökkenteni kell.
+Hasonlítsd össze (kóddal vagy kézzel RSS-sel): (a) 0,1 %-os ellenállás,
+25 ppm/K TCR, 0,05 % öregedés, az eredeti ±2 %-os referenciával; (b)
+eredeti ellenállások, ±0,2 %-os külső referencia; (c) mindkettő.</li>
+<li><strong>(B)</strong> Egy kimeneti elektrolit kondenzátor adatlapja:
+5000 h 105 °C-on. A környezet 55 °C, az önmelegedés 10 K. Becsüld meg az
+élettartamot években. Mit jelent, ha az önmelegedés 20 K?</li>
+<li><strong>(C, programozós)</strong> Keresd meg programmal a legkisebb
+E24-es
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+értéket
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+= 30 kΩ), amellyel a kimenet 16 V-nál legrosszabb esetben sem lépi túl a
+3,234 V-ot. Miért a <strong>legkisebbet</strong> keressük?</li>
+<li><strong>(C)</strong> A 120 kΩ-os osztónál Monte Carlóval a minták
+hány százaléka lépi túl a 3,3 V-ot (mag: 65, 20 000 minta)? Miért
+veszélyes erre hivatkozva elfogadni a tervet?</li>
+</ol>
+<h3 data-number="21.2.10" id="rövid-összefoglaló"><span
+class="header-section-number">21.2.10</span> Rövid összefoglaló</h3>
+<p>A <strong>derating</strong> a legrosszabb üzemi igénybevételt a
+hőmérsékleten megengedett érték egy hányada alatt tartja; a hányad
+irányelvből jön. A tűrés a kezdeti eltérésből, a hőfokfüggésből, az
+öregedésből és a félvezetők szórásából áll. A <strong>legrosszabb
+eset</strong> a tűrések határain belül garanciát ad, az
+<strong>RSS</strong> független hatásokra szűkebb becslést, a
+<strong>Monte Carlo</strong> a feltett eloszlásokból eloszlást; az
+<strong>érzékenység</strong> mutatja a domináns tagot, a
+bemenetfigyelésnél a referenciát. A derating-ellenőrzés és a
+tűrésanalízis a <a href="el078.html">Követelményektől a
+blokkdiagramig</a> és <a href="el080.html">Szimuláció és
+ellenőrzés</a>–<a href="el083.html">2. záróprojekt: érzékelő-illesztő és
+mérőlánc</a> alapja. A <strong>FIT</strong> és az <strong>MTBF</strong>
+csak közel állandó rátára érvényes, és nem élettartam; a
+<strong>kádgörbe</strong> korai, véletlen és elhasználódási szakaszt
+mutat. Az élettartamot elektrolit kondenzátor, relé, optocsatoló vagy
+ventilátor korlátozhatja, a hőmérséklet gyorsítja az öregedést (<a
+href="el081.html">Tervezési átvizsgálás és átadás a
+NYÁK-tervezésnek</a>).</p>
+<h3 data-number="21.2.11" id="megoldások"><span
+class="header-section-number">21.2.11</span> Megoldások</h3>
+<h4 data-number="21.2.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">21.2.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>A megengedett igénybevétel hányada a névleges (hőmérsékletre
+korrigált) értékhez képest; a legrosszabb üzemi értékkel vetjük
+össze.</li>
+<li>Mert független, véletlen eltéréseknél ritka, hogy mind egyszerre a
+legrosszabb irányba essen.</li>
+<li>Ha a források korreláltak (például azonos irányú hőfok- vagy
+öregedési hatás), vagy az eloszlás nem a névleges köré rendeződik
+(eltolt gyártási átlag).</li>
+<li>Azt, melyik paraméter mennyire befolyásolja a kimenetet – ott
+érdemes javítani.</li>
+<li>Az MTBF a véletlen hibák rátájának reciproka sok darabra; az
+élettartam az elhasználódásig tartó idő.</li>
+</ol>
+<h4 data-number="21.2.11.2" id="feladatmegoldások"><span
+class="header-section-number">21.2.11.2</span> Feladatmegoldások</h4>
+<ol type="1">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><mi>R</mi><mo>=</mo><mn>16</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>05</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">P = I^2R = 16 \cdot 0{,}05 = 0{,}8</annotation></semantics></math>
+W, azaz 80 %. Nem felel meg az 50 %-nak (bár a névleges 1 W alatt van):
+rövid ideig tartó hiba esetén az impulzusterhelhetőséget kell vizsgálni,
+tartós 4 A-nél nagyobb teljesítményű sönt kell.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>100</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>+</mo><mn>2</mn><mo>⋅</mo><mn>50</mn><mo>=</mo><mn>150</mn></mrow><annotation encoding="application/x-tex">\lambda = 100 \cdot 0{,}5 + 2 \cdot 50 = 150</annotation></semantics></math>
+FIT. MTBF
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><msup><mn>10</mn><mn>9</mn></msup><mi>/</mi><mn>150</mn><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>67</mn><mo>⋅</mo><msup><mn>10</mn><mn>6</mn></msup></mrow><annotation encoding="application/x-tex">= 10^9/150 = 6{,}67\cdot 10^6</annotation></semantics></math>
+h. 2 év = 17 520 h;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>150</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>⋅</mo><mn>17</mn><mspace width="0.167em"></mspace><mn>520</mn></mrow></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>262</mn></mrow><annotation encoding="application/x-tex">p = 1 - e^{-150\cdot 10^{-9}\cdot 17\,520} = 0{,}262</annotation></semantics></math>
+%, 3000 darabból kb. 7,9, azaz kb. 8.</li>
+<li>Relatív RSS az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><annotation encoding="application/x-tex">U_{be}</annotation></semantics></math>-hibára:
+eredeti ±2,43 %. (a) ±2,01 % – a referencia dominál; (b) ±1,40 %; (c)
+±0,27 %. Legrosszabb esetben (b) −3,32 … +3,41 %, (c) −0,62 … +0,63 %.
+Tanulság: előbb a domináns tagot javítjuk, a nagy nyereséghez mindkettő
+kell.</li>
+</ol>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> budget <span class="im">as</span> bg</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> hiba(a1, t1, g1, a2, t2, g2, uref):            <span class="co"># a mért U_be relatív hibája, %</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> ex.u_adc(<span class="fl">1.0</span>, <span class="fl">130e3</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> a1 <span class="op">+</span> t1 <span class="op">+</span> g1), <span class="fl">30e3</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> a2 <span class="op">+</span> t2 <span class="op">+</span> g2))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (k <span class="op">/</span> (<span class="dv">3</span> <span class="op">/</span> <span class="dv">16</span>) <span class="op">*</span> <span class="fl">3.3</span> <span class="op">/</span> uref <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> <span class="dv">100</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> nev, r, u <span class="kw">in</span> ((<span class="st">&quot;eredeti&quot;</span>, (<span class="fl">0.01</span>, <span class="fl">0.0045</span>, <span class="fl">0.005</span>), <span class="fl">0.066</span>),</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>                  (<span class="st">&quot;(a)&quot;</span>, (<span class="fl">0.001</span>, <span class="fl">0.001125</span>, <span class="fl">0.0005</span>), <span class="fl">0.066</span>),</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>                  (<span class="st">&quot;(b)&quot;</span>, (<span class="fl">0.01</span>, <span class="fl">0.0045</span>, <span class="fl">0.005</span>), <span class="fl">0.0066</span>),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>                  (<span class="st">&quot;(c)&quot;</span>, (<span class="fl">0.001</span>, <span class="fl">0.001125</span>, <span class="fl">0.0005</span>), <span class="fl">0.0066</span>)):</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> [bg.absolute(n, <span class="fl">0.0</span>, d) <span class="cf">for</span> n, d <span class="kw">in</span> <span class="bu">zip</span>(<span class="st">&quot;a1 t1 g1 a2 t2 g2&quot;</span>.split(), r <span class="op">*</span> <span class="dv">2</span>)]</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    p.append(bg.absolute(<span class="st">&quot;uref&quot;</span>, <span class="fl">3.3</span>, u))</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    w, s <span class="op">=</span> bg.wca(hiba, p), bg.rss(hiba, p)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>nev<span class="sc">:&lt;8}</span><span class="ss"> RSS ±</span><span class="sc">{</span>s<span class="sc">.</span>half_width<span class="sc">:.2f}</span><span class="ss"> %, WCA </span><span class="sc">{</span>w<span class="sc">.</span>minimum<span class="sc">:+.2f}</span><span class="ss"> … </span><span class="sc">{</span>w<span class="sc">.</span>maximum<span class="sc">:+.2f}</span><span class="ss"> %&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>eredeti  RSS ±2.43 %, WCA -5.03 … +5.31 %
+(a)      RSS ±2.01 %, WCA -2.38 … +2.48 %
+(b)      RSS ±1.40 %, WCA -3.32 … +3.41 %
+(c)      RSS ±0.27 %, WCA -0.62 … +0.63 %</code></pre>
+<ol start="4" type="1">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>65</mn></mrow><annotation encoding="application/x-tex">T = 65</annotation></semantics></math>
+°C,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mn>5000</mn><mo>⋅</mo><msup><mn>2</mn><mn>4</mn></msup><mo>=</mo><mn>80</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">L = 5000 \cdot 2^{4} = 80\,000</annotation></semantics></math>
+h ≈ 9,1 év. 20 K önmelegedéssel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">T = 75</annotation></semantics></math>
+°C, a fele: 40 000 h ≈ 4,6 év. (A „10 °C-os szabály” közelítés; a gyártó
+képletében további tényezők lehetnek.)</li>
+<li>A cél: a legnagyobb kimenet
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+lefelé,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+felfelé tűrve)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≤</mo><annotation encoding="application/x-tex">\le</annotation></semantics></math>
+3,234 V. A legkisebb megfelelő
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+adja a legnagyobb jelet, tehát a legjobb ADC-kihasználást.</li>
+</ol>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> eseries</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r1 <span class="kw">in</span> (<span class="fl">110e3</span>, <span class="fl">120e3</span>, <span class="fl">130e3</span>, <span class="fl">150e3</span>):</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="bu">abs</span>(eseries.nearest(r1, <span class="st">&quot;E24&quot;</span>) <span class="op">-</span> r1) <span class="op">&lt;</span> <span class="fl">1e-6</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    umax <span class="op">=</span> ex.u_adc(<span class="fl">16.0</span>, r1 <span class="op">*</span> <span class="fl">0.9805</span>, <span class="fl">30e3</span> <span class="op">*</span> <span class="fl">1.0195</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;R1 = </span><span class="sc">{</span>r1 <span class="op">/</span> <span class="fl">1e3</span><span class="sc">:.0f}</span><span class="ss"> kΩ: U_max = </span><span class="sc">{</span>umax<span class="sc">:.3f}</span><span class="ss"> V&quot;</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;megfelel&quot;</span> <span class="cf">if</span> umax <span class="op">&lt;=</span> <span class="fl">3.234</span> <span class="cf">else</span> <span class="st">&quot;túllépi&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>R1 = 110 kΩ: U_max = 3.535 V túllépi
+R1 = 120 kΩ: U_max = 3.301 V túllépi
+R1 = 130 kΩ: U_max = 3.096 V megfelel
+R1 = 150 kΩ: U_max = 2.754 V megfelel</code></pre>
+<p>A válasz 130 kΩ – ugyanaz, amit az <a href="el020.html">E-sorok,
+tűrés és jelölések</a> tervezése adott.</p>
+<ol start="6" type="1">
+<li>A 20 000 mintából egyik sem lépi túl a 3,3 V-ot, viszont kb. 9 %
+túllépi a 3,234 V-os legkisebb referenciát. A legrosszabb eset (3,301 V)
+még a 3,3 V-ot is meghaladja: a ritka sarokpontot a véletlen mintavétel
+nem találja el. Aki a „0 % a 3,3 V felett” eredményre hivatkozik, rossz
+határhoz mér, a legrosszabb esetet figyelmen kívül hagyja, ráadásul az
+eloszlás csak feltevés.</li>
+</ol>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el065.html">← 21.1 Az adatlap olvasása</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el067.html">21.3 Hőtervezés és vezetőmelegedés →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Furatkép a 32-es rendszerben</title>
+<title>Egyengető: a leadó asztal beállítása</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,19 +18,15 @@ svg text{fill:var(--fg);font-family:system-ui,sans-serif}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="pa">Kívánt polc alsó síkja (mm)</label><input id="pa" type="range" min="100" max="650" step="1" value="323" aria-label="Kívánt polc alsó síkja (mm)"><output id="pa_o" for="pa"></output></div>
-<div class="row"><label for="hcs">Furatközép → polc alsó sík, h (mm)</label><input id="hcs" type="range" min="2" max="4" step="0.5" value="3" aria-label="Furatközép → polc alsó sík, h (mm)"><output id="hcs_o" for="hcs"></output></div>
-<div class="row"><label for="tp">Polcvastagság (mm)</label><input id="tp" type="range" min="16" max="25" step="1" value="18" aria-label="Polcvastagság (mm)"><output id="tp_o" for="tp"></output></div>
-<div class="row"><label for="y0">Kezdő eltolás y₀</label><select id="y0" aria-label="Kezdő eltolás y₀"><option value="0" selected>0 mm (y = k · 32, a fejezet képlete)</option><option value="37">37 mm (gyártói rendszer szerint)</option></select></div>
-<div class="row"><label for="ha">Ajtómagasság (mm)</label><input id="ha" type="range" min="400" max="1000" step="10" value="720" aria-label="Ajtómagasság (mm)"><output id="ha_o" for="ha"></output></div>
-<div class="row"><label for="ap">Csészefurat az ajtó élétől (mm)</label><input id="ap" type="range" min="80" max="150" step="5" value="100" aria-label="Csészefurat az ajtó élétől (mm)"><output id="ap_o" for="ap"></output></div>
+<div class="row"><label for="dl">Leadó asztal eltérése az érintőtől</label><input id="dl" type="range" min="-1" max="1" step="0.1" value="0" aria-label="Leadó asztal eltérése az érintőtől"><output id="dl_o" for="dl"></output></div>
+<div class="row"><label for="fm">Fogásmélység</label><input id="fm" type="range" min="0.5" max="3" step="0.1" value="1.5" aria-label="Fogásmélység"><output id="fm_o" for="fm"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 460" role="img" aria-label="Korpuszoldal furatképe a polccal és ajtó két csészefurattal"></svg>
-<p class="small">Szemléltető kalkulátor. A 37 mm, a kezdő eltolás, a h és a pántadatok tájékoztatók – a vasalat- és rendszergyártó adatlapja szerint ellenőrizendők. A polc a polctartó csapra fekszik.</p>
+<svg id="v" viewBox="0 0 600 240" role="img" aria-label="A leadó asztal magasságának és a fogásmélységnek a hatása az egyengetett felületre."></svg>
+<p class="small">Szemléltető, függőlegesen erősen nagyított vázlat. A fogásmélység tájékoztató értékei: előnagyolás 2–3 mm, simítás 0,5–1 mm (gépkönyv szerint ellenőrizendő).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"pa":"mm", "hcs":"mm", "tp":"mm", "ha":"mm", "ap":"mm"};
+const UN={"dl":"mm", "fm":"mm"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -42,26 +38,34 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const P=32, X0=37, H=704, B=550, sc=0.5;
-const y0=+v.y0, h=v.hcs, t=v.tp;
-const k=Math.floor((v.pa-h-y0)/P), y=y0+k*P, pa=y+h, pf=pa+t;
-// korpuszoldal
-const ox=30, oy=20+H*sc;
-el("rect",{x:ox,y:oy-H*sc,width:B*sc,height:H*sc,fill:"#fff",stroke:"#000","stroke-width":1.5});
-for(let kk=(y0>0?0:1); y0+kk*P<H-10; kk++){ const yy=y0+kk*P;
-  for(const xx of [X0,B-X0]) el("circle",{cx:ox+xx*sc,cy:oy-yy*sc,r:3,fill:(kk===k?"#000":"#fff"),stroke:"#000"});}
-el("rect",{x:ox+(X0-15)*sc,y:oy-pf*sc,width:(B-2*X0+30)*sc,height:t*sc,fill:"#c8c8c8",stroke:"#000"});
-el("line",{x1:ox-6,y1:oy-v.pa*sc,x2:ox+B*sc+6,y2:oy-v.pa*sc,stroke:"#c55a11","stroke-width":1.5,"stroke-dasharray":"5 3"});
-el("text",{x:ox+B*sc/2,y:oy+16,"text-anchor":"middle","font-size":12,fill:"#000"},"korpuszoldal 704 × 550, furatsor 37 mm-re");
-// ajtó
-const ax=360, HA=v.ha, sa=0.42, oya=20+1000*sa;
-el("rect",{x:ax,y:oya-HA*sa,width:400*sa,height:HA*sa,fill:"#fff",stroke:"#000","stroke-width":1.5});
-const a=v.ap, y1=a, y2=HA-a;
-for(const yy of [y1,y2]) el("circle",{cx:ax+21.5*sa,cy:oya-HA*sa+yy*sa,r:35/2*sa,fill:"#fff",stroke:"#000","stroke-width":1.3});
-el("text",{x:ax+200*sa,y:oya+16,"text-anchor":"middle","font-size":12,fill:"#000"},"ajtó "+HA+" × 400 mm");
-status("<b>Polc:</b> rácsvonal k = "+k+" → furatközép y = "+y+" mm (y = "+(y0?y0+" + ":"")+k+" · 32); a polc alsó síkja "+pa+" mm, felső síkja "+pf+" mm"+
- (Math.abs(pa-v.pa)>0.01?" (a kívánt "+fmt(v.pa,0)+" mm helyett "+fmt(v.pa-pa,1)+" mm-rel lejjebb)":"")+
- ".<br><b>Ajtó:</b> csészefuratok az ajtó felső élétől "+y1+" és "+y2+" mm-re, egymástól "+(y2-y1)+" mm; x = 21,5 mm, Ø35 mm.");
+const d=v.dl, a=v.fm, s=40;                 // s: px/mm függőleges nagyítás
+const cx=300, cy=150, R=60;
+const tan=cy-R;                              // késkör érintője (y)
+el("circle",{cx:cx,cy:cy,r:R,fill:"none",stroke:css("--line"),"stroke-dasharray":"5 4"});
+el("circle",{cx:cx,cy:cy,r:R-12,fill:css("--grid"),stroke:css("--line")});
+const yin=tan+a*s/4, yout=tan-d*s/4;
+el("rect",{x:20,y:yin,width:cx-R-24,height:22,fill:css("--grid"),stroke:css("--line")});
+el("rect",{x:cx+R+4,y:yout,width:240-(R-60)-4,height:22,fill:css("--grid"),stroke:css("--line")});
+el("line",{x1:20,x2:580,y1:tan,y2:tan,stroke:css("--line"),"stroke-dasharray":"2 4"});
+el("text",{x:580,y:tan-4,"text-anchor":"end","font-size":12},"késkör érintője");
+el("text",{x:30,y:yin+40,"font-size":12},"felvevő asztal (fogás: "+fmt(a,1)+" mm)");
+el("text",{x:cx+R+10,y:yout+40,"font-size":12},"leadó asztal ("+(d>0?"+":"")+fmt(d,1)+" mm)");
+// munkadarab
+const th=30;
+if(Math.abs(d)<0.05){
+  el("rect",{x:40,y:yin-th,width:cx-40,height:th,fill:"none",stroke:css("--hl"),"stroke-width":2});
+  el("rect",{x:cx,y:tan-th+a*s/4,width:220,height:th-a*s/4,fill:"none",stroke:css("--hl"),"stroke-width":2});
+} else if(d>0){
+  el("rect",{x:120,y:yin-th,width:cx+R-120,height:th,fill:"none",stroke:css("--bad"),"stroke-width":2});
+  el("text",{x:cx+R+2,y:yout-8,"font-size":20,"font-weight":"bold",fill:css("--bad")},"✗");
+} else {
+  el("path",{d:"M40 "+(yin-th)+" L"+cx+" "+(yin-th)+" L"+(cx+220)+" "+(yout-th+a*s/4)+" L"+(cx+220)+" "+yout+" L"+cx+" "+tan+" L40 "+yin+" Z",fill:"none",stroke:css("--bad"),"stroke-width":2});
+}
+let m="";
+if(Math.abs(d)<0.05) m="<span class='ok'>Helyes: a leadó asztal a késkör érintőjében. A gyalult felület sík, a darab "+fmt(a,1)+" mm-rel vékonyabb.</span>";
+else if(d>0) m="<span class='bad'>A leadó asztal "+fmt(d,1)+" mm-rel a késkör fölött: a darab eleje nekiütközik az asztal élének, fennakad; átemelve a felület ék alakú lesz.</span>";
+else m="<span class='bad'>A leadó asztal "+fmt(-d,1)+" mm-rel a késkör alatt: a darab a leadó oldalon lefelé hajlik, a felület íves; amikor a vége elhagyja a felvevő asztalt, lebukik – a végén kb. "+fmt(a-d,1)+" mm-es mélyebb fogás (beharapás).</span>";
+status(m);
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

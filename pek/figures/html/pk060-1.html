@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kovászérés – térfogat és pH</title>
+<title>A kovász négy mutatója</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,15 +18,18 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="T">kovászhőmérséklet</label><input id="T" type="range" min="22" max="30" step="0.5" value="26" aria-label="kovászhőmérséklet"><output id="T_o" for="T"></output></div>
-<div class="row"><label for="t">érési idő</label><input id="t" type="range" min="0" max="24" step="0.5" value="9" aria-label="érési idő"><output id="t_o" for="t"></output></div>
+<div class="row"><label for="L">összes liszt</label><input id="L" type="range" min="5" max="200" step="1" value="25" aria-label="összes liszt"><output id="L_o" for="L"></output></div>
+<div class="row"><label for="K">kovásznagyság</label><input id="K" type="range" min="5" max="80" step="1" value="28" aria-label="kovásznagyság"><output id="K_o" for="K"></output></div>
+<div class="row"><label for="TA">kovász-TA</label><input id="TA" type="range" min="140" max="220" step="5" value="170" aria-label="kovász-TA"><output id="TA_o" for="TA"></output></div>
+<div class="row"><label for="T">hőmérséklet</label><input id="T" type="range" min="18" max="34" step="1" value="26" aria-label="hőmérséklet"><output id="T_o" for="T"></output></div>
+<div class="row"><label for="t">érlelési idő</label><input id="t" type="range" min="2" max="24" step="1" value="12" aria-label="érlelési idő"><output id="t_o" for="t"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 270" role="img" aria-label="A kovász térfogata kb. 10 óráig a duplájára nő, majd csökken; a pH 6-ról 4 körülire esik; az érett ablak 7 és 11 óra között."></svg>
-<p class="small">Szemléltető modell, nem mért adat; az időtengely a hőmérséklettől, a kovásznagyságtól és a TA-tól függ. A Q10 ≈ 2 hőmérsékleti szabály durva tanulási közelítés (ellenőrizendő); a döntést a kovász vizsgálata (térfogat, illat, pH, savfok) hozza.</p>
+<svg id="v" viewBox="0 0 560 190" role="img" aria-label="Táblázat a kovászmutatók hatásirányáról és a 3. feladat számítása: 25 kg lisztből 28 % kovásznagyság és TA 170 mellett 7,0 kg kovászliszt és 4,9 kg kovászvíz kell."></svg>
+<p class="small">Tanulási szemléltetés: a hatásirányok kvalitatívak, nem mért adatok; a kovászliszt és a kovászvíz pontos számítás (ellenőrizendő: üzemi technológiai lap).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"T":"°C", "t":"óra"};
+const UN={"L":"kg", "K":"%", "TA":"", "T":"°C", "t":"óra"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -38,24 +41,26 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const f=Math.pow(2,(26-v.T)/10);
-const V=t=>{const u=t/f;let x=1+1.05/(1+Math.exp(-(u-6)/1.3));if(u>11)x-=0.1*(u-11);return x;};
-const P=t=>4.1+1.9*Math.exp(-(t/f)/4.5);
-const tmax=24, X=t=>50+t*20, YV=y=>230-(y-0.8)*120, YP=p=>230-(p-3.6)*68.6;
-const a=7*f, b=11*f;
-el("rect",{x:X(a),y:20,width:X(Math.min(b,tmax))-X(a),height:210,fill:css("--ok"),opacity:0.22});
-el("rect",{x:X(Math.min(b,tmax)),y:20,width:X(tmax)-X(Math.min(b,tmax)),height:210,fill:css("--bad"),opacity:0.12});
-el("line",{x1:X(0),y1:230,x2:X(tmax),y2:230,stroke:css("--line")});
-for(let t=0;t<=tmax;t+=4)el("text",{x:X(t),y:246,"text-anchor":"middle","font-size":11},String(t));
-el("text",{x:X(12),y:262,"text-anchor":"middle","font-size":12},"érési idő (óra)");
-let dv="",dp="";for(let t=0;t<=tmax;t+=0.2){dv+=(t?"L":"M")+X(t)+" "+YV(V(t));dp+=(t?"L":"M")+X(t)+" "+YP(P(t));}
-el("path",{d:dv,fill:"none",stroke:css("--line"),"stroke-width":2.5});
-el("path",{d:dp,fill:"none",stroke:css("--hl"),"stroke-width":2.2,"stroke-dasharray":"7 4"});
-el("text",{x:X(0.3),y:YV(2.25),"font-size":12},"térfogat (folytonos)");el("text",{x:X(0.3),y:YP(5.6),"font-size":12,fill:css("--hl")},"pH (szaggatott)");
-el("circle",{cx:X(v.t),cy:YV(V(v.t)),r:5,fill:css("--hl2")});
-const st=v.t<a?"fiatal":(v.t<=b?"érett":"túlérett");
-status("Kovász "+fmt(v.T,0)+" °C-on: az érett ablak kb. <b>"+fmt(a,1)+"–"+fmt(b,1)+" óra</b> között (26 °C-on 7–11 óra). "+
- fmt(v.t,1)+" óránál: térfogat ≈ "+fmt(V(v.t),2)+"×, pH ≈ "+fmt(P(v.t),2)+" → <b>"+st+"</b>.");
+const kl=v.L*v.K/100, kw=kl*(v.TA-100)/100, km=kl+kw;
+const B={K:30,TA:170,T:26,t:12};
+const d=(x,b,tol)=>x>b+tol?"▲":(x<b-tol?"▼":"●");
+const rows=[
+ ["érési sebesség", (v.K-B.K)*0.04+(v.T-B.T)*0.12+(v.TA-B.TA)*0.01],
+ ["savasság (összes sav)", (v.K-B.K)*0.03+(v.T-B.T)*0.06+(v.t-B.t)*0.15+(v.TA-B.TA)*0.004],
+ ["tejsav aránya", (v.TA-B.TA)*0.02+(v.T-B.T)*0.15],
+ ["ecetsav aránya", -((v.TA-B.TA)*0.02+(v.T-B.T)*0.15)]];
+let y=22;
+el("text",{x:10,y:y,"font-size":13,"font-weight":"bold"},"Kovászliszt "+fmt(kl,2)+" kg, kovászvíz "+fmt(kw,2)+" kg, kovász "+fmt(km,2)+" kg");
+y+=22;
+el("text",{x:10,y:y,"font-size":11},"Hatás a kiinduló beállításhoz képest (K 30 %, TA 170, 26 °C, 12 óra), kvalitatív irány:");
+rows.forEach(r=>{y+=26;const s=d(r[1],0,0.25);
+ el("text",{x:10,y:y,"font-size":12},r[0]);
+ el("text",{x:230,y:y,"font-size":16,"font-weight":"bold",fill:s==="●"?css("--fg"):css("--hl")},s);
+ el("text",{x:260,y:y,"font-size":11},s==="▲"?"nő":(s==="▼"?"csökken":"alig változik"));});
+let msg="Kovásznagyság K = "+fmt(v.K,0)+" %: a kovászliszt az összes liszt "+fmt(v.K,0)+" %-a. Kovász-TA = "+fmt(v.TA,0)+" (liszt + víz / liszt · 100): minél nagyobb, annál hígabb a kovász.";
+if(v.TA>=180)msg+=" Besorolás: híg (≥ 180).";else if(v.TA>=160)msg+=" Besorolás: közepes (160 – &lt; 180).";else msg+=" Besorolás: sűrű (&lt; 160).";
+msg+="<br>A nyilak tanulási szemléltetés (irány, nem pontos érték).";
+status(msg);
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

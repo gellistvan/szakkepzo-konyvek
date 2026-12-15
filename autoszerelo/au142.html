@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>39.1 Az áramellátó és indítórendszer diagnosztikája –
+  <title>39.5 Buszhibák és az adatbusz-hálózatok diagnosztikája –
 Autószerelő</title>
   <link rel="stylesheet" href="pandoc.css" />
   <link rel="stylesheet" href="math.css" />
@@ -14,540 +14,771 @@ Autószerelő</title>
 <body>
 <nav class="pagenav top" aria-label="Lapozás">
 <p class="crumbs"><a href="index.html#resz9">IX. RÉSZ – Járműkarbantartás, hatósági vizsgálat és diagnosztika</a> › <a href="index.html#auch38">39 Villamos diagnosztika</a></p>
-<div class="links"><a class="prev" rel="prev" href="au141.html">← 38.4 Hidraulikus rendszerek és a szervokormány diagnosztikája</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au143.html">39.2 Gyújtásvizsgálat és oszcilloszkópos gyújtásdiagnosztika →</a></div>
+<div class="links"><a class="prev" rel="prev" href="au141.html">← 39.4 Áramút-alapú hibakeresés: feszültségesés, szakadás, zárlat, nyugalmi áram</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au143.html">40.1 A hatósági vizsgálat jogi keretei: forgalomba helyezés, forgalmi engedély, időszakos vizsga →</a></div>
 </nav>
-<h2 data-number="39.1" id="au142"><span
-class="header-section-number">39.1</span> Az áramellátó és
-indítórendszer diagnosztikája</h2>
-<h3 data-number="39.1.1" id="motiváció"><span
-class="header-section-number">39.1.1</span> Motiváció</h3>
-<p>Egy hideg reggelen az ügyfél panasza: „alig forgatta meg a motort,
-mintha lemerült volna az akkumulátor”. A tanuló feladata nem az, hogy
-azonnal új akkumulátort adjon el, hanem hogy <strong>indítás előtt,
-terhelés alatt és töltés közben mérve</strong> megtalálja, hol veszik el
-a feszültség és az áram. Ugyanez a szemlélet kell a másik gyakori
-hibához is: az autó éjszaka lemerül, vagy a töltőfeszültség nem
-megfelelő. Ebben az alfejezetben az akkumulátor, az indítókör, a
-generátor és a nyugalmi áram vizsgálatát tanuljuk meg úgy, ahogyan egy
-valódi hibakeresés során egymásra épülnek.</p>
-<h3 data-number="39.1.2"
-id="szemléletes-kép-az-indító--és-töltőrendszer-kapcsolási-vázlata"><span
-class="header-section-number">39.1.2</span> Szemléletes kép: az indító-
-és töltőrendszer kapcsolási vázlata</h3>
-<p>Az alábbi kapcsolási rajz a jármű fedélzeti hálózatának csak azon
-részeit mutatja, amelyeket az áramellátó és indítórendszer
-diagnosztikája során mérünk. A rajzon a 30-as akkumulátor-plusz ág vezet
-a generátor B+ kimenetére, a biztosítéktáblára és az indítómotor
-mágneskapcsolójának főérintkezőjére. Az 50-es kapocs a
-gyújtáskapcsolóból a mágneskapcsoló vezérlőtekercsét táplálja. A test
-oldalon minden egység a 31-es testelési ponthoz csatlakozik. A
-feszültségmérőt párhuzamosan, az árammérő lakatfogót vagy söntöt sorosan
-kötjük be, ahogy azt a <a href="au053.html">Méréstechnikai alapok:
-műszerek, mérési hibák, multiméter és lakatfogó</a> alfejezetben
-tanultuk.</p>
+<h2 data-number="39.5" id="au142"><span
+class="header-section-number">39.5</span> Buszhibák és az
+adatbusz-hálózatok diagnosztikája</h2>
+<h3 data-number="39.5.1" id="motiváció"><span
+class="header-section-number">39.5.1</span> Motiváció</h3>
+<p>Egy autó úgy érkezik a műhelybe, hogy az ABS-lámpa ég, a motorvezérlő
+hibakódjai között pedig az U0121 kód olvasható: „nincs kommunikáció az
+ABS/ESP vezérlővel”. A jármű motorja jár, a teszter mégis csak néhány
+vezérlővel tud kapcsolatot felépíteni. Ilyenkor a szerelő nem cserélheti
+ki azonnal az ABS-vezérlőt; előbb azt kell eldöntenie, hogy maga a
+vezérlő hibás, vagy a hozzá tartozó adatbusz-vonal szakadt meg,
+zárlatos, esetleg egy csatlakozó korrodált. Ebben az alfejezetben a
+leggyakoribb CAN-buszhibákat, azok multiméteres és oszcilloszkópos
+mérését, valamint a hálózati hibakódok értelmezését tanuljuk meg.</p>
+<h3 data-number="39.5.2"
+id="szemléletes-kép-két-vezérlő-két-lezáró-ellenállás"><span
+class="header-section-number">39.5.2</span> Szemléletes kép: két
+vezérlő, két lezáró ellenállás</h3>
+<p>A buszhálózatot két lezáró ellenállással rendelkező, közös
+kétvezetékes adatcsatornának érdemes elképzelni. A következő kapcsolási
+rajz két vezérlőt (ECU1, ECU2), valamint a busz két végén elhelyezett
+lezáró ellenállásokat mutatja:</p>
 <figure>
 <img src="assets/au142-diagram-1.png"
-alt="Indító- és töltőrendszer mérési pontjai (elvi kapcsolási rajz) - Szemléltető vázlat, alaphelyzet (gyújtás ki); a gyártói áramútrajz a mérvadó. B1: akkumulátor, G1: generátor (B+ kimenet, a 30-as ágra), F1: a generátor B+ ágának főbiztosítója (az érték példa, ellenőrizendő), K1: az indítómotor mágneskapcsolója (tekercs 50–31, főérintkező 30–M), M1: indítómotor, S1: gyújtáskapcsoló indító (50) állása. Mérőpontok: V1 a plusz oldali feszültségesés (akkumulátor + pólus → mágneskapcsoló 30), V2 a test oldali feszültségesés (M1 háza → akkumulátor − pólus), A1 lakatfogó a főkábelen (indítóáram)." />
-<figcaption aria-hidden="true">Indító- és töltőrendszer mérési pontjai
-(elvi kapcsolási rajz) - Szemléltető vázlat, alaphelyzet (gyújtás ki); a
-gyártói áramútrajz a mérvadó. B1: akkumulátor, G1: generátor (B+
-kimenet, a 30-as ágra), F1: a generátor B+ ágának főbiztosítója (az
-érték példa, ellenőrizendő), K1: az indítómotor mágneskapcsolója
-(tekercs 50–31, főérintkező 30–M), M1: indítómotor, S1: gyújtáskapcsoló
-indító (50) állása. Mérőpontok: V1 a plusz oldali feszültségesés
-(akkumulátor + pólus → mágneskapcsoló 30), V2 a test oldali
-feszültségesés (M1 háza → akkumulátor − pólus), A1 lakatfogó a főkábelen
-(indítóáram).</figcaption>
+alt="CAN busz két vezérlővel és két lezáró ellenállással - Szemléltető kapcsolási rajz, nem gyártói áramútrajz. Az R1 és R2 lezáró ellenállás a busz két legszélső pontján van; a vezérlők (ECU 1, ECU 2) a kettő között csatlakoznak. A lezáró ellenállások értéke jellemzően 120 Ω, de a tényleges érték és hely (külön ellenállás vagy ECU-n belül) a gyártói specifikáció szerint ellenőrizendő." />
+<figcaption aria-hidden="true">CAN busz két vezérlővel és két lezáró
+ellenállással - Szemléltető kapcsolási rajz, nem gyártói áramútrajz. Az
+R1 és R2 lezáró ellenállás a busz két legszélső pontján van; a vezérlők
+(ECU 1, ECU 2) a kettő között csatlakoznak. A lezáró ellenállások értéke
+jellemzően 120 Ω, de a tényleges érték és hely (külön ellenállás vagy
+ECU-n belül) a gyártói specifikáció szerint ellenőrizendő.</figcaption>
 </figure>
-<p>A rajzon jól látszik, hogy a főáramkör a <code>30</code>-as plusz
-ágon át az indítómotorba, majd a testelésen át záródik. A mágneskapcsoló
-tekercse a gyújtáskapcsolón át kap feszültséget az <code>50</code>-es
-kapocsra. A diagnosztika során ezt az utat járjuk végig
-feszültségesés-méréssel.</p>
-<h3 data-number="39.1.3"
-id="definíciók-összefüggések-és-mérési-elvek"><span
-class="header-section-number">39.1.3</span> Definíciók, összefüggések és
-mérési elvek</h3>
-<p><strong>Definíció. (Nyugalmi feszültség)</strong><br />
-Az akkumulátor sarkain mért feszültség <strong>terhelés nélkül</strong>
-(jármű kikapcsolt állapotában, a felületi töltés eltávolítása után).
-Nyitott kapcsokkal ez közelítőleg a cellák elektromotoros erejének
-összege.</p>
-<p><strong>Összefüggés.</strong> A nyugalmi feszültség és a töltöttség
-(SoC, %) között megközelítő, lineáris kapcsolat van:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">ny</mtext></msub><mo>≈</mo><mn>12</mn><mo>,</mo><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (100%),</mtext></mrow><mspace width="1.0em"></mspace><msub><mi>U</mi><mtext mathvariant="normal">ny</mtext></msub><mo>≈</mo><mn>12</mn><mo>,</mo><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (75%),</mtext></mrow><mspace width="1.0em"></mspace><msub><mi>U</mi><mtext mathvariant="normal">ny</mtext></msub><mo>≈</mo><mn>12</mn><mo>,</mo><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (25%)</mtext></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">U_{\text{ny}} \approx 12{,}6\,\text{V} \text{ (100\%),}\quad U_{\text{ny}} \approx 12{,}4\,\text{V} \text{ (75\%),}\quad U_{\text{ny}} \approx 12{,}0\,\text{V} \text{ (25\%)}.</annotation></semantics></math></p>
-<p>Az értékek hőmérsékletfüggők, ezért <strong>ellenőrizendő:
-akkumulátorgyártói táblázat</strong>.</p>
-<p><strong>Definíció. (Terheléses
-indítóképesség-vizsgálat)</strong><br />
-Az akkumulátort rövid időre, szabályozott árammal (jellemzően a
-hidegindító áram felével) terheljük, és mérjük a kapocsfeszültséget. Az
-akkumulátor akkor megfelelő, ha a feszültség a gyártói zárófeszültség
-felett marad (pl. −18 °C-on 9,6 V fölött; ellenőrizendő: szabvány és
-gyártói adat).</p>
-<p><strong>Definíció. (Vezetőképességi teszt)</strong><br />
-A modern akkumulátor-vizsgáló műszer kis jelű váltakozó (vagy
-impulzusos) méréssel meghatározza az akkumulátor <strong>belső
-ellenállását vagy vezetőképességét</strong>, és ebből becsli a
-hidegindító képességet. Ez a vizsgálat gyors, de a mért érték függ
-hőmérséklettől, töltöttségtől és a műszer algoritmusától.</p>
-<p><strong>Összefüggés.</strong> A belső ellenállás
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>b</mi></msub><annotation encoding="application/x-tex">r_b</annotation></semantics></math>)
-és a nyugalmi feszültség
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mn>0</mn></msub><annotation encoding="application/x-tex">U_0</annotation></semantics></math>)
-meghatározza a terhelés alatti kapocsfeszültséget:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">k</mtext></msub><mo>=</mo><msub><mi>U</mi><mn>0</mn></msub><mo>−</mo><mi>I</mi><mspace width="0.167em"></mspace><msub><mi>r</mi><mi>b</mi></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">U_{\text{k}} = U_0 - I \, r_b.</annotation></semantics></math></p>
-<p>Ezért ha az
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>b</mi></msub><annotation encoding="application/x-tex">r_b</annotation></semantics></math>
-nagy, indításkor nagy áramnál jelentősen esik a feszültség, és nem jut
-elegendő energia az indítómotorba.</p>
-<p><strong>Definíció. (Feszültségesés-mérés)</strong><br />
-Egy vezetékszakaszon vagy kötésen – terhelés alatt – párhuzamosan mért
-feszültségkülönbséget nevezzük feszültségesésnek. Ideális esetben a
-vezeték feszültségesése közel nulla (gyakorlatban jellemzően &lt;0,1 V);
-nagyobb érték nagy átmeneti ellenállásra (oxidált saru, laza kötés,
-korrodált kábel) utal.</p>
-<p><strong>Összefüggés.</strong> Ohm-törvény alapján a feszültségesés
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">es</mtext></msub><mo>=</mo><mi>I</mi><mo>⋅</mo><msub><mi>R</mi><mtext mathvariant="normal">át</mtext></msub></mrow><annotation encoding="application/x-tex">U_{\text{es}} = I \cdot R_{\text{át}}</annotation></semantics></math>,
-ahol
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mtext mathvariant="normal">át</mtext></msub><annotation encoding="application/x-tex">R_{\text{át}}</annotation></semantics></math>
-a vezeték és kötések eredő ellenállása.</p>
-<p><strong>Definíció. (Hullámosság, ripple)</strong><br />
-A generátor egyenirányított kimenetén a feszültség nem tökéletes
-egyenfeszültség, hanem kis váltakozó összetevőt tartalmaz. Ha egy dióda
-kiesik, a hullámosság megnő, és a feszültség átlagértéke lecsökken.</p>
-<p><strong>Összefüggés.</strong> A hullámosságot multiméter <strong>AC
-feszültség</strong> állásban mérjük a generátor B+ kimenetén, terhelés
-alatt. A megengedett érték általában 0,5 V alatt van (példaérték;
-ellenőrizendő: gyártói adat). Nagyobb AC érték diódahibára, generátor
-fázishibára vagy rossz testelésre utal.</p>
-<p><strong>Definíció. (Nyugalmi áram)</strong><br />
-A jármű kikapcsolt, lezárt, alvó állapotában a fedélzeti hálózatból
-folyó áram. Tartalmazza a vezérlők nyugalmi tápellátását, az óra, a
-távirányító-vevő, a rádió memóriaáramát stb. A korszerű járműveken
-néhány tíz mA, de a gyártótól függően 20–70 mA különböző alvó szintek
-után (ellenőrizendő: gyártói adat).</p>
-<h3 data-number="39.1.4"
-id="felépítés-és-működés-a-diagnosztika-logikai-lánca"><span
-class="header-section-number">39.1.4</span> Felépítés és működés: a
-diagnosztika logikai lánca</h3>
-<p>Az áramellátó és indítórendszer vizsgálatát nem elszigetelten, hanem
-a <strong>tünet–hipotézis–mérés–ok–javítás</strong> láncban végezzük. A
-négy fő mérési terület:</p>
-<ol type="1">
-<li><strong>Akkumulátorvizsgálat</strong> – nyugalmi feszültség,
-terheléses teszt, vezetőképességi teszt, szükség esetén savsűrűség.</li>
-<li><strong>Indítókör-vizsgálat</strong> – indítóáram, a
-<code>30</code>-as plusz és a <code>31</code>-es test ág
-feszültségesése, a mágneskapcsoló vezérlőköre, az indítómotor
-fordulatszáma.</li>
-<li><strong>Generátorvizsgálat</strong> – töltőfeszültség és
-hullámosság, töltőáram, a szabályozó viselkedése terhelés és
-fordulatszám függvényében.</li>
-<li><strong>Nyugalmi áram vizsgálat</strong> – áramfelvétel alvó
-állapotban, fogyasztó-behatárolás biztosítékoknál vagy
-lakatfogóval.</li>
-</ol>
-<p>A mérések során mindig az <strong>akkumulátor állapotától</strong>
-indulunk, mert egy lemerült vagy hibás akkumulátor önmagában is okozhat
-indítási hibát, és torzítja az indítóáram mérését. Ezután meg kell
-győződni arról, hogy az indítókör energiaellátása megfelelő
-(feszültségesés-mérés), majd a generátor töltőáramát kell ellenőrizni,
-végül a nyugalmi áramot.</p>
-<h3 data-number="39.1.5" id="kidolgozott-példák"><span
-class="header-section-number">39.1.5</span> Kidolgozott példák</h3>
-<p><strong>1. példa (alap)</strong> – <em>Nyugalmi feszültségből
-töltöttség becslése</em><br />
-Adott: reggel beüzemelt járművön, indítás előtt a multiméterrel mért
-akkumulátor-feszültség
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">ny</mtext></msub><mo>=</mo><mn>12</mn><mo>,</mo><mn>36</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{ny}} = 12{,}36\,\text{V}</annotation></semantics></math>
-(20 °C környezetben). Keresett: a töltöttség becsült értéke.</p>
-<p>Megoldás: A 12,6 V–12,0 V intervallumot 100 %–25 %-hoz kötjük. A
-lineáris közelítés:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">SoC</mtext><mo>≈</mo><mn>25</mn><mi>%</mi><mo>+</mo><mfrac><mrow><mi>U</mi><mo>−</mo><mn>12</mn><mo>,</mo><mn>0</mn></mrow><mrow><mn>12</mn><mo>,</mo><mn>6</mn><mo>−</mo><mn>12</mn><mo>,</mo><mn>0</mn></mrow></mfrac><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>100</mn><mi>%</mi><mo>−</mo><mn>25</mn><mi>%</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>25</mn><mi>%</mi><mo>+</mo><mfrac><mrow><mn>0</mn><mo>,</mo><mn>36</mn></mrow><mrow><mn>0</mn><mo>,</mo><mn>6</mn></mrow></mfrac><mo>⋅</mo><mn>75</mn><mi>%</mi><mo>=</mo><mn>25</mn><mi>%</mi><mo>+</mo><mn>45</mn><mi>%</mi><mo>=</mo><mn>70</mn><mi>%</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">\text{SoC} \approx 25\% + \frac{U - 12{,}0}{12{,}6 - 12{,}0} \cdot (100\% - 25\%) = 25\% + \frac{0{,}36}{0{,}6} \cdot 75\% = 25\% + 45\% = 70\%.</annotation></semantics></math></p>
-<p>Tehát a töltöttség kb. 70 %. ∎<br />
-(A példa tájékoztató jellegű, ellenőrizendő: akkumulátorgyártói
-táblázat.)</p>
-<p><strong>2. példa (közepes)</strong> – <em>Indítóköri feszültségesés
-behatárolása</em><br />
-Adott: hidegindítás során a műszerrel mért adatok: indítóáram
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>180</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow><annotation encoding="application/x-tex">I = 180\,\text{A}</annotation></semantics></math>;
-feszültség az akkumulátor pozitív saruja és az indítómotor
-mágneskapcsolójának 30-as kapcsa között (terhelés alatt)
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">es</mtext></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>9</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{es}} = 0{,}9\,\text{V}</annotation></semantics></math>.
-Keresett: az átmeneti ellenállás
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mtext mathvariant="normal">át</mtext></msub><annotation encoding="application/x-tex">R_{\text{át}}</annotation></semantics></math>
-és a veszteségi teljesítmény
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mtext mathvariant="normal">v</mtext></msub><annotation encoding="application/x-tex">P_{\text{v}}</annotation></semantics></math>.</p>
-<p>Megoldás:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">át</mtext></msub><mo>=</mo><mfrac><msub><mi>U</mi><mtext mathvariant="normal">es</mtext></msub><mi>I</mi></mfrac><mo>=</mo><mfrac><mrow><mn>0</mn><mo>,</mo><mn>9</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><mrow><mn>180</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mn>005</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>=</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">m</mtext><mi mathvariant="normal">Ω</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">R_{\text{át}} = \frac{U_{\text{es}}}{I} = \frac{0{,}9\,\text{V}}{180\,\text{A}} = 0{,}005\,\Omega = 5\,\text{m}\Omega.</annotation></semantics></math></p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext mathvariant="normal">v</mtext></msub><mo>=</mo><msub><mi>U</mi><mtext mathvariant="normal">es</mtext></msub><mo>⋅</mo><mi>I</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>9</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>⋅</mo><mn>180</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext><mo>=</mo><mn>162</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">W</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">P_{\text{v}} = U_{\text{es}} \cdot I = 0{,}9\,\text{V} \cdot 180\,\text{A} = 162\,\text{W}.</annotation></semantics></math></p>
-<p>Ez jelentős hőfejlődés és feszültségcsökkenés az indítómotor felé. A
-hiba a pozitív plusz kábelben vagy annak saruinál keresendő. ∎</p>
-<p><strong>3. példa (haladó)</strong> – <em>Belső ellenállás becslése
-terheléses teszttel</em><br />
-Adott: nyugalmi feszültség
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>0</mn></msub><mo>=</mo><mn>12</mn><mo>,</mo><mn>60</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_0 = 12{,}60\,\text{V}</annotation></semantics></math>.
-Terhelésre 200 A áramot véve a kapocsfeszültség
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">k</mtext></msub><mo>=</mo><mn>10</mn><mo>,</mo><mn>20</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{k}} = 10{,}20\,\text{V}</annotation></semantics></math>.
-Keresett: a belső ellenállás
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>b</mi></msub><annotation encoding="application/x-tex">r_b</annotation></semantics></math>.</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>b</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>U</mi><mn>0</mn></msub><mo>−</mo><msub><mi>U</mi><mtext mathvariant="normal">k</mtext></msub></mrow><mi>I</mi></mfrac><mo>=</mo><mfrac><mrow><mn>12</mn><mo>,</mo><mn>60</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>10</mn><mo>,</mo><mn>20</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><mrow><mn>200</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>2</mn><mo>,</mo><mn>40</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><mrow><mn>200</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mn>012</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>=</mo><mn>12</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">m</mtext><mi mathvariant="normal">Ω</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">r_b = \frac{U_0 - U_{\text{k}}}{I} = \frac{12{,}60\,\text{V} - 10{,}20\,\text{V}}{200\,\text{A}} = \frac{2{,}40\,\text{V}}{200\,\text{A}} = 0{,}012\,\Omega = 12\,\text{m}\Omega.</annotation></semantics></math></p>
-<p>Ép akkumulátornál a belső ellenállás jellemzően néhány mΩ
-(ellenőrizendő: gyártói adat); a 12 mΩ már gyengülő akkumulátorra utal.
-A pontos határértéket a gyártó adja meg (ellenőrizendő). ∎</p>
-<h3 data-number="39.1.6" id="minőségellenőrzés"><span
-class="header-section-number">39.1.6</span> Minőségellenőrzés</h3>
+<p>Az ábrán a CAN-H és a CAN-L vezeték párhuzamosan fut. Az R1 és R2
+lezáró ellenállások a busz végein a CAN-H és a CAN-L közé vannak kötve,
+hogy a nagysebességű jelváltozások ne verődjenek vissza a
+vezetékvégekről. A diagnosztikai csatlakozón (DLC) jellemzően a CAN-H a
+6-os, a CAN-L a 14-es kapocshoz tartozik, de ez gyártófüggő lehet
+<strong>(ellenőrizendő: a gyártói kapcsolási rajz szerint)</strong>.</p>
+<p>Az oszcilloszkópon egészséges busz esetén a két jel tükörképszerűen
+változik:</p>
+<figure>
+<img src="assets/au142-plot-1.png"
+alt="CAN-H és CAN-L jelalak egy szemléltető bitsorozatnál - Szemléltető, nem mért jelalak; a feszültségszintek típusfüggők (ellenőrizendő: gyártói adat)." />
+<figcaption aria-hidden="true">CAN-H és CAN-L jelalak egy szemléltető
+bitsorozatnál - Szemléltető, nem mért jelalak; a feszültségszintek
+típusfüggők (ellenőrizendő: gyártói adat).</figcaption>
+</figure>
+<p>Az ábrán a nyugalmi (recesszív) szinten mindkét vonal körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>-on
+van. Amikor egy adó domináns bitet küld, a CAN-H körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">3{,}5\,\text{V}</annotation></semantics></math>-ra
+emelkedik, a CAN-L pedig körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">1{,}5\,\text{V}</annotation></semantics></math>-ra
+süllyed.</p>
+<h3 data-number="39.5.3" id="definíciók-és-összefüggések"><span
+class="header-section-number">39.5.3</span> Definíciók és
+összefüggések</h3>
+<p><strong>Definíció. Domináns és recesszív bitszint.</strong> A
+nagysebességű CAN-hálózaton a busznak két logikai állapota van.
+Recesszív állapotban (logikai 1) a CAN-H és a CAN-L feszültsége közel
+azonos, jellemzően egyaránt körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>.
+Domináns állapotban (logikai 0) a CAN-H és a CAN-L eltávolodik
+egymástól: jellemzően
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>≈</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-H}} \approx 3{,}5\,\text{V}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub><mo>≈</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-L}} \approx 1{,}5\,\text{V}</annotation></semantics></math>
+<strong>(ellenőrizendő: a járműtípus és a CAN-szabvány
+szerint)</strong>.</p>
+<p><strong>Összefüggés. Differenciális feszültség.</strong></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>−</mo><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub></mrow><annotation encoding="application/x-tex">
+U_{\text{diff}} = U_{\text{CAN-H}} - U_{\text{CAN-L}}
+</annotation></semantics></math></p>
+<p>Egészséges domináns bitnél:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>≈</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
+U_{\text{diff}} \approx 3{,}5\,\text{V} - 1{,}5\,\text{V} = 2{,}0\,\text{V}
+</annotation></semantics></math></p>
+<p>Recesszív bitnél:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>≈</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
+U_{\text{diff}} \approx 2{,}5\,\text{V} - 2{,}5\,\text{V} = 0\,\text{V}
+</annotation></semantics></math></p>
+<p>A vevő nem az egyes vezetékek földhöz viszonyított feszültségét,
+hanem ezt a különbséget érzékeli. Ezért a CAN kevésbé érzékeny a közös
+módusú zavarokra, amelyek mindkét vezetéket egyszerre emelik vagy
+süllyesztik.</p>
+<p><strong>Összefüggés. Lezáró ellenállások párhuzamos eredője.</strong>
+Ha a busz mindkét végén
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
+lezáró ellenállás van, akkor a diagnosztikai csatlakozón CAN-H és CAN-L
+között mérhető eredő:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">mért</mtext></msub><mo>=</mo><mfrac><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mrow><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>120</mn><mo>⋅</mo><mn>120</mn></mrow><mrow><mn>120</mn><mo>+</mo><mn>120</mn></mrow></mfrac><mo>=</mo><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{\text{mért}} = \frac{R_1 R_2}{R_1 + R_2} = \frac{120 \cdot 120}{120 + 120} = 60\,\Omega
+</annotation></semantics></math></p>
+<p>Ha az egyik lezáró ellenállás kiesik vagy a hozzá vezető szakasz
+szakadt, akkor a mérés körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
+lesz. Ha a CAN-H és a CAN-L rövidre zár, a mérés közel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">0\,\Omega</annotation></semantics></math>.</p>
+<h3 data-number="39.5.4" id="meghibásodások-a-buszvonalakon"><span
+class="header-section-number">39.5.4</span> Meghibásodások a
+buszvonalakon</h3>
+<p>A buszhálózat hibái ritkán az elektronika belsejéből indulnak;
+gyakrabban a vezeték, a csatlakozó vagy az illesztés hibásodik meg.</p>
+<h4 data-number="39.5.4.1" id="szakadás"><span
+class="header-section-number">39.5.4.1</span> Szakadás</h4>
+<p>A CAN-H vagy CAN-L vezeték szakadása miatt az érintett vezérlő nem
+tud kommunikálni, vagy csak időszakosan kommunikál. A szakadás lehet
+teljes, amikor a vezeték két vége fizikailag eltávolodik, vagy
+bizonytalan szakadás, amikor a vezeték mozgatás hatására néha
+érintkezik. A teszter gyakran „nincs kommunikáció” vagy „bus off”
+jellegű hibát mutat.</p>
+<h4 data-number="39.5.4.2" id="can-h-és-can-l-közötti-rövidzár"><span
+class="header-section-number">39.5.4.2</span> CAN-H és CAN-L közötti
+rövidzár</h4>
+<p>Ha a két buszvezeték egymáshoz ér, az oszcilloszkópon a
+differenciális jel eltűnik, mert a CAN-H és a CAN-L feszültsége közel
+azonos lesz. A vonalak egymással való zárlata gyakran sérült szigetelés,
+becsípődött kábel vagy átázott csatlakozó következménye.</p>
+<h4 data-number="39.5.4.3" id="testzárlat-és-tápzárlat"><span
+class="header-section-number">39.5.4.3</span> Testzárlat és
+tápzárlat</h4>
+<p>Testzárlat esetén az egyik buszvezeték a testre, vagyis a jármű
+földpotenciáljára záródik. Ha például a CAN-H testzárlatos, akkor az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><annotation encoding="application/x-tex">U_{\text{CAN-H}}</annotation></semantics></math>
+gyakorlatilag
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">0\,\text{V}</annotation></semantics></math>
+körül marad, így a differenciális jel deformálódik. Tápzárlatnál a
+vezeték a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">12\,\text{V}</annotation></semantics></math>-os
+fedélzeti hálózatra záródik; ekkor az adott vonal állandóan magas
+feszültségen lehet, és a vevők nem tudják értelmezni a kereteket.</p>
+<h4 data-number="39.5.4.4" id="nedvesség-és-korrózió"><span
+class="header-section-number">39.5.4.4</span> Nedvesség és korrózió</h4>
+<p>A járműkülső területeken, például a kerékjáratban, az alvázon vagy az
+ajtóban futó csatlakozókba nedvesség juthat. A korrózió megnöveli az
+átmeneti ellenállást, félvezető jellegű utat képezhet a buszvezetékek és
+a test között, és időszakos hibákat okoz. Gyakori jel a zöldes, fehér
+oxidréteg és a felpuhult, megbarnult szigetelés.</p>
+<h4 data-number="39.5.4.5" id="lezárási-hiba"><span
+class="header-section-number">39.5.4.5</span> Lezárási hiba</h4>
+<p>Ha a lezáró ellenállás hiányzik, az adatkeretek visszaverődhetnek,
+ezért a kommunikáció időnként vagy folyamatosan hibás lehet. Ha pedig a
+buszon a szükséges kettőnél több lezáró ellenállás kerül valahova, az
+eredő ellenállás túl kicsi lesz, és a busz szintjei is torzulhatnak.</p>
+<h3 data-number="39.5.5"
+id="mérés-multiméterrel-és-oszcilloszkóppal"><span
+class="header-section-number">39.5.5</span> Mérés multiméterrel és
+oszcilloszkóppal</h3>
+<p><strong>Figyelem.</strong> A lezáró ellenállást, a
+vezetékfolytonosságot és a zárlatokat csak feszültségmentes állapotban
+mérjük! A feszültség alatt lévő busz ellenállásmérése hamis értéket
+adhat, és a multimétert is károsíthatja. A mérés előtt a gyújtást
+kapcsoljuk ki, az akkumulátort a gyártói előírás szerint kössük le, és
+várjuk meg a gyártó által megadott kondenzátorkisülési időt
+<strong>(ellenőrizendő: gyártói előírás)</strong>.</p>
+<h4 data-number="39.5.5.1" id="lezáró-ellenállás-mérése"><span
+class="header-section-number">39.5.5.1</span> Lezáró ellenállás
+mérése</h4>
+<p>A diagnosztikai csatlakozón a CAN-H és a CAN-L között mérünk.
+Egészséges, két darab
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
+lezáró ellenállást tartalmazó buszon a mért érték körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>.
+A mérés önmagában nem bizonyítja, hogy a busz minden vezérlővel
+kommunikál, de gyorsan kimutatja a súlyos lezárási hibát, a CAN-H/CAN-L
+zárlatot és a teljes szakadást.</p>
+<h4 data-number="39.5.5.2" id="nyugalmi-feszültségek"><span
+class="header-section-number">39.5.5.2</span> Nyugalmi feszültségek</h4>
+<p>Ha a multimétert feszültségmérésre kapcsoljuk, és a busz nyugalomban
+van, a CAN-H és a CAN-L is körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>
+közelében lehet. Aktív kommunikáció közben a váltakozó jel miatt a
+digitális multiméter átlagértéket vagy zavart értéket mutathat, ezért a
+busz állapotát a nyugalmi feszültségmérésből csak korlátozottan szabad
+megítélni. Ha például az egyik vezetéken tartósan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">0\,\text{V}</annotation></semantics></math>
+mérhető, testzárlatra, ha tartósan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">12\,\text{V}</annotation></semantics></math>
+közeli feszültség, tápzárlatra gyanakodhatunk.</p>
+<h4 data-number="39.5.5.3" id="oszcilloszkópos-jelalak"><span
+class="header-section-number">39.5.5.3</span> Oszcilloszkópos
+jelalak</h4>
+<p>A pontosabb vizsgálathoz kétcsatornás oszcilloszkópot használunk. Az
+egyik csatornát a CAN-H-ra, a másikat a CAN-L-re kötjük, és a készülék
+matematikai funkciójával képezzük az A−B különbséget. Egészséges buszon
+a következő képet várjuk:</p>
+<ul>
+<li>recesszív szinten mindkét jel körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>;</li>
+<li>domináns bitnél a CAN-H felfelé, a CAN-L lefelé mozdul;</li>
+<li>a differenciális jel domináns csúcsa körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2\,\text{V}</annotation></semantics></math>;</li>
+<li>a jel éles, szabályos, nincs erős csengetés vagy lassú, ferde
+él.</li>
+</ul>
+<p>A tipikus buszhibák jelképét az ép jellel összevetve mutatja a
+következő ábra; minden panel alatt a feszültségmentesen mért CAN-H–CAN-L
+ellenállás várható értéke is szerepel (az alábbi táblázattal
+egyezően).</p>
+<figure id="fig-au142-1">
+<div class="fig-interactive"><iframe src="figures/html/au142-1.html" title="Ép CAN-jel és öt tipikus buszhiba oszcilloszkópos képe." loading="lazy" style="width:100%;border:0;height:480px"></iframe><noscript><img src="figures/img/au142-1.png" style="width:90.0%"
+alt="Ép CAN-jel és öt tipikus buszhiba oszcilloszkópos képe." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/au142-1.png" style="width:90.0%"
+alt="Ép CAN-jel és öt tipikus buszhiba oszcilloszkópos képe." /></details></div>
+<figcaption>Ép CAN-jel és öt tipikus buszhiba szemléltető
+oszcilloszkópos képe (CAN-H folytonos, CAN-L szaggatott vonal): H–L
+zárlatnál nincs domináns szint, CAN-H testzárlatnál a CAN-H ≈ 0 V, CAN-L
+tápzárlatnál a CAN-L ≈ 12 V, hiányzó lezárásnál csengetés az éleken,
+korróziónál lekerekített élek (képletből számolt, nem mért
+jelek)</figcaption>
+</figure>
+<p>Az interaktív változatban a hibafajta választható, és a különbségi
+(A−B) jel is bekapcsolható; a jel mellett a várható ellenállásérték is
+megjelenik.</p>
+<p>Az alábbi táblázat a gyakori lezárási mérési eredményeket foglalja
+össze.</p>
 <table>
 <colgroup>
-<col style="width: 15%" />
-<col style="width: 27%" />
-<col style="width: 39%" />
-<col style="width: 17%" />
+<col style="width: 50%" />
+<col style="width: 50%" />
 </colgroup>
 <thead>
 <tr>
-<th>Vizsgálat</th>
-<th>Mérendő mennyiség</th>
-<th>Jellemző jó érték (példa)</th>
-<th>Megjegyzés</th>
+<th>Mért ellenállás CAN-H–CAN-L között</th>
+<th>Lehetséges állapot</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Nyugalmi feszültség</td>
-<td>DC feszültség</td>
-<td>12,5–12,8 V (töltött)</td>
-<td>12,0 V alatt tölteni vagy vizsgálni kell</td>
+<td>kb. 60 Ω</td>
+<td>Egészséges busz két 120 Ω-os lezáróval</td>
 </tr>
 <tr>
-<td>Terheléses teszt</td>
-<td>DC feszültség</td>
-<td>&gt;9,6 V (−18 °C, gyártói áram)</td>
-<td>Hőmérsékletfüggő</td>
+<td>kb. 120 Ω</td>
+<td>Egy lezáró vagy az ahhoz vezető szakasz hiányzik</td>
 </tr>
 <tr>
-<td>Vezetőképességi teszt</td>
-<td>CCA / belső ellenállás</td>
-<td>a gyártói adattal összevetve</td>
-<td>A műszer tájékoztató értéket ad</td>
+<td>kb. 0 Ω</td>
+<td>CAN-H és CAN-L közötti rövidzár</td>
 </tr>
 <tr>
-<td>Indítóköri feszültségesés a 30-as ágon</td>
-<td>DC feszültség</td>
-<td>&lt;0,2–0,5 V</td>
-<td>Példaérték; gyártói adat</td>
-</tr>
-<tr>
-<td>Indítóköri feszültségesés a 31-es ágon</td>
-<td>DC feszültség</td>
-<td>&lt;0,2–0,5 V</td>
-<td>Példaérték; gyártói adat</td>
-</tr>
-<tr>
-<td>Indítóáram</td>
-<td>DC áram</td>
-<td>100–250 A (személyautó)</td>
-<td>Típus- és hőmérsékletfüggő</td>
-</tr>
-<tr>
-<td>Töltőfeszültség</td>
-<td>DC feszültség</td>
-<td>13,8–14,8 V (belső égésű)</td>
-<td>Hőmérséklet- és energiamenedzsment-függő</td>
-</tr>
-<tr>
-<td>Hullámosság (AC)</td>
-<td>AC feszültség</td>
-<td>&lt;0,5 V</td>
-<td>Túl magas érték diódahibára utal</td>
-</tr>
-<tr>
-<td>Nyugalmi áram</td>
-<td>DC áram</td>
-<td>20–70 mA (típusfüggő)</td>
-<td>Ellenőrizendő: gyári specifikáció</td>
+<td>végtelen vagy nagyon nagy</td>
+<td>Mindkét lezáró hiánya, vagy teljes buszszakadás</td>
 </tr>
 </tbody>
 </table>
-<p>Az értékek tanulási példák (ellenőrizendő: gyártói adat / hatályos
-előírás).</p>
-<h3 data-number="39.1.7"
-id="valós-életbeli-alkalmazás-hibakeresési-eset"><span
-class="header-section-number">39.1.7</span> Valós életbeli alkalmazás:
-hibakeresési eset</h3>
-<p><strong>Tünet.</strong> Az ügyfél szerint az autó reggelente csak
-lassan forgatja a motort, bár este a lámpák erősek. A hibakódolvasás nem
-mutat tárolt DTC-t az energiamenedzsment rendszerben.</p>
-<p><strong>Hipotézis.</strong> A leggyakoribb okok: (1) előregedett
-akkumulátor, (2) rossz testelés vagy korrózió az indítókörben, (3) laza
-saru vagy kábelégett szigetelés, (4) kopott indítómotor. A lámpákon nem
-látszik, mert azok kis áramot vesznek fel, az indítás pedig nagy áramot
-igényel.</p>
-<p><strong>Mérés/vizsgálat.</strong> 1. Nyugalmi feszültség:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">ny</mtext></msub><mo>=</mo><mn>12</mn><mo>,</mo><mn>55</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{ny}} = 12{,}55\,\text{V}</annotation></semantics></math>
-– megfelelő. 2. Vezetőképességi teszt: a műszer szerint az akkumulátor
-CCA értéke a névleges 85 %-a, állapota „MEGFELELŐ, TÖLTÉSRE SZORUL” –
-mivel a feszültség jó, ez elfogadható. 3. Indítás közben mért feszültség
-az akkumulátor pozitív sarujánál:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mn>10</mn><mo>,</mo><mn>8</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U = 10{,}8\,\text{V}</annotation></semantics></math>.
-4. Feszültségesés a pozitív 30-as ágon (akkumulátor + sarutól az
-indítómotor B+ bemenetéig):
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">es</mtext></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>7</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{es}} = 0{,}7\,\text{V}</annotation></semantics></math>
-(határérték: 0,5 V). 5. Feszültségesés a test ágon (indítómotor testétől
-az akkumulátor negatív sarkáig):
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">es</mtext></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>3</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{es}} = 0{,}3\,\text{V}</annotation></semantics></math>
-(elfogadható). 6. A mágneskapcsoló 50-es bemenetén a feszültség indítás
-alatt:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mn>11</mn><mo>,</mo><mn>2</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U = 11{,}2\,\text{V}</annotation></semantics></math>
-– rendben. 7. Indítóáram (lakatfogó):
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>180</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow><annotation encoding="application/x-tex">I = 180\,\text{A}</annotation></semantics></math>.</p>
-<p><strong>Ok.</strong> A pozitív fővezetéken vagy annak valamelyik
-kötésén (pl. a gyári összekötő csavar a motorblokk közelében)
-megnövekedett átmeneti ellenállás, ami 180 A áramnál 0,7 V-os
-feszültségesést okoz.</p>
-<p><strong>Javítás.</strong> A 30-as fővezeték, a sarvéghüvelyek és a
-kötési pontok ellenőrzése, megtisztítása, új szigetelőzsugor
-alkalmazása, szükség esetén kábelcsere. A kötéseket a gyártói
-nyomatékkal kell meghúzni (ellenőrizendő: gyártói adat).</p>
-<p><strong>Ellenőrzés.</strong> Újraindítás: a feszültség az indítómotor
-bemenetén
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">10{,}5\,\text{V}</annotation></semantics></math>
-fölött marad (a gyártói zárófeszültség felett), az indítás lendületes. A
-feszültségesés a 30-as ágon 0,2 V alá csökkent.</p>
-<p><strong>Megelőzés.</strong> Időszakos szervizkor ellenőrizni kell az
-akkumulátorsarukat, a testpontokat és a főkábel állapotát; a hiba korai
-jele a lassú indítás és a kábel melegedése.</p>
-<h3 data-number="39.1.8"
-id="gyakorlati-útmutató-komplex-áramellátó--és-indítórendszer-vizsgálat"><span
-class="header-section-number">39.1.8</span> Gyakorlati útmutató: komplex
-áramellátó- és indítórendszer-vizsgálat</h3>
-<p><strong>Cél:</strong> Az akkumulátor, az indítókör, a generátor
-töltőfeszültsége és a nyugalmi áram állapotának felmérése, egy esetleges
-hiba behatárolása.</p>
-<p><strong>Jármű- és adatazonosítás:</strong> VIN, gyártó, típus,
-motorváltozat, akkumulátor típusa (EFB/AGM), a gyártói javítási utasítás
-elérhetősége.</p>
-<p><strong>Szükséges eszközök, mérőeszközök, anyagok:</strong><br />
-- digitális multiméter (CAT III, ellenőrizendő), DC lakatfogó (pl. 0–600
-A DC), akkumulátor-vizsgáló (vezetőképességi teszt), terhelővillás
-akkumulátortesztelő (ha van), diagnosztikai műszer az energiamenedzsment
-élő adataihoz, sarukulcsok, sarutisztító kaparó, szemmel láthatóan
-sérült kábel esetén új kábel, védőkesztyű, védőszemüveg.</p>
+<p>Az értékek tanulási példák (ellenőrizendő: a gyártói adat és a
+tényleges hálózati topológia).</p>
+<h3 data-number="39.5.6"
+id="hálózati-hibakódok-alvó-üzem-nyugalmi-áram-és-ébresztés"><span
+class="header-section-number">39.5.6</span> Hálózati hibakódok, alvó
+üzem, nyugalmi áram és ébresztés</h3>
+<p><strong>Előírás.</strong> A fedélzeti diagnosztika hibakódjainak
+formátuma az ISO 15031 szabványsorozaton és az OBD-re vonatkozó
+nemzetközi DTC-megállapodáson alapul <strong>(ellenőrizendő: a hatályos
+ISO 15031 / SAE J2012 kiadás)</strong>. A hálózati hibákat a kód első
+karaktere, az „U” jelöli. A pontos kódértelmezést mindig a gyártói
+diagnosztikai adatbázis vagy a rendszerteszter súgója adja.</p>
+<table>
+<thead>
+<tr>
+<th>Példa U-kód</th>
+<th>Jelentés</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U0001</td>
+<td>CAN busz alapvető kommunikációs hiba</td>
+</tr>
+<tr>
+<td>U0100</td>
+<td>Nincs kommunikáció a motorvezérlővel</td>
+</tr>
+<tr>
+<td>U0121</td>
+<td>Nincs kommunikáció az ABS/ESP vezérlővel</td>
+</tr>
+<tr>
+<td>U0140</td>
+<td>Nincs kommunikáció a karosszériavezérlővel</td>
+</tr>
+</tbody>
+</table>
+<p>A kódok tanulási példák; a pontos járműspecifikus értelmezés
+ellenőrizendő a gyártói diagnosztikai utasításban.</p>
+<p>Az U-kódok csak a tünetet mutatják, nem az okot. Az U0121 például azt
+jelenti, hogy az ABS-vezérlő nem válaszol a hálózaton, de nem mondja
+meg, hogy a tápegysége hiányzik, a buszvezetéke szakadt, vagy maga a
+vezérlő hibás.</p>
+<p><strong>Szabály. Alvó üzem és nyugalmi áram.</strong> A jármű
+lezárása után a vezérlők egy része nem kapcsol ki azonnal. A biztonsági
+és komfortrendszerek meghatározott ideig éberek maradnak, majd a
+hálózatmenedzsment alvó üzembe küldi őket. A busz alvó állapotában a
+jármű nyugalmi árama a gyártói határ alá csökken; jellemző célértékként
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>30</mn><annotation encoding="application/x-tex">30</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">40\,\text{mA}</annotation></semantics></math>
+alatti áram szerepel, de ez típusfüggő <strong>(ellenőrizendő: a gyártói
+karbantartási adat)</strong>. Ha például egy vezérlő nem alszik el, mert
+beragadt (hibás) ébresztőjele miatt folyamatosan kommunikál, a nyugalmi
+áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>180</mn><annotation encoding="application/x-tex">180</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>250</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">250\,\text{mA}</annotation></semantics></math>
+lehet, és az akkumulátor néhány nap alatt lemerül. Ez az alfejezet a
+hálózat <strong>alvó üzem és ébresztés</strong> logikáját tárgyalja; a
+nyugalmi áram mérési eljárását és a fogyasztó behatárolását a <a
+href="au141.html">Áramút-alapú hibakeresés: feszültségesés, szakadás,
+zárlat, nyugalmi áram</a> alfejezet adja meg, ezért itt nem
+ismételjük.</p>
+<p><strong>Ébresztés.</strong> A fedélzeti hálózatot gyújtásráadás,
+ajtónyitás, távirányító, ülésfoglalás-érzékelő vagy más buszüzenet
+ébresztheti fel. Az ébresztés diagnosztikájában azt vizsgáljuk, hogy az
+alvó jármű nyugalmi árama indokolt, vagy egy hibás vezérlő tartja ébren
+a hálózatot.</p>
+<h3 data-number="39.5.7"
+id="hibakeresési-algoritmus-vezérlők-leválasztása-csillagpont-csatlakozó-vizsgálat"><span
+class="header-section-number">39.5.7</span> Hibakeresési algoritmus:
+vezérlők leválasztása, csillagpont, csatlakozó-vizsgálat</h3>
+<p>A hálózati hiba behatárolásának általános lánca a következő:</p>
+<ol type="1">
+<li>Olvassuk ki az összes hibakódot minden vezérlőből, és jegyezzük fel,
+mely vezérlők nem válaszolnak.</li>
+<li>Ellenőrizzük az érintett vezérlő tápfeszültségét, testpontját és
+biztosítékait.</li>
+<li>Mérjük meg a busz lezáró ellenállását feszültségmentes
+állapotban.</li>
+<li>Vizsgáljuk meg a busz nyugalmi feszültségeit és az oszcilloszkópos
+jelalakot.</li>
+<li>Ha a hiba továbbra is fennáll, nézzük meg a csatlakozókat, a
+vezetékek külső sérüléseit és a gyári hálózati topológiát.</li>
+<li>Csillagpontos (a vezetékágak közös csatlakozási pontja, például
+csillagkapcsoló) vagy átjáró (gateway) hálózaton először azt állapítsuk
+meg, hogy az adott buszág önállóan hibás-e, vagy a közös átjáróhoz
+tartozó több ág is érintett (a „bus off” állapot azt jelenti, hogy a
+vezérlő a magas hibaszámláló miatt lekapcsolja magát a buszról).</li>
+<li>Vezérlőnként bontsuk le egyenként az érintett buszág résztvevőit, és
+minden leválasztás után ismételjük meg a mérést. A leválasztás új
+hibakódokat írhat be, ezért a javítás végén törölni kell a hibakódokat,
+és újra kell olvasni a vezérlőket.</li>
+<li>A megtalált hibás vezetéket vagy csatlakozót a gyártói javítási
+útmutató szerint javítsuk, majd ellenőrizzük a nyugalmi áramot, a
+hibakód-mentességet és a kommunikációt.</li>
+</ol>
+<h3 data-number="39.5.8" id="kidolgozott-példák"><span
+class="header-section-number">39.5.8</span> Kidolgozott példák</h3>
+<h4 data-number="39.5.8.1"
+id="példa-lezáró-ellenállás-értelmezése"><span
+class="header-section-number">39.5.8.1</span> 1. példa: lezáró
+ellenállás értelmezése</h4>
+<p><strong>Számítás.</strong> Egy nagysebességű CAN-buszon két darab
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
+lezáró ellenállás van, ahogyan a kapcsolási rajz is mutatja. A
+diagnosztikai csatlakozón CAN-H és CAN-L között mért eredő
+ellenállás:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">mért</mtext></msub><mo>=</mo><mfrac><mrow><mn>120</mn><mo>⋅</mo><mn>120</mn></mrow><mrow><mn>120</mn><mo>+</mo><mn>120</mn></mrow></mfrac><mo>=</mo><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{\text{mért}} = \frac{120 \cdot 120}{120 + 120} = 60\,\Omega
+</annotation></semantics></math></p>
+<p>Ha a mérés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
+körüli értéket ad, az arra utal, hogy a két lezáró közül csak az egyik
+vesz részt az áramkörben. Ha a mérés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">0\,\Omega</annotation></semantics></math>
+közeli, a CAN-H és a CAN-L vezeték egymással rövidrezárt.</p>
+<h4 data-number="39.5.8.2"
+id="példa-differenciális-feszültség-számítása"><span
+class="header-section-number">39.5.8.2</span> 2. példa: differenciális
+feszültség számítása</h4>
+<p><strong>Számítás.</strong> Az oszcilloszkóp egy adott pillanatban a
+következő feszültségeket mutatja:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-H}} = 3{,}6\,\text{V}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-L}} = 1{,}4\,\text{V}</annotation></semantics></math>.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
+U_{\text{diff}} = 3{,}6\,\text{V} - 1{,}4\,\text{V} = 2{,}2\,\text{V}
+</annotation></semantics></math></p>
+<p>Ez domináns bitként értelmezhető. Ha egy későbbi pillanatban mindkét
+vezeték
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>-ot
+mutat, akkor a differenciális feszültség:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
+U_{\text{diff}} = 2{,}5\,\text{V} - 2{,}5\,\text{V} = 0\,\text{V}
+</annotation></semantics></math></p>
+<p>ez recesszív állapot.</p>
+<h4 data-number="39.5.8.3"
+id="példa-nyugalmi-áram-és-akkumulátor-lemerülés"><span
+class="header-section-number">39.5.8.3</span> 3. példa: nyugalmi áram és
+akkumulátor-lemerülés</h4>
+<p><strong>Számítás.</strong> Egy jármű gyári nyugalmi áram-határa
+legyen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">40\,\text{mA}</annotation></semantics></math>,
+a beépített akkumulátor kapacitása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>70</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Ah</mtext></mrow><annotation encoding="application/x-tex">70\,\text{Ah}</annotation></semantics></math>.
+Tegyük fel, hogy egy hibás vezérlő miatt a mért nyugalmi áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>200</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">200\,\text{mA}</annotation></semantics></math>,
+vagyis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>20</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow><annotation encoding="application/x-tex">0{,}20\,\text{A}</annotation></semantics></math>.
+Ha az akkumulátor a hasznos kapacitásának feléig engedhető le, akkor a
+rendelkezésre álló töltésmennyiség:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mtext mathvariant="normal">felhasználható</mtext></msub><mo>≈</mo><mn>70</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Ah</mtext><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>35</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Ah</mtext></mrow><annotation encoding="application/x-tex">
+C_{\text{felhasználható}} \approx 70\,\text{Ah} \cdot 0{,}5 = 35\,\text{Ah}
+</annotation></semantics></math></p>
+<p>A merülési idő hozzávetőlegesen:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mn>35</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Ah</mtext></mrow><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>20</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow></mfrac><mo>=</mo><mn>175</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">h</mtext><mo>≈</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">nap</mtext></mrow><annotation encoding="application/x-tex">
+t = \frac{35\,\text{Ah}}{0{,}20\,\text{A}} = 175\,\text{h} \approx 7{,}3\,\text{nap}
+</annotation></semantics></math></p>
+<p>Ha a jármű valódi nyugalmi árama a gyári határon belül, például
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">40\,\text{mA}</annotation></semantics></math>
+lenne, akkor:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mn>35</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Ah</mtext></mrow><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>040</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow></mfrac><mo>=</mo><mn>875</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">h</mtext><mo>≈</mo><mn>36</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">nap</mtext></mrow><annotation encoding="application/x-tex">
+t = \frac{35\,\text{Ah}}{0{,}040\,\text{A}} = 875\,\text{h} \approx 36\,\text{nap}
+</annotation></semantics></math></p>
+<p>Ez szemlélteti, miért okozhat egyetlen éber vezérlő néhány nap alatt
+lemerült akkumulátort. A számítás erős egyszerűsítés; a tényleges
+merülési időt a hőmérséklet, az akkumulátor öregedése és a rendszeres
+indítások is befolyásolják.</p>
+<h3 data-number="39.5.9" id="minőségellenőrzés"><span
+class="header-section-number">39.5.9</span> Minőségellenőrzés</h3>
+<p>A buszjavítás minőségét csak többlépéses ellenőrzéssel szabad
+elfogadni.</p>
+<p><strong>Ellenőrzőlista buszjavítás után</strong></p>
+<ul>
+<li>A gyújtás bekapcsolása után a rendszerteszter minden korábban nem
+válaszoló vezérlőt elér.</li>
+<li>A hibakódok törölhetők, és próbaút után nem térnek vissza.</li>
+<li>A CAN-H–CAN-L lezáró ellenállás a gyártói adat szerinti tartományban
+van, feszültségmentes állapotban mérve.</li>
+<li>Az oszcilloszkópos jelalak éles, a domináns és recesszív szintek a
+gyártói tűrésen belül vannak.</li>
+<li>A sérült csatlakozó tisztítása vagy cseréje után nincs zöld oxid, a
+tömítőelemek vissza vannak szerelve.</li>
+<li>Az alvó üzem után a nyugalmi áram a gyártói határ alatt van.</li>
+<li>A javítás dokumentálva van, a hibakódok és a mérési értékek a
+munkalapon szerepelnek.</li>
+</ul>
+<h3 data-number="39.5.10" id="valós-életbeli-alkalmazás"><span
+class="header-section-number">39.5.10</span> Valós életbeli
+alkalmazás</h3>
+<p><strong>Ügyfélpanasz.</strong> Egy dízel személyautó
+ABS-visszajelzője menet közben kigyulladt, és a teszter az U0121 kódot
+tárolta: nincs kommunikáció az ABS/ESP vezérlővel. A motorvezérlővel a
+teszter tudott kommunikálni, tehát a diagnosztikai műszer és a DLC
+alapműködése rendben volt.</p>
+<p><strong>Vizsgálat.</strong> A szerelő először az ABS-vezérlő
+biztosítékait, tápfeszültségét és testpontját ellenőrizte; ezek rendben
+voltak. Feszültségmentesítés után a DLC-n CAN-H és CAN-L között
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>
+körüli ellenállást mért, ezért a lezáró ellenállásokkal nem volt gond. A
+gyújtás ráadása után a multiméter a CAN-L vonalon gyanúsan alacsony,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">1{,}2\,\text{V}</annotation></semantics></math>
+körüli feszültséget mutatott. Oszcilloszkópon a CAN-L jel nem a várt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">1{,}5</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>
+között mozgott, hanem erősen zajos volt, és a busz időnként
+hibakereteket küldött.</p>
+<p><strong>Ok.</strong> A bal első kerékjárat mögött futó kábelköteg
+egyik gumitömítése sérült volt, a csatlakozóba nedvesség jutott. A CAN-L
+érintkezőn zöld korróziós réteg képződött, ami időszakos testzárlatot
+okozott. A hiba hőmérséklet- és rázkódásfüggő volt, ezért csak időnként
+jelentkezett.</p>
+<p><strong>Javítás és ellenőrzés.</strong> A szerelő a gyártói javítási
+utasítás szerint kicserélte a sérült csatlakozóházat és a CAN-L
+javítóvezetéket, majd visszaállította a kábelköteg tömítését. A javítás
+után az oszcilloszkópos jelalak tiszta lett, az U0121 kód törölhető
+volt, és próbaút után nem tért vissza. A nyugalmi áram alvó üzemben a
+gyári határon belül maradt.</p>
+<h3 data-number="39.5.11"
+id="gyakorlati-útmutató-can-buszhiba-behatárolása"><span
+class="header-section-number">39.5.11</span> Gyakorlati útmutató:
+CAN-buszhiba behatárolása</h3>
+<p><strong>Cél:</strong> A nem kommunikáló vezérlő hátterének
+behatárolása anélkül, hogy alkatrészt cserélnénk találomra.</p>
+<p><strong>Jármű- és adatazonosítás:</strong> Alvázszám, motorszám,
+modellév, felszereltség, gyártói diagnosztikai utasítás és aktuális
+kapcsolási rajz.</p>
+<p><strong>Szerszámok, mérőeszközök, anyagok:</strong> Multiméter CAT
+III besorolással, kétcsatornás oszcilloszkóp megfelelő szondákkal,
+rendszerteszter, gyártói javítóhuzal és vízzáró hüvely,
+csatlakozótisztító, hőzsugor cső, kéziszerszámok, munkalap.</p>
 <p><strong>Biztonsági korlát.</strong> A feladat tanműhelyi környezetre,
 oktató felügyeletére és a gyártói javítási utasítás betartására
-vonatkozik; a megadott értékek tanulási példák.</p>
-<p><strong>Munkavédelmi és környezetvédelmi lépések:</strong><br />
-- A jármű sík felületen, rögzítve, elszívó alatt álljon.<br />
-- A mérés idejére a gyújtás legyen kikapcsolva, a kulcs távol.<br />
-- Akkumulátor savval és durranógázzal szembeni védelem (védőszemüveg,
-kesztyű), szikrakizárás.<br />
-- Hulladék (pl. tisztított korróziós anyag) gyűjtése.</p>
-<p><strong>Számozott munkalépések:</strong></p>
+vonatkozik; a megadott értékek tanulási példák. A mérést
+feszültségmentes állapotban és a gyártói óvintézkedések szerint
+végezzük. Nagyfeszültségű (HV) járművön előbb a HV-feszültségmentesítést
+csak arra kiképzett, jogosult személy végezheti el.</p>
+<p><strong>Környezetvédelem.</strong> A csatlakozótisztítóból és a
+sérült vezetékdarabokból származó hulladékot az anyagbiztonsági adatlap
+és a helyi veszélyeshulladék-szabályzat szerint gyűjtsük, ne öntsük
+csatornába.</p>
+<p><strong>Lépések</strong></p>
 <ol type="1">
-<li><strong>Előkészítés.</strong> Rögzítse a járművet, ellenőrizze az
-akkumulátor típusát és a sarukat. Dokumentálja a VIN-t.</li>
-<li><strong>Nyugalmi feszültség mérése.</strong> Multiméter DC V
-állásban, az akkumulátor sarkain. Ha a felületi töltés zavarhat,
-kapcsoljon be 5 percre a világítást (csak akkor, ha a jármű nyugalmi
-áram szempontjából engedi). Jegyezze fel az értéket.</li>
-<li><strong>Vezetőképességi teszt.</strong> A műszer utasítása szerint
-csatlakoztassa (gyakran a sarkokhoz), adja meg az akkumulátor típusát,
-CCA értékét. Értékelje: „GOOD”, „RECHARGE”, „REPLACE”.</li>
-<li><strong>Terheléses teszt (ha van terhelővilla).</strong> Kövesse a
-gyártói utasítást. Ne terhelje tovább, mint az előírt idő.</li>
-<li><strong>Indítási mérések.</strong> Kapcsolja be a lakatfogót a 30-as
-főkábelre vagy az akkumulátor negatív kábelére. Indítsa a motort (max.
-10 s, szünet, ha szükséges). Mérje: a legkisebb kapocsfeszültséget, az
-indítóáramot, a feszültségesést a 30-as plusz ágon és a 31-es test ágon.
-Hasonlítsa a gyártói határértékekhez.</li>
-<li><strong>Mágneskapcsoló-vezérlés.</strong> Mérje a feszültséget az
-50-es kapcson indítás alatt. Ha nem jelenik meg feszültség, ellenőrizze
-a gyújtáskapcsolót, a biztosítékokat, a relét, a vezetéket.</li>
-<li><strong>Töltőfeszültség mérése.</strong> Motor jár, alapjáraton.
-Multiméter az akkumulátor sarkain. Jegyezze fel a feszültséget,
-kapcsoljon be nagy fogyasztókat (fényszóró, hátsó ablakfűtés,
-ventilátor). A feszültségnek a szabályozási tartományban kell maradnia.
-Emelje a fordulatszámot (ha biztonságos), ellenőrizze, hogy a feszültség
-nem emelkedik túl.</li>
-<li><strong>Hullámosság mérése.</strong> Multiméter AC V állásban, a
-generátor B+ (vagy az akkumulátor +) pontján, terhelés alatt. Jegyezze
-fel.</li>
-<li><strong>Nyugalmi áram mérése.</strong> A nyugalmi áramot lehetőleg
-kis áramú (mA-es) DC lakatfogóval mérje a negatív kábelen. Ha soros
-műszert használ, azt a gyártói eljárás szerint, áthidalóval együtt kösse
-be még az elalvás előtt, csak utána bontsa az áthidalót, majd várja ki
-az alvási időt (pl. 20–30 perc; ellenőrizendő: gyártói eljárás). Soros
-műszerrel indítani vagy fogyasztót bekapcsolni tilos, mert a 10 A-es
-mérőbiztosító kiolvadhat. Jegyezze fel az áramot.</li>
-<li><strong>Fogyasztó-behatárolás (ha a nyugalmi áram magas).</strong> A
-fogyasztót elsősorban a biztosítékokon mért mV-os feszültségeséssel
-határolja be (kihúzás nélkül); a biztosíték kihúzása felébresztheti a
-hálózatot. A hibás áramkört a biztosíték azonosítja.</li>
-<li><strong>Dokumentálás.</strong> Töltse ki a munkalapot: mért értékek,
-határértékek, elvégzett műveletek, javítási javaslat.</li>
-<li><strong>Próba.</strong> Indítás, töltésellenőrzés, hibakód-törlés
-(ha szükséges), readiness ellenőrzés.</li>
+<li><strong>Tünet és hibakódok rögzítése.</strong> Olvassuk ki az összes
+vezérlő hibakódját, és jegyezzük fel, mely vezérlők nem
+válaszolnak.</li>
+<li><strong>Tápellátás ellenőrzése.</strong> Az érintett vezérlő
+biztosítékait, testpontjait és tápfeszültségét mérjük meg.</li>
+<li><strong>Feszültségmentesítés.</strong> Kapcsoljuk ki a gyújtást,
+kössük le az akkumulátort a gyártói előírás szerint, és várjunk a
+megadott ideig.</li>
+<li><strong>Lezáró ellenállás mérése.</strong> A DLC-n CAN-H és CAN-L
+között mérjünk ellenállást. Egészséges kétterminálos buszon jellemzően
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>
+körüli értéket várunk <strong>(ellenőrizendő: gyártói
+adat)</strong>.</li>
+<li><strong>Zárlatvizsgálat.</strong> Mérjünk ellenállást a CAN-H és a
+test, a CAN-L és a test, majd a CAN-H és a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">12\,\text{V}</annotation></semantics></math>-os
+táp, valamint a CAN-L és a táp között. Szakadás vagy zárlat jele esetén
+a gyártói kapcsolási rajz alapján keressük meg a hibás szakaszt.</li>
+<li><strong>Feszültség-visszakapcsolás után nyugalmi feszültség
+mérése.</strong> Gyújtás bekapcsolva mérjük a CAN-H és a CAN-L testhez
+mért feszültségét (multiméterrel forgalom közben kb. 2,5–2,7 V, illetve
+2,3–2,5 V átlag, ellenőrizendő). A tartós
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">0\,\text{V}</annotation></semantics></math>
+vagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">12\,\text{V}</annotation></semantics></math>
+közeli érték zárlatra utal.</li>
+<li><strong>Oszcilloszkópos vizsgálat.</strong> Két csatornával mérjük a
+CAN-H és a CAN-L jelet, és értékeljük az A−B differenciális jelet.
+Keressünk ellaposodó, ferde vagy hiányzó jelet.</li>
+<li><strong>Vezérlők szakszerű leválasztása.</strong> Egyesével bontsuk
+le az érintett buszág vezérlőit, és figyeljük, hogy a jel visszatér-e. A
+leválasztás előtt a gyújtás legyen kikapcsolva. Ha a leválasztott
+vezérlő a lezáró ellenállást tartalmazza (gyártói rajz!), a H–L
+ellenállás 60 Ω helyett kb. 120 Ω lesz; ez nem hiba, hanem a leválasztás
+következménye. Minden leválasztás után az eredmény ellenőrzéséhez a
+gyújtás (és az akkumulátor) visszakapcsolása szükséges, és a mérés előtt
+a kondenzátorkisülési időt be kell tartani.</li>
+<li><strong>Csatlakozók és kábelköteg ellenőrzése.</strong> Vizsgáljuk
+meg a csatlakozókat korrózió, sérült tömítés, kihúzódott érintkező és
+becsípődött vezeték szempontjából.</li>
+<li><strong>Javítás.</strong> Cseréljük a sérült vezetéket vagy
+csatlakozót a gyártói javítási eljárás szerint.</li>
+<li><strong>Záró ellenőrzés.</strong> Töröljük a hibakódokat, végezzünk
+próbaút, majd ellenőrizzük az újraolvasás eredményét, a kommunikációt és
+a nyugalmi áramot.</li>
+<li><strong>Dokumentálás.</strong> A munkalapon rögzítsük a mért
+ellenállásokat, a hibakódokat, a javítás módját és a záró
+méréseket.</li>
 </ol>
-<h3 data-number="39.1.9" id="tipikus-hibák"><span
-class="header-section-number">39.1.9</span> Tipikus hibák</h3>
+<h3 data-number="39.5.12" id="tipikus-hibák"><span
+class="header-section-number">39.5.12</span> Tipikus hibák</h3>
+<p><strong>Hiba: feszültség alatt mérünk ellenállást.</strong> A szerelő
+a gyújtást bekapcsolva méri a CAN-H és CAN-L közötti ellenállást. A
+műszer akár sérülhet, a mért érték pedig használhatatlan. Helyes:
+feszültségmentesítés után mérni.</p>
+<p><strong>Hiba: a multiméter átlagértékéből ítéljük meg a
+buszt.</strong> Aktív kommunikáció közben a digitális feszültségmérő
+változó, zajos értéket mutathat, ezért a szerelő tévesen vezérlőhibát
+állapít meg. Helyes: oszcilloszkóppal vizsgálni a busz időbeli
+jelalakját.</p>
+<p><strong>Hiba: csak a lezáró ellenállásra hagyatkozunk.</strong> A
+lezáró ellenállás mérése lehet
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>,
+miközben egy vezérlő mégsem kommunikál, mert az adott vezérlőhöz vezető
+ág szakadt, vagy a vezérlő tápellátása hiányzik. Helyes: a teljes
+hibakeresési láncot követni.</p>
+<p><strong>Hiba: azonnal vezérlőt cserélünk.</strong> U0121 hibakódnál a
+tapasztalatlan szerelő egyből ABS-vezérlőt rendel. Valójában gyakrabban
+csatlakozó-, tápellátási vagy vezetékhiba áll a háttérben. Helyes:
+először a vezeték és a csatlakozó vizsgálata.</p>
+<p><strong>Hiba: nem dokumentáljuk a leválasztott vezérlőket.</strong> A
+diagnosztika során keletkezett hibakódokat elfelejtik törölni, így a
+javítás után zavaró, régi hibakódok maradnak a rendszerben. Helyes: a
+folyamatot jegyzőkönyvezni, a végén minden hibakódot törölni és
+újraolvasni.</p>
+<h3 data-number="39.5.13" id="önellenőrzés"><span
+class="header-section-number">39.5.13</span> Önellenőrzés</h3>
 <ol type="1">
-<li><strong>Akkumulátor cseréje a feszültségesés ellenőrzése
-nélkül.</strong> Lassú indításnál sokan azonnal új akkumulátort tesznek
-be, pedig a feszültségesés a kábelben vagy a testponton okozza a hibát.
-Mindig mérje meg előbb a feszültségesést.</li>
-<li><strong>Nyugalmi áram mérése túl korán.</strong> A jármű alvó
-állapotát nem szabad összetéveszteni a gyújtás kikapcsolásával; a
-vezérlők még percekig aktívak a kiiktatás vagy a lezárás után. Követni
-kell a gyártói alvási időt.</li>
-<li><strong>Hullámosság kihagyása.</strong> Csak az
-egyenfeszültség-mérés nem mutatja ki a generátor diódahibáját, mert az
-átlag még jó lehet. A hullámosság mérése nélkül a hiba rejtve
-marad.</li>
-<li><strong>Téves értelmezés: „12 V indítás alatt jó”.</strong> Az
-indításkor mért feszültséget nem önmagában, hanem az árammal együtt kell
-értékelni. 12 V feszültség 0 A áramnál nem jelent indítóképességet.</li>
-<li><strong>Töltőfeszültség hibás értelmezése
-start-stop/energiamenedzsment rendszeren.</strong> A modern járműveknél
-a feszültség változik (rekuperáció, fogyasztólekapcsolás), ezért a mérés
-előtt ellenőrizni kell a rendszer aktuális üzemállapotát a diagnosztikai
-műszerrel.</li>
+<li>Egészséges nagysebességű CAN-buszon a CAN-H és a CAN-L között a
+diagnosztikai csatlakozónál mért ellenállás jellemzően
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>.
+Igaz vagy hamis? Indokold röviden.</li>
+<li>Milyen feszültségeket várunk nyugalmi, recesszív állapotban a CAN-H
+és a CAN-L vonalon?</li>
+<li>Egy vezérlő nem kommunikál. A lezáró ellenállás mérése
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>,
+a CAN-H és a CAN-L nyugalmi feszültsége is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>.
+Magyarázd el, miért nem elég ez a mérés annak kizárásához, hogy az adott
+vezérlő ága szakadt.</li>
+<li>Mit jelent röviden az U0100 hibakód?</li>
+<li>Miért veszélyes vagy hibás a busz ellenállásának mérése bekapcsolt
+gyújtás mellett?</li>
+<li>Egy lezárt jármű nyugalmi árama
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>250</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">250\,\text{mA}</annotation></semantics></math>.
+Milyen hibára gyanakodhatunk?</li>
 </ol>
-<h3 data-number="39.1.10" id="önellenőrzés"><span
-class="header-section-number">39.1.10</span> Önellenőrzés</h3>
-<p><strong>1.</strong> Igaz-e, hogy az akkumulátor 12,0 V nyugalmi
-feszültsége közel teljes töltöttséget jelent?<br />
-<strong>2.</strong> Egy indítókör 30-as ágán 200 A áram mellett 0,1 V
-feszültségesést mérünk. Számítsa ki az átmeneti ellenállást. Jó-e ez az
-érték?<br />
-<strong>3.</strong> Miért mérünk hullámosságot AC V állásban a generátor
-kimenetén?<br />
-<strong>4.</strong> Mi a helyes sorrend a saruk le- és
-felcsatlakoztatásánál? Indokolja.<br />
-<strong>5.</strong> Nyugalmi áram mérésénél miért kell megvárni a jármű
-alvó állapotát?<br />
-<strong>6.</strong> Egy vezetőképességi teszt azt írja, az akkumulátor
-CCA értéke a névleges 60 %-a. Mit javasol?</p>
-<h3 data-number="39.1.11" id="feladatok"><span
-class="header-section-number">39.1.11</span> Feladatok</h3>
-<p><strong>1. feladat (A)</strong><br />
-Írja le a nyugalmi feszültség mérésének lépéseit, és adja meg, milyen
-értékeket tekint jónak egy 12 V-os ólomakkumulátornál.</p>
-<p><strong>2. feladat (A)</strong><br />
-Egy akkumulátor nyugalmi feszültsége 12,45 V. Becsülje meg a
-töltöttséget a lineáris közelítéssel, ha 12,0 V 25 %-nak, 12,6 V 100
-%-nak felel meg.</p>
-<p><strong>3. feladat (B)</strong><br />
-Indítás közben az akkumulátor kapocsfeszültsége 10,4 V-ra esik 150 A
-áramnál. A nyugalmi feszültség 12,7 V. Határozza meg az akkumulátor
-belső ellenállását, és értékelje a kapott értéket.</p>
-<p><strong>4. feladat (B)</strong><br />
-A generátor B+ kimenetén 14,2 V feszültséget mérünk, de a hullámosság AC
-mérése 1,4 V-ot mutat. Mit jelent ez? Hogyan ellenőrzi a gyanút?</p>
-<p><strong>5. feladat (C)</strong><br />
-Egy autó nyugalmi áramát 220 mA-nek mérjük. A gyári specifikáció 30 mA-t
-enged meg alvó állapotban. Részletezze a hibakeresés lépéseit, és
-magyarázza el, hogyan használható a biztosítéktábla a hiba
-behatárolására.</p>
-<p><strong>6. feladat (D)</strong><br />
-Egy lassú indítású járműnél az alábbi értékeket mérik: nyugalmi
-feszültség 12,61 V, vezetőképességi teszt 90 % CCA, indítóáram 170 A,
-feszültségesés a 30-as ágon 0,15 V, a 31-es ágon 0,75 V. Hol keresi a
-hibát? Indokolja.</p>
-<h3 data-number="39.1.12" id="megoldások"><span
-class="header-section-number">39.1.12</span> Megoldások</h3>
+<h3 data-number="39.5.14" id="feladatok"><span
+class="header-section-number">39.5.14</span> Feladatok</h3>
+<p><strong>1. feladat (A)</strong> Határozd meg a domináns és a
+recesszív bitszint fogalmát, és számítsd ki a differenciális
+feszültséget, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-H</mtext></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-H}} = 3{,}4\,\text{V}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">CAN-L</mtext></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">U_{\text{CAN-L}} = 1{,}6\,\text{V}</annotation></semantics></math>.</p>
+<p><strong>2. feladat (A)</strong> Egy buszon két darab
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
+lezáró ellenállás van. Számítsd ki a várható ellenállást a CAN-H és a
+CAN-L között. Mekkora értéket mérnél, ha csak egy lezáró ellenállás
+venne részt az áramkörben?</p>
+<p><strong>3. feladat (B)</strong> A teszter U0121 hibakódot mutat. A
+lezáró ellenállás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>,
+a nyugalmi feszültségek CAN-H és CAN-L vonalon is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>.
+Sorolj fel legalább három lehetséges okot, amelyeket ez az eredmény még
+nem zár ki, és írd le, milyen következő méréssel dönthetnéd el, hogy az
+ABS-vezérlőhöz vezető ág szakadt-e.</p>
+<p><strong>4. feladat (B)</strong> Kétcsatornás oszcilloszkópon az A
+csatorna a CAN-H jelet, a B csatorna a CAN-L jelet méri. Egy adott
+pillanatban az A csatorna
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">3{,}7\,\text{V}</annotation></semantics></math>-ot,
+a B csatorna
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">1{,}3\,\text{V}</annotation></semantics></math>-ot
+mutat. Számítsd ki a differenciális feszültséget, és magyarázd el, miért
+jobb a differenciális jel értékelése a különálló feszültségek
+helyett.</p>
+<p><strong>5. feladat (C)</strong> Egy járműben a kommunikáció
+időszakosan megszakad. A lezáró ellenállás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>,
+az oszcilloszkópos jel általában jó, de a kábelköteg mozgatásakor a
+CAN-H jel néha ellaposodik. Melyik hibafajta a legvalószínűbb? Tervezd
+meg a hibakeresés lépéseit a járművön.</p>
+<p><strong>6. feladat (D)</strong> Egy szervizben a buszjavítás után az
+akkumulátor néhány nap állás után lemerül. A mért nyugalmi áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>200</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">200\,\text{mA}</annotation></semantics></math>,
+a gyártói határ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">40\,\text{mA}</annotation></semantics></math>.
+Magyarázd el, hogyan állapítható meg, melyik vezérlő nem alszik el, és
+milyen méréssel igazolod a javítás sikerét.</p>
+<h3 data-number="39.5.15" id="megoldások"><span
+class="header-section-number">39.5.15</span> Megoldások</h3>
 <p><strong>Önellenőrzés – válaszok</strong></p>
-<p><strong>1.</strong> Hamis. A 12,0 V lemerült állapotot jelez (kb. 25
-% SoC), nem teljesen feltöltöttet.</p>
-<p><strong>2.</strong><br />
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">át</mtext></msub><mo>=</mo><mfrac><mrow><mn>0</mn><mo>,</mo><mn>1</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><mrow><mn>200</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mn>0005</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">m</mtext><mi mathvariant="normal">Ω</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">R_{\text{át}} = \frac{0{,}1\,\text{V}}{200\,\text{A}} = 0{,}0005\,\Omega = 0{,}5\,\text{m}\Omega.</annotation></semantics></math></p>
-<p>Ez kiváló érték, jó vezetéknek felel meg.</p>
-<p><strong>3.</strong> Azért, mert a generátor egyenirányított kimenetén
-váltakozó összetevő is van. Ha egy dióda hibás, a hullámosság megnő; ezt
-az AC mérés közvetlenül kimutatja.</p>
-<p><strong>4.</strong> Lekötéskor először a negatív, utána a pozitív;
-felkötéskor fordítva. Így a szerszám és a saru véletlen testérintése nem
-okoz rövidzárat.</p>
-<p><strong>5.</strong> Mert a jármű elektronikája (vezérlők,
-komfortmodulok) a gyújtás kikapcsolása után még aktív, és áramot vesz
-fel. Csak a gyártói alvási idő elteltével mérhető a tényleges nyugalmi
-áram.</p>
-<p><strong>6.</strong> Cserét javasol, mert a hidegindító képesség
-jelentősen csökkent; hideg időben várható indítási probléma.</p>
-<p><strong>1. feladat (A)</strong><br />
-Multiméter DC V állásban, az akkumulátor sarkain, lehetőleg a felületi
-töltés eltávolítása után. Jó érték: 12,6 V fölött teljes, 12,4 V kb. 75
-%, 12,2 V kb. 50 %, 12,0 V alatt lemerült.</p>
-<p><strong>2. feladat (A)</strong><br />
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">SoC</mtext><mo>=</mo><mn>25</mn><mi>%</mi><mo>+</mo><mfrac><mrow><mn>12</mn><mo>,</mo><mn>45</mn><mo>−</mo><mn>12</mn><mo>,</mo><mn>0</mn></mrow><mrow><mn>12</mn><mo>,</mo><mn>6</mn><mo>−</mo><mn>12</mn><mo>,</mo><mn>0</mn></mrow></mfrac><mo>⋅</mo><mn>75</mn><mi>%</mi><mo>=</mo><mn>25</mn><mi>%</mi><mo>+</mo><mn>56</mn><mo>,</mo><mn>25</mn><mi>%</mi><mo>=</mo><mn>81</mn><mo>,</mo><mn>25</mn><mi>%</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">\text{SoC} = 25\% + \frac{12{,}45 - 12{,}0}{12{,}6 - 12{,}0} \cdot 75\% = 25\% + 56{,}25\% = 81{,}25\%.</annotation></semantics></math></p>
-<p><strong>3. feladat (B)</strong><br />
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>b</mi></msub><mo>=</mo><mfrac><mrow><mn>12</mn><mo>,</mo><mn>7</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>10</mn><mo>,</mo><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><mrow><mn>150</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">A</mtext></mrow></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mn>0153</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>=</mo><mn>15</mn><mo>,</mo><mn>3</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">m</mtext><mi mathvariant="normal">Ω</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">r_b = \frac{12{,}7\,\text{V} - 10{,}4\,\text{V}}{150\,\text{A}} = 0{,}0153\,\Omega = 15{,}3\,\text{m}\Omega.</annotation></semantics></math></p>
-<p>Ez viszonylag magas, de még elfogadható lehet nagyon hideg időben; a
-pontos határ a gyártótól függ. Ha a feszültség 9,6 V alá esik
-(példaérték, ellenőrizendő), az akkumulátor valószínűleg cserés.</p>
-<p><strong>4. feladat (B)</strong><br />
-Az AC összetevő 1,4 V jelentősen meghaladja a jellemző 0,5 V-ot, ez
-diódahibára, fáziskimaradásra vagy rossz csatlakozásra utal. A gyanút a
-generátor kimenetén oszcilloszkóppal, vagy a diódák ellenállásmérésével,
-illetve a generátor műhelyben történő terheléses vizsgálatával lehet
-megerősíteni.</p>
-<p><strong>5. feladat (C)</strong><br />
-Első lépés: a mérés megismétlése a gyártói alvási idő után. Ha még
-mindig 220 mA, akkor a jármű fogyasztóinak szisztematikus ellenőrzése
-következik. Multiméter árammérő állásban (feszültségesés-mérési
-módszerrel vagy soros bekötéssel) a biztosítéktáblán egyesével kihúzva a
-biztosítékokat, figyelni kell, melyik áramcsökkenést okoz. A hibás
-áramkör azonosítható. Ezután az áramútban lévő modulok, vezetékelés
-vizsgálata, a fogyasztó cseréje vagy javítása.</p>
-<p><strong>6. feladat (D)</strong><br />
-A hiba a test ágon van. A 31-es ágon mért 0,75 V feszültségesés
-többszöröse a megengedettnek, míg a 30-as ág jó. A hibát az akkumulátor
-negatív saru–test között kell keresni: korrodált testpont, laza csavar,
-oxidált saru vagy elvékonyodott kábel. A javítás: testpont tisztítása,
-kenyeletlen vezetővég felújítása, kábelcsere, majd
-feszültségesés-újramérés.</p>
-<h3 data-number="39.1.13" id="rövid-összefoglaló"><span
-class="header-section-number">39.1.13</span> Rövid összefoglaló</h3>
-<p>Az áramellátó és indítórendszer diagnosztikája az akkumulátor
-állapotának meghatározásával kezdődik: a nyugalmi feszültség a
-töltöttségre utal, a vezetőképességi teszt a hidegindító képességet
-becsüli, a terheléses teszt a kapocsfeszültséget méri nagy áramnál. A
-lemerült és a hibás akkumulátor megkülönböztethető. Az indítókör
-vizsgálata során a legfontosabb a feszültségesés-mérés: a 30-as plusz és
-a 31-es test ágon terhelés alatt mért feszültségkülönbség egyenként
-általában 0,5 V alatt kell legyen (példaérték). A generátor vizsgálata a
-töltőfeszültség (13,8–14,8 V) mellett a hullámosság mérését is magában
-foglalja; az AC összetevő magas értéke diódahibára utal. A nyugalmi áram
-a jármű alvó állapotában mérhető, és tipikusan 20–70 mA (típusfüggő); a
-megnövekedett áram fogyasztóját biztosítékonkénti bontással lehet
-behatárolni. A mérések sorrendje: akkumulátor, indítókör, generátor,
-nyugalmi áram. <strong>Továbbvitt eredmény.</strong> A
-feszültségesés-mérés, a nyugalmi áram mérése és a rendszer logikus
-hibakeresési lánca közvetlenül felhasználható az <a
-href="au145.html">Áramút-alapú hibakeresés</a> alfejezetben. Minden
-mérést a gyártói javítási utasítás szerint, megfelelő műszerrel kell
-végezni.</p>
-<h3 data-number="39.1.14" id="források-és-ellenőrzési-hiányok"><span
-class="header-section-number">39.1.14</span> Források és ellenőrzési
+<ol type="1">
+<li>Hamis. Két darab
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
+lezáró ellenállás párhuzamos eredője
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>;
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
+mérés egy lezáró hiányára utalhat.</li>
+<li>Mindkét vonal jellemzően körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>-on
+van.</li>
+<li>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>
+és a nyugalmi
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">2{,}5\,\text{V}</annotation></semantics></math>
+csak a busz alapállapotát mutatja; az adott vezérlőhöz vezető rövid
+szakasz is lehet szakadt. A vezérlőcsatlakozónál folytonosság-,
+feszültség- és oszcilloszkópos méréssel kell tovább vizsgálni.</li>
+<li>Nincs kommunikáció a motorvezérlővel.</li>
+<li>A feszültség alatt lévő áramkör ellenállásmérése hamis értéket
+adhat, és a műszert károsíthatja; emellett balesetveszélyes is
+lehet.</li>
+<li>Arra, hogy valamelyik vezérlő nem lép alvó üzembe, vagy egy
+fogyasztó a busz ébresztő hálózatát folyamatosan indítja, ezért a jármű
+nyugalmi árama túl magas.</li>
+</ol>
+<p><strong>1. feladat megoldása</strong></p>
+<p>Domináns bitnél a CAN-H és a CAN-L feszültsége eltávolodik, ezért a
+differenciális feszültség nagy. Recesszív bitnél a két feszültség közel
+azonos, ezért a differenciális feszültség közel nulla. A megadott
+értékekkel:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
+U_{\text{diff}} = 3{,}4\,\text{V} - 1{,}6\,\text{V} = 1{,}8\,\text{V}
+</annotation></semantics></math></p>
+<p>Ez domináns bitként értelmezhető.</p>
+<p><strong>2. feladat megoldása</strong></p>
+<p>Két
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
+párhuzamos eredője:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">mért</mtext></msub><mo>=</mo><mfrac><mrow><mn>120</mn><mo>⋅</mo><mn>120</mn></mrow><mrow><mn>120</mn><mo>+</mo><mn>120</mn></mrow></mfrac><mo>=</mo><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">
+R_{\text{mért}} = \frac{120 \cdot 120}{120 + 120} = 60\,\Omega
+</annotation></semantics></math></p>
+<p>Ha csak egy lezáró ellenállás vesz részt, akkor a mérés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>.</p>
+<p><strong>3. feladat megoldása</strong></p>
+<p>A lezáró ellenállás és a nyugalmi feszültség normális, ezért a hiba
+lehet például:</p>
+<ul>
+<li>az ABS-vezérlőhöz vezető saját buszág szakadt;</li>
+<li>az ABS-vezérlő tápellátásának hiánya egy rossz biztosító vagy
+testpont miatt;</li>
+<li>maga az ABS-vezérlő belső hibás.</li>
+</ul>
+<p>A szakadás eldöntéséhez a gyártói kapcsolási rajz alapján megkeressük
+az ABS-vezérlő CAN-csatlakozóját, feszültségmentes állapotban megmérjük
+a vezeték folytonosságát a DLC és az ABS-csatlakozó között, majd
+bekapcsolt gyújtásnál oszcilloszkóppal ellenőrizzük, hogy az ABS-vezérlő
+csatlakozóján ugyanaz a buszjel látható-e.</p>
+<p><strong>4. feladat megoldása</strong></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">diff</mtext></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">
+U_{\text{diff}} = 3{,}7\,\text{V} - 1{,}3\,\text{V} = 2{,}4\,\text{V}
+</annotation></semantics></math></p>
+<p>A differenciális jel azért előnyös, mert a zavarok gyakran mindkét
+vezetéket azonos irányban emelik vagy süllyesztik, így a különbségképzés
+a közös zavart elnyomja. A vevő számára a domináns vagy recesszív
+állapotot éppen ez a különbség hordozza.</p>
+<p><strong>5. feladat megoldása</strong></p>
+<p>A legvalószínűbb időszakos szakadás vagy nagy átmeneti ellenállású
+csatlakozó a CAN-H ágban. A hibakeresés lépései:</p>
+<ol type="1">
+<li>A hibakódok kiolvasása és a nem válaszoló vezérlők rögzítése.</li>
+<li>A lezáró ellenállás és a tápfeszültségek ellenőrzése.</li>
+<li>A kábelköteg szakszerű, óvatos mozgatása közben az oszcilloszkópon a
+CAN-H jel figyelése.</li>
+<li>A gyanús köteg, csatlakozó vagy törési pont vizuális
+ellenőrzése.</li>
+<li>Feszültségmentes állapotban a szakasz folytonosságának és átmeneti
+ellenállásának mérése.</li>
+<li>Javítás után az oszcilloszkópos kép, a hibakódok és a nyugalmi áram
+ellenőrzése.</li>
+</ol>
+<p><strong>6. feladat megoldása</strong></p>
+<p>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>200</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mA</mtext></mrow><annotation encoding="application/x-tex">200\,\text{mA}</annotation></semantics></math>
+nyugalmi áram azt mutatja, hogy a hálózat nem alszik el. A nem alvó
+vezérlő megkereséséhez a járművet lezárjuk (az ajtózárakat és a
+motorháztető-kapcsolót csukott állásba állítjuk), az áramot lakatfogóval
+vagy áthidalással bekötött árammérővel mérjük, és megvárjuk a gyártói
+alvási időt (ellenőrizendő). Ezután a biztosítékokon eső feszültséget
+mérjük millivoltos tartományban, a biztosíték kihúzása nélkül (a kihúzás
+megszakítja a tápot, felébreszti a hálózatot és meghamisítja az
+eredményt); amelyiken a többinél nagyobb feszültség esik, annak az
+ágkörében folyik a többletáram (a biztosíték típusához tartozó mV–mA
+táblázat alapján, ellenőrizendő). Így találjuk meg azt az ágkört,
+amelyik ébren tartja a hálózatot. Ezután az ágkört vezérlőkre bontva
+meghatározhatjuk a tényleges nem alvó egységet. A javítás sikere akkor
+igazolt, ha a jármű lezárása és a gyártói várakozási idő letelte után a
+nyugalmi áram tartósan a határérték alatt marad.</p>
+<h3 data-number="39.5.16" id="rövid-összefoglaló"><span
+class="header-section-number">39.5.16</span> Rövid összefoglaló</h3>
+<p>A CAN-hálózat hibái leggyakrabban nem magukban a vezérlőkben, hanem a
+vezetékekben, csatlakozókban, lezáró ellenállásokban vagy a
+tápfeszültség-ellátásban keresendők. A lezáró ellenállás
+feszültségmentes mérésével gyorsan kimutatható a CAN-H–CAN-L zárlat, a
+teljes szakadás és a hiányzó lezáró. Két darab
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">120\,\Omega</annotation></semantics></math>
+lezáró párhuzamos eredője
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">60\,\Omega</annotation></semantics></math>.
+A busz jelalakját oszcilloszkóppal, lehetőleg differenciális A−B
+üzemmódban kell értékelni, mert a digitális multiméter átlagértéke
+félrevezető lehet. A hálózati hibakódok „U” kezdettel jelzik a
+kommunikáció hiányát; az U0121 például az ABS/ESP-vezérlő elvesztésére
+utal, de az okot külön méréssel kell megtalálni. A javítás végén a
+hibakódokat törölni, a kommunikációt ellenőrizni, és az alvó üzemi
+nyugalmi áramot a gyártói határ alatt igazolni kell. <strong>Továbbvitt
+eredmény.</strong> A buszhálózat szisztematikus, feszültségmentesítés
+utáni ellenállás- és feszültségmérése, valamint az ágazatonkénti
+leválasztás logikája az <a href="au141.html">Áramút-alapú hibakeresés:
+feszültségesés, szakadás, zárlat, nyugalmi áram</a> alfejezetben tovább
+használható.</p>
+<h3 data-number="39.5.17" id="források-és-ellenőrzési-hiányok"><span
+class="header-section-number">39.5.17</span> Források és ellenőrzési
 hiányok</h3>
-<p><strong>Forrástípusok:</strong> járműgyártói javítási utasítások,
-energiamenedzsment- és áramútrajz-dokumentációk; akkumulátorgyártói
-adatlapok és tesztelési útmutatók; DIN 72552 kapocsjelölések; MSZ EN
-61010 / IEC 61010 műszerbiztonsági szabvány; MSZ EN 60034 sorozat
-villamos gépekre; a generátorokra vonatkozó gyártói specifikációk.</p>
-<p><strong>Ellenőrizendő állítások:</strong><br />
-- a nyugalmi feszültség–SoC táblázat pontos értékei;<br />
-- a terheléses teszt zárófeszültségének pontos hőmérsékletfüggése;<br />
-- a vezetőképességi teszt pontossági tartománya;<br />
-- az indítóáram jellemző nagysága személy- és teherautóknál;<br />
-- a feszültségesés-határértékek (0,2–0,5 V);<br />
-- a töltőfeszültség, a hullámosság és a nyugalmi áram gyári
-specifikációi;<br />
-- a jármű alvó állapotának eléréséhez szükséges idő.</p>
-<p>A fenti példaértékek tanulási célúak, nem konkrét járművet vagy
-hatósági előírást jellemeznek.</p>
+<p>Az alfejezet a gépjármű-hálózati diagnosztika általános
+méréstechnikai gyakorlatára, az ISO 15031 szabványsorozat
+OBD-hibakódrendszerére és a CAN-hálózatok ISO-szabványaira épül. A
+konkrét kapocsjelölések, a DLC-lábkiosztás, a feszültségszintek, a
+lezáró ellenállások értéke, a nyugalmi áram határértéke, a várakozási
+idők és a hibakód-jelentések gyártó- és típusfüggők, ezért azokat a
+kiadás előtt a gyártói javítási utasítás és a hatályos szabványok
+szerint ellenőrizni kell. Az U-kódok értelmezésénél a gyártói
+diagnosztikai adatbázis a mérvadó.</p>
 <nav class="pagenav bottom" aria-label="Lapozás">
-<div class="links"><a class="prev" rel="prev" href="au141.html">← 38.4 Hidraulikus rendszerek és a szervokormány diagnosztikája</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au143.html">39.2 Gyújtásvizsgálat és oszcilloszkópos gyújtásdiagnosztika →</a></div>
+<div class="links"><a class="prev" rel="prev" href="au141.html">← 39.4 Áramút-alapú hibakeresés: feszültségesés, szakadás, zárlat, nyugalmi áram</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au143.html">40.1 A hatósági vizsgálat jogi keretei: forgalomba helyezés, forgalmi engedély, időszakos vizsga →</a></div>
 </nav>
-</body>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
 </html>

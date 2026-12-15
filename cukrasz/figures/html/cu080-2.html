@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Olasz habcsók-kalkulátor: szirup hőfoka, cukorkoncentráció, kész hab tömege</title>
+<title>Keményítő-adagolás kalkulátor a hígító vízzel</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,17 +18,17 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="m">Kívánt kész hab</label><input id="m" type="range" min="100" max="1000" step="10" value="300" aria-label="Kívánt kész hab"><output id="m_o" for="m"></output></div>
-<div class="row"><label for="c">Cukor : fehérje</label><input id="c" type="range" min="1.5" max="2.5" step="0.1" value="2.0" aria-label="Cukor : fehérje"><output id="c_o" for="c"></output></div>
-<div class="row"><label for="w">Víz : cukor</label><input id="w" type="range" min="0.25" max="0.4" step="0.01" value="0.3" aria-label="Víz : cukor"><output id="w_o" for="w"></output></div>
-<div class="row"><label for="p">Szirupkoncentráció</label><input id="p" type="range" min="85" max="90" step="1" value="88" aria-label="Szirupkoncentráció"><output id="p_o" for="p"></output></div>
+<div class="row"><label for="m">Töltelék tömege</label><input id="m" type="range" min="0.5" max="5" step="0.1" value="2" aria-label="Töltelék tömege"><output id="m_o" for="m"></output></div>
+<div class="row"><label for="p0">Jelenlegi keményítő</label><input id="p0" type="range" min="0" max="3" step="0.1" value="1.5" aria-label="Jelenlegi keményítő"><output id="p0_o" for="p0"></output></div>
+<div class="row"><label for="pc">Cél keményítő</label><input id="pc" type="range" min="2" max="6" step="0.1" value="4" aria-label="Cél keményítő"><output id="pc_o" for="pc"></output></div>
+<div class="row"><label for="r">Hígítási arány (víz : keményítő)</label><input id="r" type="range" min="3" max="6" step="1" value="4" aria-label="Hígítási arány (víz : keményítő)"><output id="r_o" for="r"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 245" role="img" aria-label="Csúszkák a kész hab tömegéhez, a cukor:fehérje és víz:cukor arányhoz és a szirup koncentrációjához; oszlopok a fehérje, cukor és víz tömegéről, az elpárolgó vízről és a kész hab tömegéről, a szirup forráspontja"></svg>
-<p class="small">F = M/(1 + c/p), cukor = c·F, víz = w·cukor; a szirup főzés után cukor/p tömegű, a többi víz elpárolog; kész hab = F + cukor/p. Alap: 300 g → 92 g fehérje, 183 g cukor, 55 g víz. A hőfok a fejezet forráspontgörbéjéből (85 % → 117 °C, 90 % → 123 °C; 88 % ≈ 121 °C) interpolált tájékoztató érték (ellenőrizendő: konkrét recept és kalibrált hőmérő).</p>
+<svg id="v" viewBox="0 0 560 270" role="img" aria-label="Csúszkák a töltelék tömegéhez, a jelenlegi és a cél keményítőszázalékhoz és a hígítási arányhoz; a hozzáadandó keményítő és víz tömege és a végső százalék ellenőrzése"></svg>
+<p class="small">A hozzáadott keményítő (x) és a hígító víz (r·x) a kész töltelék tömegét is növeli: S₀ + x = q·(m + (1 + r)·x). Alap (2. példa): 2000 g töltelék, 1,5 %, cél 4 %, hígítás 1:4 → x = 62,5 g, víz 250 g, kész 2312,5 g, 4,0 %. A keményítőt hideg vízben keverjük el, a forrásban lévő töltelékhez adjuk, és 2–3 percig főzzük.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"m":"g", "c":": 1", "w":": 1", "p":"%"};
+const UN={"m":"kg", "p0":"%", "pc":"%", "r":": 1"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -56,22 +56,28 @@ function AX(R,xr,yr,xt,yt,xl,yl){
   return {X:X,Y:Y};}
 function poly(m,pts,o){return el("polyline",Object.assign({points:pts.map(p=>m.X(p[0])+","+m.Y(p[1])).join(" "),fill:"none",stroke:css("--line"),"stroke-width":2.2},o||{}));}
 
-const M=v.m,c=v.c,w=v.w,p=v.p/100, F=M/(1+c/p), C=c*F, W=w*C, SY=C/p, E=C+W-SY, raw=F+C+W;
-const T=(function(){const q=v.p;if(q<=85)return 117+(q-85)*0.8;return 117+(q-85)*1.2;})();
-hatchdef("hw",css("--hl"));
-const mx=Math.max(raw,F+SY+E)*1.12, H=190, y0=215, Y=g=>g/mx*H;
-function stack(x,items){let yy=y0;items.forEach(it=>{const h=Y(it[1]);yy-=h;rect(x,yy,110,h,{fill:it[2],opacity:it[3],stroke:css("--line"),"stroke-dasharray":it[5]||"none"});
-  if(h>13)txt(x+55,yy+h/2+4,it[0]+" "+fmt(it[1],0)+" g",{"font-size":11,"text-anchor":"middle"});});return yy;}
-let top1=stack(40,[["fehérje",F,css("--muted"),0.35],["cukor",C,css("--hl2"),0.55],["víz",W,"url(#hw)",1]]);
-txt(95,top1-6,"nyersanyag "+fmt(raw,0)+" g",{"font-size":12,"font-weight":"bold","text-anchor":"middle"});
-let top2=stack(250,[["fehérje",F,css("--muted"),0.35],["szirup",SY,css("--hl2"),0.55],["elpárolgó víz",E,"none",1,"4 3"]]);
-txt(305,top2-6,"kész hab "+fmt(F+SY,0)+" g",{"font-size":12,"font-weight":"bold","text-anchor":"middle"});
-txt(95,y0+16,"bemérés",{"font-size":11,"text-anchor":"middle"});txt(305,y0+16,"a főzés után",{"font-size":11,"text-anchor":"middle"});
-el("line",{x1:155,y1:y0-Y(raw),x2:245,y2:y0-Y(F+SY+E),stroke:css("--muted"),"stroke-dasharray":"3 3"});
-txt(400,70,"szirup: "+fmt(v.p,0)+" % cukor",{"font-size":13,"font-weight":"bold"});
-txt(400,92,"forráspont ≈ "+fmt(T,0)+" °C",{"font-size":13});
-txt(400,116,"(118–121 °C ↔ kb. 87–88 %)",{"font-size":10.5,fill:css("--muted")});
-status("Kész hab <b>"+fmt(M,0)+" g</b> → fehérje <b>"+fmt(F,0)+" g</b>, cukor <b>"+fmt(C,0)+" g</b>, víz <b>"+fmt(W,0)+" g</b> (nyersanyag "+fmt(raw,0)+" g); a szirupból főzés közben <b>"+fmt(E,0)+" g</b> víz párolog el ("+fmt(C+W,0)+" g → "+fmt(SY,0)+" g, "+fmt(v.p,0)+" %); szirup ≈ <b>"+fmt(T,0)+" °C</b>-ig. Ellenőrzés: "+fmt(F,0)+" + "+fmt(C,0)+"/"+fmt(p,2)+" = "+fmt(F+SY,0)+" g. Alap (300 g, 2,0; 0,30; 88 %): 92 / 183 / 55 g.");
+const m=v.m*1000,p0=v.p0,pc=v.pc,r=v.r,q=pc/100,S0=m*p0/100,den=1-q*(1+r);
+function dose(qq){return (qq*m-S0)/(1-qq*(1+r));}
+const x=dose(q),w=r*x,fin=m+x+w,chk=(S0+x)/fin*100;
+const L={x:30,y:30,w:200,h:200}, Rt={x:330,y:30,w:200,h:170};
+// bal: összetétel-oszlop
+const mx=fin; let yy=L.y+L.h;
+const parts=[["töltelék",m,css("--muted"),0.35],["keményítő",x,css("--hl2"),0.7],["hígító víz",w,css("--hl"),0.45]];
+if(x>0){parts.forEach((p,i)=>{const h=p[1]/mx*L.h; yy-=h; rect(70,yy,90,h,{fill:p[2],opacity:p[3]});
+  if(h>13)txt(165,yy+h/2+4,p[0]+" "+fmt(p[1],i?1:0)+" g",{"font-size":11});else txt(165,yy+h/2+4,p[0]+" "+fmt(p[1],1)+" g",{"font-size":10.5});});
+  txt(70,L.y-8,"kész töltelék: "+fmt(fin,1)+" g",{"font-size":12,"font-weight":"bold"});
+}else{txt(40,L.y+60,"A jelenlegi töménység már eléri",{"font-size":12});txt(40,L.y+78,"a célt: nem kell keményítő.",{"font-size":12});}
+// jobb: x a célszázalék függvényében
+const xs=[2,3,4,5,6], ymax=Math.max(10,dose(0.06))*1.1;
+const X=a=>Rt.x+(a-2)/4*Rt.w, Y=c=>Rt.y+Rt.h-Math.max(c,0)/ymax*Rt.h;
+xs.forEach(a=>{el("line",{x1:X(a),y1:Rt.y,x2:X(a),y2:Rt.y+Rt.h,stroke:css("--grid"),"stroke-width":0.6});txt(X(a),Rt.y+Rt.h+14,a+" %",{"font-size":11,"text-anchor":"middle"});});
+el("line",{x1:Rt.x,y1:Rt.y+Rt.h,x2:Rt.x+Rt.w,y2:Rt.y+Rt.h,stroke:css("--line"),"stroke-width":1.5});el("line",{x1:Rt.x,y1:Rt.y,x2:Rt.x,y2:Rt.y+Rt.h,stroke:css("--line"),"stroke-width":1.5});
+txt(Rt.x+Rt.w/2,Rt.y+Rt.h+32,"célszázalék",{"font-size":11,"text-anchor":"middle"});txt(Rt.x,Rt.y-8,"keményítő (g) a célszázalék függvényében",{"font-size":10.5,fill:css("--muted")});
+const pts=[];for(let a=2;a<=6.001;a+=0.1)pts.push(X(a)+","+Y(dose(a/100)));
+el("polyline",{points:pts.join(" "),fill:"none",stroke:css("--line"),"stroke-width":2.2});
+if(x>0)el("circle",{cx:X(pc),cy:Y(x),r:6,fill:"none",stroke:css("--hl2"),"stroke-width":3});
+txt(Rt.x-4,Rt.y+4,fmt(ymax/1.1,0),{"font-size":10.5,"text-anchor":"end"});txt(Rt.x-4,Rt.y+Rt.h+4,"0",{"font-size":10.5,"text-anchor":"end"});
+status(x>0?"Hozzáadandó keményítő: <b>"+fmt(x,1)+" g</b>, hideg víz (1:"+fmt(r,0)+"): <b>"+fmt(w,1)+" g</b>; kész töltelék <b>"+fmt(fin,1)+" g</b>, végső keményítőtartalom <b>"+fmt(chk,1)+" %</b> (cél "+fmt(pc,1)+" %: "+(Math.abs(chk-pc)<0.05?'<span class="ok">egyezik</span>':'<span class="bad">eltér</span>')+"). x = (q·m − S₀)/(1 − q(1 + r)). Alap (2000 g, 1,5 %, 4 %, 1:4): 62,5 g és 250 g.":"A cél ("+fmt(pc,1)+" %) nem nagyobb a jelenlegi értéknél ("+fmt(p0,1)+" %): nem kell keményítőt adni.");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ívoltás váltakozó és egyenáramon</title>
+<title>Egyenáramú motor gerjesztési módjai</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,16 @@ svg text{fill:var(--fg);font-family:system-ui,sans-serif}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="t0">Nyitás időpontja a periódusban</label><input id="t0" type="range" min="0" max="9.8" step="0.1" value="2" aria-label="Nyitás időpontja a periódusban"><output id="t0_o" for="t0"></output></div>
-<div class="row"><label for="n">Részívek (deionlemez-rések) száma</label><input id="n" type="range" min="1" max="12" step="1" value="6" aria-label="Részívek (deionlemez-rések) száma"><output id="n_o" for="n"></output></div>
-<div class="row"><label for="U">DC tápfeszültség</label><input id="U" type="range" min="24" max="220" step="2" value="220" aria-label="DC tápfeszültség"><output id="U_o" for="U"></output></div>
+<div class="row"><label for="mode">Gerjesztés (1 külső, 2 párhuzamos, 3 soros, 4 vegyes)</label><input id="mode" type="range" min="1" max="4" step="1" value="2" aria-label="Gerjesztés (1 külső, 2 párhuzamos, 3 soros, 4 vegyes)"><output id="mode_o" for="mode"></output></div>
+<div class="row"><label for="M">Terhelőnyomaték M</label><input id="M" type="range" min="1" max="40" step="0.5" value="26.5" aria-label="Terhelőnyomaték M"><output id="M_o" for="M"></output></div>
+<div class="row"><label for="brk">Gerjesztésszakadás (0 = nem, 1 = igen)</label><input id="brk" type="range" min="0" max="1" step="1" value="0" aria-label="Gerjesztésszakadás (0 = nem, 1 = igen)"><output id="brk_o" for="brk"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 650 330" role="img" aria-label="Váltakozó áramon az ív az áram nullaátmeneténél kialszik, ha a rés szilárdsága gyorsabban nő a visszatérő feszültségnél; egyenáramon a deionkamra az ívfeszültséget a tápfeszültség fölé emeli, és az áram nullára csökken."></svg>
-<p class="small">Szemléltető modell, nem gyártói adat (ellenőrizendő): részívenként ≈ 150 V gyors szilárdság-visszatérés (AC) és ≈ 25 V ívfeszültség (DC); a visszatérő feszültség csillapított 5 kHz-es lengés. A valós értékek a készülék szerkezetétől függnek.</p>
+<svg id="v" viewBox="0 0 640 300" role="img" aria-label="A kiválasztott gerjesztési mód kapcsolása és fordulatszám–nyomaték jelleggörbéje mozgatható munkaponttal; párhuzamos módban gerjesztésszakadás próbálható"></svg>
+<p class="small">Tanulási modell (ellenőrizendő): U = 220 V, Iₙ = 20 A, Rₐ = 0,6 Ω, nₙ = 1500 1/min; armatúra: kör „M =” jellel; a soros és vegyes fluxusgörbe szemléltető feltevés, nem gyártói adat. A kapocsjelölés (A1–A2, F1–F2, E1–E2, D1–D2) ellenőrizendő: MSZ EN 60034-8.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"t0":"ms", "n":"db", "U":"V"};
+const UN={"mode":"", "M":"N·m", "brk":""};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -39,47 +39,45 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const UP=325,IP=10,F0=5000,TR=0.15e-3,TD=0.03e-3,PG=150,R=22,L=0.05,PD=25,TAU=L/R;
-const ur=t=>UP*(1-Math.exp(-t/TR)*Math.cos(2*Math.PI*F0*t));
-const ud=(t,n,s)=>n*PG*(1-Math.exp(-t/TD))*Math.min(1,s/1e-3);
-function clears(n,t0){let k=Math.floor(t0/0.01)+1;for(let j=0;j<6;j++){const tz=k*0.01;let ok=true;for(let q=1;q<=400;q++){const t=q*2.5e-6;if(ud(t,n,tz-t0)<ur(t)){ok=false;break;}}if(ok)return tz;k++;}return null;}
-const t0=v.t0/1000, tz=clears(v.n,t0);
-// AC panel
-const X0=50,W=250,Y0=90,H=60,TM=0.04,X=t=>X0+W*t/TM,Y=i=>Y0-H*i/IP;
-el("text",{x:10,y:16,"font-size":13,"font-weight":"bold"},"Váltakozó áram (230 V, 10 A)");
-el("line",{x1:X0,x2:X0+W,y1:Y0,y2:Y0,stroke:css("--grid")});
-if(tz)el("rect",{x:X(t0),y:Y0-H,width:X(tz)-X(t0),height:2*H,fill:css("--grid"),opacity:.6});
-let d="";for(let k=0;k<=400;k++){const t=TM*k/400,i=(tz===null||t<tz)?IP*Math.sin(2*Math.PI*50*t):0;d+=(k?"L":"M")+X(t).toFixed(1)+" "+Y(i).toFixed(1);}
-el("path",{d:d,fill:"none",stroke:css("--fg"),"stroke-width":2.2});
-el("line",{x1:X(t0),x2:X(t0),y1:Y0-H,y2:Y0+H,stroke:css("--hl2"),"stroke-dasharray":"4 3"});el("text",{x:X(t0)+3,y:Y0+H+14,"font-size":11},"nyitás");
-for(let t=0;t<=0.04;t+=0.01)el("text",{x:X(t),y:Y0+H+28,"text-anchor":"middle","font-size":11},String(Math.round(t*1000)));
-el("text",{x:X0+W+12,y:Y0+H+28,"font-size":11},"ms");
-// TRV panel
-const XB=50,WB=250,YB=310,HB=90,TB=0.6e-3,XX=t=>XB+WB*t/TB,YY=u=>YB-HB*u/1000;
-const zt=Math.floor(t0/0.01)*0.01+0.01;
-el("text",{x:10,y:200,"font-size":12,"font-weight":"bold"},"Az első nullaátmenet után (0–0,6 ms)");
-el("line",{x1:XB,x2:XB+WB,y1:YB,y2:YB,stroke:css("--line")});el("line",{x1:XB,x2:XB,y1:YB,y2:YY(1000),stroke:css("--line")});
-for(const u of [0,500,1000])el("text",{x:XB-4,y:YY(u)+4,"text-anchor":"end","font-size":11},String(u));
-el("text",{x:XB-4,y:YY(1000)-8,"text-anchor":"start","font-size":11},"V");
-for(const q of [0,0.2,0.4,0.6])el("text",{x:XX(q*1e-3),y:YB+14,"text-anchor":"middle","font-size":11},String(q).replace(".",","));
-el("text",{x:XB+WB+12,y:YB+14,"font-size":11},"ms");
-let a="",b="";for(let k=0;k<=200;k++){const t=TB*k/200;a+=(k?"L":"M")+XX(t).toFixed(1)+" "+YY(ur(t)).toFixed(1);b+=(k?"L":"M")+XX(t).toFixed(1)+" "+YY(ud(t,v.n,zt-t0)).toFixed(1);}
-el("path",{d:a,fill:"none",stroke:css("--fg"),"stroke-width":2.2});el("path",{d:b,fill:"none",stroke:css("--hl"),"stroke-width":2.2,"stroke-dasharray":"7 4"});
-el("text",{x:XB+WB+4,y:YY(ur(TB))+4,"font-size":11},"u_r");el("text",{x:XB+WB+4,y:YY(ud(TB,v.n,zt-t0))+4,"font-size":11,fill:css("--hl")},"szilárdság");
-// DC panel
-const XC=380,WC=220,YC=300,HC=200,TC=0.015,XC_=t=>XC+WC*t/TC,YC_=i=>YC-HC*i/11;
-const I0=v.U/R, ua=v.n*PD;
-el("text",{x:370,y:16,"font-size":13,"font-weight":"bold"},"Egyenáram (R = 22 Ω, L = 50 mH)");
-el("line",{x1:XC,x2:XC+WC,y1:YC,y2:YC,stroke:css("--line")});el("line",{x1:XC,x2:XC,y1:YC,y2:YC-HC,stroke:css("--line")});
-for(let i=0;i<=10;i+=2)el("text",{x:XC-4,y:YC_(i)+4,"text-anchor":"end","font-size":11},String(i));
-for(let t=0;t<=0.015;t+=0.005)el("text",{x:XC_(t),y:YC+14,"text-anchor":"middle","font-size":11},String(Math.round(t*1000)));
-el("text",{x:XC+WC+10,y:YC+14,"font-size":11},"ms");el("text",{x:XC+4,y:YC-HC-6,"font-size":11},"áram (A)");
-const ton=ua>v.U?TAU*Math.log((I0*R+ua-v.U)/(ua-v.U)):null, iinf=(v.U-ua)/R;
-let c="";for(let k=0;k<=300;k++){const t=TC*k/300;let i=iinf+(I0-iinf)*Math.exp(-t/TAU);if(ton!==null&&t>=ton)i=0;c+=(k?"L":"M")+XC_(t).toFixed(1)+" "+YC_(Math.max(i,0)).toFixed(1);}
-el("path",{d:c,fill:"none",stroke:css("--hl2"),"stroke-width":2.5});
-let s="<b>AC:</b> "+(tz===null?'<span class="bad">az ív 3 periódus alatt sem alszik ki (kevés részív)</span>':(Math.abs(tz-zt)<1e-9?'<span class="ok">az első nullaátmenetnél ('+fmt(tz*1000,0)+' ms) kialszik</span>':'<span class="bad">az első nullaátmenet után újragyullad</span>, végleg '+fmt(tz*1000,0)+' ms-nál alszik ki'))+
- " (rés szilárdsága ≈ "+fmt(v.n*PG*Math.min(1,(zt-t0)/1e-3),0)+" V, u_r csúcs ≈ 500 V). ";
-s+="<b>DC:</b> u<sub>ív</sub> ≈ "+v.n+" · 25 V = <b>"+ua+" V</b>, U = "+v.U+" V: "+(ton!==null?'<span class="ok">az áram '+fmt(ton*1000,1)+' ms alatt nullára csökken</span>':'<span class="bad">u<sub>ív</sub> ≤ U: az ív tovább ég ('+fmt(iinf,1)+' A)</span>')+".";
+const U=220, IN=20, RA=0.6, KPHI=1.324169;
+const NAMES=["külső","párhuzamos","soros","vegyes"], md=NAMES[v.mode-1];
+const F={"külső":[x=>1,0],"párhuzamos":[x=>1,0],"soros":[x=>1.6*x/(1+0.6*x),0.4],"vegyes":[x=>0.75+0.25*x,0.2]};
+const shuntField=(md==="párhuzamos"||md==="külső"||md==="vegyes");
+function op(m,M,brk){let [ph,rs]=F[m]; if(brk){ if(m==="párhuzamos"||m==="külső") ph=x=>0.04; else if(m==="vegyes") ph=x=>0.25*x+0.01;}
+ let lo=1e-6,hi=4000;for(let i=0;i<200;i++){const mid=(lo+hi)/2; if(KPHI*ph(mid/IN)*mid<M) lo=mid; else hi=mid;}
+ const I=(lo+hi)/2, w=(U-I*(RA+rs))/(KPHI*ph(I/IN)); return [I, w*60/(2*Math.PI)];}
+const brk=v.brk>0&&md!=="soros";
+// bal: egyszerű kapcsolási vázlat
+const g=(x1,y1,x2,y2,w)=>el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:css("--line"),"stroke-width":w||2});
+const box=(x,y,lab)=>{el("circle",{cx:x,cy:y,r:22,fill:css("--bg"),stroke:css("--line"),"stroke-width":2});el("text",{x:x,y:y-1,"text-anchor":"middle","font-size":14},"M");el("text",{x:x,y:y+15,"text-anchor":"middle","font-size":12},"=");el("text",{x:x+28,y:y+4,"font-size":12},lab);};
+const coil=(x,y,vert,lab,broken)=>{for(let k=0;k<4;k++){const c=vert?[x,y-18+k*12]:[x-18+k*12,y];el("path",{d:vert?"M"+c[0]+" "+(c[1]-6)+" a6 6 0 0 1 0 12":"M"+(c[0]-6)+" "+c[1]+" a6 6 0 0 1 12 0",fill:"none",stroke:broken?css("--bad"):css("--line"),"stroke-width":2});}
+ el("text",{x:vert?x+12:x-20,y:vert?y+4:y-14,"font-size":12,fill:broken?css("--bad"):css("--fg")},lab);};
+el("text",{x:10,y:18,"font-size":13,"font-weight":"bold"},"Kapcsolás: "+md+" gerjesztés");
+el("text",{x:10,y:58,"font-size":12},"L+");el("text",{x:10,y:258,"font-size":12},"L−");
+if(md==="külső"){g(30,54,90,54);g(90,54,90,128);box(90,150,"A1–A2");g(90,172,90,254);g(30,254,90,254);
+  g(190,90,190,128);g(190,172,190,210);coil(190,150,true,"F1–F2",brk);g(190,90,260,90);g(190,210,260,210);g(260,90,260,140);g(260,160,260,210);
+  g(245,140,275,140,3);g(252,160,268,160,3);el("text",{x:268,y:132,"font-size":12},"+ külön DC");}
+if(md==="párhuzamos"){g(30,54,230,54);g(90,54,90,128);box(90,150,"A1–A2");g(90,172,90,254);g(230,54,230,128);g(230,172,230,254);coil(230,150,true,"E1–E2",brk);g(30,254,230,254);}
+if(md==="soros"){g(30,54,90,54);coil(110,54,false,"D1–D2",false);g(130,54,230,54);g(230,54,230,128);box(230,150,"A1–A2");g(230,172,230,254);g(30,254,230,254);}
+if(md==="vegyes"){g(30,54,70,54);coil(90,54,false,"D1–D2",false);g(110,54,290,54);g(190,54,190,128);box(190,150,"A1–A2");g(190,172,190,254);g(290,54,290,128);g(290,172,290,254);coil(290,150,true,"E1–E2",brk);g(30,254,290,254);}
+// jobb: n–M görbe
+const X0=380,Y0=260,W=240,H=220,MM=40,NM=4000,X=m=>X0+W*m/MM,Y=n=>Y0-H*Math.min(n,NM)/NM;
+el("line",{x1:X0,x2:X0+W,y1:Y0,y2:Y0,stroke:css("--line")});el("line",{x1:X0,x2:X0,y1:Y0,y2:Y0-H,stroke:css("--line")});
+for(let m=0;m<=40;m+=10)el("text",{x:X(m),y:Y0+15,"text-anchor":"middle","font-size":11},String(m));
+for(let n=0;n<=4000;n+=1000){el("text",{x:X0-4,y:Y(n)+4,"text-anchor":"end","font-size":11},String(n));el("line",{x1:X0,x2:X0+W,y1:Y(n),y2:Y(n),stroke:css("--grid")});}
+el("text",{x:X0+W/2,y:Y0+30,"text-anchor":"middle","font-size":12},"M (N·m)");el("text",{x:X0+4,y:Y0-H-6,"font-size":12},"n (1/min)");
+const key=md==="külső"?"párhuzamos":md;
+[["párhuzamos",""],["vegyes","8 4"],["soros","2 4"]].forEach(([m,da])=>{let d="";for(let k=0;k<=200;k++){const M=1+39*k/200,n=op(m,M,false)[1];d+=(d?"L":"M")+X(M).toFixed(1)+" "+Y(n).toFixed(1);}
+ el("path",{d:d,fill:"none",stroke:m===key?css("--hl"):css("--muted"),"stroke-width":m===key?3.5:1.5,"stroke-dasharray":da});});
+const [I,n]=op(md,v.M,brk);
+el("circle",{cx:X(v.M),cy:Y(n),r:7,fill:css("--hl2")});
+let s="<b>"+md+" gerjesztés</b>, M = "+fmt(v.M,1)+" N·m: I<sub>a</sub> ≈ <b>"+fmt(I,1)+" A</b>, n ≈ <b>"+fmt(n,0)+" 1/min</b> (ω = (U − I<sub>a</sub>R)/(KΦ)). ";
+if(brk) s+='<span class="bad">Gerjesztésszakadás: a fluxus a remanens értékre esik – a fordulatszám és/vagy az armatúraáram veszélyesen megnő (megszaladás, túláram); a védelemnek le kell kapcsolnia.</span>';
+else if(md==="soros"&&n>3000) s+='<span class="bad">Kis terhelésnél a soros motor megszaladhat – terhelés nélkül (szíjhajtás) nem üzemeltethető.</span>';
+else if(md==="soros") s+="Lágy jelleggörbe: a fluxus a terheléssel nő, a fordulatszám erősen csökken.";
+else if(md==="vegyes") s+="Átmeneti jelleggörbe: a soros tekercs a terheléssel növeli a fluxust.";
+else s+='<span class="ok">Merev jelleggörbe: a fluxus állandó, a fordulatszám alig csökken.</span>';
+if(v.brk>0&&md==="soros") s+=" (Soros gépnél a gerjesztőtekercs szakadása az armatúraáramot is megszakítja: a motor megáll.)";
 status(s);
 
 }

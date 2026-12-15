@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>15.3 Kapcsolási folyamat: gate-töltés, Miller-plató és
+meghajtás – Elektronika és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz5">V. RÉSZ – Félvezetők és aktív áramkörök</a> › <a href="index.html#elch14">15 MOSFET</a></p>
+<div class="links"><a class="prev" rel="prev" href="el046.html">← 15.2 MOSFET kapcsolóként: low-side és high-side</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el048.html">15.4 Biztonságos működési tartomány, lavina és induktív terhelés →</a></div>
+</nav>
+<h2 data-number="15.3" id="el047"><span
+class="header-section-number">15.3</span> Kapcsolási folyamat:
+gate-töltés, Miller-plató és meghajtás</h2>
+<p>Ebben az alfejezetben megnézed, mi történik egy MOSFET-ben a be- és
+kikapcsolás néhány száz nanoszekundumában. Megtanulod olvasni a
+gate-töltésgörbét a Miller-platóval, kiszámolod a kapcsolási időket, a
+kapcsolási és a gate-meghajtási veszteséget, és meg tudod indokolni,
+mikor kell gate-meghajtó, mekkora gate-ellenállás, és miért legyen rövid
+a gate-hurok.</p>
+<h3 data-number="15.3.1" id="motiváció"><span
+class="header-section-number">15.3.1</span> Motiváció</h3>
+<p>A szenzormodul szolenoidját most 20 kHz-es <strong>PWM</strong>-mel
+(impulzusszélesség-modulációval: gyors ki-be kapcsolgatással,
+változtatható kitöltéssel) vezéreljük, hogy az átlagáramot szabályozni
+lehessen. A MOSFET bekapcsolva 1 A-nél néhány tíz milliwattot disszipál.
+A 20 000 be- és ugyanennyi kikapcsolás azonban mind átmenet, amelyben a
+tranzisztoron <strong>egyszerre</strong> nagy a feszültség és az áram.
+Ha a gate-et a GPIO lassan tölti, ezek az átmenetek hosszúak, és a
+kapcsolás többet melegíthet, mint a vezetés. Egy 500 kHz-es
+kapcsolóüzemű tápban ugyanez a hiba azonnal tönkretenné az
+alkatrészt.</p>
+<h3 data-number="15.3.2" id="szemlélet"><span
+class="header-section-number">15.3.2</span> Szemlélet</h3>
+<h4 data-number="15.3.2.1" id="a-gate-egy-töltendő-kondenzátor"><span
+class="header-section-number">15.3.2.1</span> A gate egy töltendő
+kondenzátor</h4>
+<p>A MOSFET három kivezetése között három parazita kapacitás van:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>g</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{gs}</annotation></semantics></math>
+(gate–source),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">C_{gd}</annotation></semantics></math>
+(gate–drain) és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>d</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{ds}</annotation></semantics></math>
+(drain–source). A gate-feszültséget csak úgy lehet változtatni, hogy
+<strong>töltést viszünk</strong> a gate-re. A meghajtó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">U_{dr}</annotation></semantics></math>
+feszültsége egy ellenálláson
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>,
+benne a meghajtó kimeneti ellenállásával) keresztül tölti.</p>
+<p>A terhelés induktív (tekercs), amelynek árama a kapcsolás néhány száz
+nanoszekundumában gyakorlatilag állandó
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>L</mi></msub><annotation encoding="application/x-tex">I_L</annotation></semantics></math>):
+ha a MOSFET nem viszi, a szabadonfutó dióda viszi. (Lásd: az
+induktivitás árama nem ugorhat.)</p>
+<p><strong>Gondolkodj előre:</strong> a gate-feszültség exponenciálisan
+emelkedne, mint egy RC-körben. Mit gondolsz, mi történik a görbével
+abban a pillanatban, amikor a drain-feszültség 12 V-ról zuhanni
+kezd?</p>
+<figure id="fig-el047-miller-plato">
+<div class="fig-interactive"><iframe src="figures/html/el047-miller-plato.html" title="Négy kapcsolási rajz a bekapcsolás szakaszainak áramútjaival és négy hullámforma: a gate-feszültség a Miller-platón vízszintes, miközben a drain-feszültség esik" loading="lazy" style="width:100%;border:0;height:710px"></iframe><noscript><img src="figures/img/el047-miller-plato.png" style="width:90.0%"
+alt="Négy kapcsolási rajz a bekapcsolás szakaszainak áramútjaival és négy hullámforma: a gate-feszültség a Miller-platón vízszintes, miközben a drain-feszültség esik" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el047-miller-plato.png" style="width:90.0%"
+alt="Négy kapcsolási rajz a bekapcsolás szakaszainak áramútjaival és négy hullámforma: a gate-feszültség a Miller-platón vízszintes, miközben a drain-feszültség esik" /></details></div>
+<figcaption>A bekapcsolás négy szakasza: az áramutak a kapcsolásban
+(1–4.), alatta a gate-feszültség, a drain-feszültség, a drain-áram és a
+pillanatnyi veszteség (MN1 mintaadat, 3,3 V, 150 Ω, 1 A)</figcaption>
+</figure>
+<ol type="1">
+<li><strong>Késleltetés:</strong> a gate töltődik, de még a küszöb alatt
+van. A terhelőáram a diódán kering.</li>
+<li><strong>Áramfelfutás:</strong> a küszöb fölött a MOSFET egyre több
+áramot vesz át a diódától. Amíg a dióda vezet, a drain a +12 V közelében
+van:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">u_{DS}</annotation></semantics></math>
+= 12 V.</li>
+<li><strong>Miller-plató:</strong> a MOSFET már a teljes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>L</mi></msub><annotation encoding="application/x-tex">I_L</annotation></semantics></math>-t
+viszi, a dióda lezár, és a drain feszültsége esni kezd. A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">C_{gd}</annotation></semantics></math>
+egyik lemeze a drainen van: ahogy a drain 12 V-ot zuhan, a gate-nek sok
+töltést kell adnia ennek a kondenzátornak. A <strong>teljes gate-áram
+erre megy el</strong>, a gate feszültsége ezért <strong>nem nő</strong>.
+Ez a <strong>Miller-plató</strong>.</li>
+<li><strong>Teljes bekapcsolás:</strong> a drain leért, a gate tovább
+töltődik a meghajtó feszültségéig, az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+a végleges értékére csökken.</li>
+</ol>
+<p>A veszteség a 2. és 3. szakaszban keletkezik: a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><msub><mi>u</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>i</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">p = u_{DS}\,i_D</annotation></semantics></math>
+görbe alatti terület az egy bekapcsoláskor hővé váló energia.
+Kikapcsoláskor ugyanez fordított sorrendben zajlik le.</p>
+<p><strong>Analógia és korlátja:</strong> a gate-et vödörként töltöd, de
+a 3. szakaszban a vödör alja egy időre süllyedni kezd (a drain zuhan): a
+beöntött víz a mélyülő részt tölti, a szint nem emelkedik. Az analógia
+azt nem mutatja, hogy a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">C_{gd}</annotation></semantics></math>
+a feszültséggel erősen változik.</p>
+<h4 data-number="15.3.2.2" id="a-gate-töltésgörbe"><span
+class="header-section-number">15.3.2.2</span> A gate-töltésgörbe</h4>
+<p>Az adatlap nem időben, hanem a <strong>gate-re vitt töltés</strong>
+függvényében rajzolja ugyanezt. Ez a görbe független a meghajtótól, csak
+a MOSFET-től (és kissé az áramtól és a feszültségtől) függ.</p>
+<figure id="fig-el047-gate-toltes">
+<img src="figures/img/el047-gate-toltes.png" style="width:90.0%"
+alt="A gate-feszültség a töltés függvényében: felfutás 2 voltig, vízszintes Miller-plató, majd további felfutás 4,5 voltig 8 nanocoulombnál" />
+<figcaption>Gate-töltésgörbe a szakaszokkal (MN1 mintaadat, 12 V, 1 A),
+alatta a drain-feszültség és -áram a töltés függvényében</figcaption>
+</figure>
+<h3 data-number="15.3.3" id="formalizmus"><span
+class="header-section-number">15.3.3</span> Formalizmus</h3>
+<h4 data-number="15.3.3.1" id="kapacitások-és-gate-töltés"><span
+class="header-section-number">15.3.3.1</span> Kapacitások és
+gate-töltés</h4>
+<p>Az adatlap három összevont kapacitást ad:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>g</mi><mi>s</mi></mrow></msub><mo>+</mo><msub><mi>C</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>C</mi><mrow><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>d</mi><mi>s</mi></mrow></msub><mo>+</mo><msub><mi>C</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub></mrow><annotation encoding="application/x-tex">C_{iss} = C_{gs} + C_{gd},\qquad C_{rss} = C_{gd},\qquad C_{oss} = C_{ds} + C_{gd}</annotation></semantics></math></p>
+<p>(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{iss}</annotation></semantics></math>
+a bemeneti,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{rss}</annotation></semantics></math>
+a visszaható vagy Miller-,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{oss}</annotation></semantics></math>
+a kimeneti kapacitás.) Az MN1 mintaadata
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>600</mn></mrow><annotation encoding="application/x-tex">C_{iss} = 600</annotation></semantics></math>
+pF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>90</mn></mrow><annotation encoding="application/x-tex">C_{oss} = 90</annotation></semantics></math>
+pF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>55</mn></mrow><annotation encoding="application/x-tex">C_{rss} = 55</annotation></semantics></math>
+pF. Ezek <strong>erősen függnek a feszültségtől</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{rss}</annotation></semantics></math>
+kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS}</annotation></semantics></math>-nél
+sokszorosára nő), ezért az
+„<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">R_G C_{iss}</annotation></semantics></math>
+időállandó” csak nagyságrendi becslés.</p>
+<p><strong>Definíció.</strong> A <strong>gate-töltés</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>g</mi></msub><annotation encoding="application/x-tex">Q_g</annotation></semantics></math>
+az a töltés, amelyet a gate-re kell vinni, hogy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS}</annotation></semantics></math>
+0-ról a megadott értékig (nálunk 4,5 V) nőjön. A görbe szakaszai:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mrow><mi>g</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">Q_{gs}</annotation></semantics></math>
+a platóig,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">Q_{gd}</annotation></semantics></math>
+a plató hossza („Miller-töltés”), a maradék a teljes bekapcsolásig.
+Egység: coulomb, tipikusan nC.</p>
+<p>Az MN1-nél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mrow><mi>g</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">Q_{gs}</annotation></semantics></math>
+= 1,5 nC,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">Q_{gd}</annotation></semantics></math>
+= 2,5 nC,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>g</mi></msub><annotation encoding="application/x-tex">Q_g</annotation></semantics></math>
+= 8 nC (4,5 V-ig), a plató 1 A-nél 2,0 V (az adatlap tipikus görbéje
+szerint; az <a href="el045.html">A MOSFET működése és adatlapja</a>
+négyzetes közelítése ugyanehhez az áramhoz kb. 1,5 V-ot adna, mert az
+csak megértésre való).</p>
+<h4 data-number="15.3.3.2" id="gate-áram-és-kapcsolási-idők"><span
+class="header-section-number">15.3.3.2</span> Gate-áram és kapcsolási
+idők</h4>
+<p>A meghajtóból pillanatnyilag
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mi>G</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>u</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mi>R</mi><mi>G</mi></msub></mrow><annotation encoding="application/x-tex">i_G = (U_{dr} - u_{GS})/R_G</annotation></semantics></math>
+folyik. A platón
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">u_{GS} = U_{pl}</annotation></semantics></math>
+állandó, ezért az áram is:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>G</mi><mo>,</mo><mi>p</mi><mi>l</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub></mrow><msub><mi>R</mi><mi>G</mi></msub></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>t</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><msub><mi>I</mi><mrow><mi>G</mi><mo>,</mo><mi>p</mi><mi>l</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mrow><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>R</mi><mi>G</mi></msub></mrow><mrow><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">I_{G,pl} = \frac{U_{dr} - U_{pl}}{R_G},\qquad t_{pl} = \frac{Q_{gd}}{I_{G,pl}} =
+\frac{Q_{gd}\,R_G}{U_{dr} - U_{pl}}</annotation></semantics></math></p>
+<p>Egység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">A</mi><mo mathvariant="normal">=</mo><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">\mathrm{C/A = s}</annotation></semantics></math>.
+A kapcsolási idő a gate-árammal fordítva arányos; adott időhöz a
+szükséges átlagos gate-áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>G</mi></msub><mo>=</mo><mi>Q</mi><mi>/</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">I_G = Q/t</annotation></semantics></math>.</p>
+<p>A plató előtt a gate egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>Q</mi><mrow><mi>g</mi><mi>s</mi></mrow></msub><mi>/</mi><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">C_1 = Q_{gs}/U_{pl}</annotation></semantics></math>
+<strong>effektív</strong> kapacitásnak látszik (MN1:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">C</mi></mrow><mi>/</mi><mn>2</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>=</mo><mn>750</mn></mrow><annotation encoding="application/x-tex">1{,}5\,\mathrm{nC}/2\,\mathrm{V} = 750</annotation></semantics></math>
+pF), és RC-töltés (<a href="el029.html">RC és RL töltés–kisütés,
+időállandó</a>) szerint emelkedik:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mi>G</mi></msub><msub><mi>C</mi><mn>1</mn></msub><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mfrac><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mrow><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>t</mi><mn>2</mn></msub><mo>=</mo><msub><mi>R</mi><mi>G</mi></msub><msub><mi>C</mi><mn>1</mn></msub><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mfrac><mrow><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub></mrow><mrow><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">t_1 = R_G C_1 \ln\frac{U_{dr}}{U_{dr} - U_{th}},\qquad
+t_2 = R_G C_1 \ln\frac{U_{dr} - U_{th}}{U_{dr} - U_{pl}}</annotation></semantics></math></p>
+<p>(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mn>1</mn></msub><annotation encoding="application/x-tex">t_1</annotation></semantics></math>
+a késleltetés,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mn>2</mn></msub><annotation encoding="application/x-tex">t_2</annotation></semantics></math>
+az áramfelfutás.) A plató utáni szakaszra a hasonló
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>2</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>Q</mi><mi>g</mi></msub><mo>−</mo><msub><mi>Q</mi><mrow><mi>g</mi><mi>s</mi></mrow></msub><mo>−</mo><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>−</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">C_2 = (Q_g - Q_{gs} - Q_{gd})/(4{,}5\,\mathrm{V} - U_{pl}) = 1{,}6</annotation></semantics></math>
+nF adódik. Kikapcsoláskor a gate 0 V felé sül ki: késleltetés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><msub><mi>C</mi><mn>2</mn></msub><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mi>/</mi><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_G C_2\ln(U_{dr}/U_{pl})</annotation></semantics></math>,
+plató
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><msub><mi>R</mi><mi>G</mi></msub><mi>/</mi><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">Q_{gd}R_G/U_{pl}</annotation></semantics></math>
+(mert most
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">U_{pl}</annotation></semantics></math>
+hajtja a kisülést), áramesés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><msub><mi>C</mi><mn>1</mn></msub><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mi>/</mi><msub><mi>U</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_G C_1\ln(U_{pl}/U_{th})</annotation></semantics></math>.</p>
+<p>A modell feltételei: induktív terhelés állandó árammal, ideális
+dióda, törtvonalas töltésgörbe, nincs parazita induktivitás. A
+valóságban a source-vezeték induktivitása lassítja a kapcsolást, a dióda
+feléledése pedig áramcsúcsot ad – a számolt idők inkább alsó
+becslések.</p>
+<h4 data-number="15.3.3.3" id="kapcsolási-veszteség"><span
+class="header-section-number">15.3.3.3</span> Kapcsolási veszteség</h4>
+<p>Nevezzük <strong>felfutási időnek</strong> a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><msub><mi>t</mi><mn>2</mn></msub><mo>+</mo><msub><mi>t</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t_r = t_2 + t_{pl}</annotation></semantics></math>
+bekapcsolási átmenetet, <strong>lefutási időnek</strong> a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>f</mi></msub><annotation encoding="application/x-tex">t_f</annotation></semantics></math>
+kikapcsolási átmenetet (plató + áramesés). (Az adatlapok
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>f</mi></msub><annotation encoding="application/x-tex">t_f</annotation></semantics></math>
+fogalma ettől eltérő mérési feltételű lehet.) Bekapcsoláskor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mn>2</mn></msub><annotation encoding="application/x-tex">t_2</annotation></semantics></math>
+alatt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>=</mo><mi>U</mi></mrow><annotation encoding="application/x-tex">u_{DS} = U</annotation></semantics></math>,
+az áram lineárisan nő 0-ról
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>-re:
+az energia egy háromszög területe,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>U</mi><mi>I</mi><mspace width="0.167em"></mspace><msub><mi>t</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\tfrac12 UI\,t_2</annotation></semantics></math>.
+A platón
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mi>D</mi></msub><mo>=</mo><mi>I</mi></mrow><annotation encoding="application/x-tex">i_D = I</annotation></semantics></math>,
+a feszültség lineárisan esik:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>U</mi><mi>I</mi><mspace width="0.167em"></mspace><msub><mi>t</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\tfrac12 UI\,t_{pl}</annotation></semantics></math>.
+Összegük
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>U</mi><mi>I</mi><mspace width="0.167em"></mspace><msub><mi>t</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">\tfrac12 UI\,t_r</annotation></semantics></math>.
+Kikapcsoláskor ugyanígy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>U</mi><mi>I</mi><mspace width="0.167em"></mspace><msub><mi>t</mi><mi>f</mi></msub></mrow><annotation encoding="application/x-tex">\tfrac12 UI\,t_f</annotation></semantics></math>,
+ezért</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>≈</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mspace width="0.167em"></mspace><mi>U</mi><mspace width="0.167em"></mspace><mi>I</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>t</mi><mi>r</mi></msub><mo>+</mo><msub><mi>t</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_{sw} \approx \tfrac12\,U\,I\,(t_r + t_f)\,f_{sw}</annotation></semantics></math></p>
+<p>ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><annotation encoding="application/x-tex">f_{sw}</annotation></semantics></math>
+a kapcsolási frekvencia. Egység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">V</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">A</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">s</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi><mo mathvariant="normal">=</mo><mi mathvariant="normal">W</mi></mrow><annotation encoding="application/x-tex">\mathrm{V\cdot A\cdot s\cdot Hz = W}</annotation></semantics></math>.
+Ez induktív („kemény”) kapcsolásra érvényes; ohmos terhelésnél az
+átmenet más alakú és a veszteség kisebb.</p>
+<p>Két további, frekvenciával arányos tag:</p>
+<ul>
+<li>a kimeneti kapacitás minden bekapcsoláskor kisül:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>≈</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><msub><mi>C</mi><mrow><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><msup><mi>U</mi><mn>2</mn></msup><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_{oss} \approx \tfrac12 C_{oss}U^2 f_{sw}</annotation></semantics></math>;</li>
+<li>a <strong>gate-meghajtás</strong> teljesítménye
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>G</mi></msub><mo>=</mo><msub><mi>Q</mi><mi>g</mi></msub><mspace width="0.167em"></mspace><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_G = Q_g\,U_{dr}\,f_{sw}</annotation></semantics></math>.
+Minden periódusban a meghajtó tápjából
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>g</mi></msub><annotation encoding="application/x-tex">Q_g</annotation></semantics></math>
+töltés megy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">U_{dr}</annotation></semantics></math>
+feszültségen a gate-re, majd onnan a földre; az energia az
+ellenállásokon (meghajtó,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>)
+válik hővé, nem a MOSFET csatornájában.</li>
+</ul>
+<h4 data-number="15.3.3.4" id="vezetési-és-kapcsolási-veszteség"><span
+class="header-section-number">15.3.3.4</span> Vezetési és kapcsolási
+veszteség</h4>
+<p>A teljes veszteség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+kitöltés mellett (a vezetés csak a periódus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+részében van):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mi>D</mi><mspace width="0.167em"></mspace><msup><mi>I</mi><mn>2</mn></msup><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>U</mi><mi>I</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>t</mi><mi>r</mi></msub><mo>+</mo><msub><mi>t</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><msub><mi>C</mi><mrow><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><msup><mi>U</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>+</mo><msub><mi>Q</mi><mi>g</mi></msub><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P = D\,I^2R_{DS(on)} + \left(\tfrac12 UI(t_r+t_f) + \tfrac12 C_{oss}U^2\right) f_{sw} +
+Q_g U_{dr} f_{sw}</annotation></semantics></math></p>
+<p>Az első tag nem függ a frekvenciától, a többi egyenesen arányos vele.
+Alacsony frekvencián a vezetés dominál (kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+kell), magason a kapcsolás (kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>g</mi></msub><annotation encoding="application/x-tex">Q_g</annotation></semantics></math>
+és erős meghajtó kell). A kettő egyenlő ott, ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>f</mi><mo>*</mo></msup><mo>=</mo><msub><mi>P</mi><mrow><mi>v</mi><mi>e</mi><mi>z</mi></mrow></msub><mi>/</mi><msub><mi>E</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">f^* = P_{vez}/E_{sw}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><annotation encoding="application/x-tex">E_{sw}</annotation></semantics></math>
+az egy periódus kapcsolási energiája.</p>
+<figure id="fig-el047-veszteseg-frekvencia">
+<div class="fig-interactive"><iframe src="figures/html/el047-veszteseg-frekvencia.html" title="Két log-log grafikon: a vezetési veszteség vízszintes, a kapcsolási, gate- és kimeneti kapacitás veszteség a frekvenciával nő; GPIO-val a kapcsolási veszteség sokkal nagyobb" loading="lazy" style="width:100%;border:0;height:530px"></iframe><noscript><img src="figures/img/el047-veszteseg-frekvencia.png"
+style="width:95.0%"
+alt="Két log-log grafikon: a vezetési veszteség vízszintes, a kapcsolási, gate- és kimeneti kapacitás veszteség a frekvenciával nő; GPIO-val a kapcsolási veszteség sokkal nagyobb" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el047-veszteseg-frekvencia.png"
+style="width:95.0%"
+alt="Két log-log grafikon: a vezetési veszteség vízszintes, a kapcsolási, gate- és kimeneti kapacitás veszteség a frekvenciával nő; GPIO-val a kapcsolási veszteség sokkal nagyobb" /></details></div>
+<figcaption>Veszteségösszetevők a frekvencia függvényében
+GPIO-meghajtással (bal) és meghajtó IC-vel (jobb); D = 50 %, 1 A, MN1
+mintaadat</figcaption>
+</figure>
+<h4 data-number="15.3.3.5" id="a-meredekségek-zaj"><span
+class="header-section-number">15.3.3.5</span> A meredekségek: zaj</h4>
+<p>A kapcsolás gyorsaságát a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}u/\mathrm{d}t</annotation></semantics></math>
+(feszültség változási sebessége) és a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>i</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}i/\mathrm{d}t</annotation></semantics></math>
+jellemzi. A GPIO-val a példánkban kb. 42 V/µs és 16 A/µs, egy erős
+meghajtóval kb. 1,2 V/ns és 390 A/µs. A gyors él kevesebb veszteség, de
+több zavar: 20 nH parazita hurokinduktivitás 160 A/µs-os kikapcsolási
+áramesésnél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>L</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">d</mi><mi>i</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi><mo>≈</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">u = L\,\mathrm{d}i/\mathrm{d}t \approx 3{,}2</annotation></semantics></math>
+V túllövést ad, a gyors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}u/\mathrm{d}t</annotation></semantics></math>
+pedig kapacitívan átcsatol a szomszédos áramkörökbe (<a
+href="el070.html">Az EMC alapjai: forrás, csatolás, vevő</a>, <a
+href="el071.html">Csatolási mechanizmusok és áthallás</a>). A
+gate-ellenállás ezt a kompromisszumot állítja be.</p>
+<h4 data-number="15.3.3.6" id="gate-meghajtó"><span
+class="header-section-number">15.3.3.6</span> Gate-meghajtó</h4>
+<p>A GPIO néhány milliampert ad; a platón egy 25 ns-os átmenethez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">C</mi></mrow><mi>/</mi><mn>25</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">2{,}5\,\mathrm{nC}/25\,\mathrm{ns} = 100</annotation></semantics></math>
+mA kellene. A <strong>gate-meghajtó IC</strong> (gate driver) saját
+tápról, ampernagyságrendű csúcsárammal (mintaadat) tölti és süti ki a
+gate-et, bemenete pedig logikai szintű. Diszkrét változata a
+<strong>totem-pole</strong> fokozat: egy npn és egy pnp emitterkövető,
+amely felfelé és lefelé is aktívan hajt (a meghajtófeszültségből kb. 0,7
+V-ot elvesz, ezért a bemenetét a teljes tápig kell hajtani).</p>
+<figure>
+<img src="assets/el047-diagram-1.png"
+alt="Gate-meghajtó külön be- és kikapcsolási ellenállással - Bekapcsoláskor R_on dolgozik, kikapcsoláskor a D2–R_off ág gyorsítja a kisütést" />
+<figcaption aria-hidden="true">Gate-meghajtó külön be- és kikapcsolási
+ellenállással - Bekapcsoláskor R_on dolgozik, kikapcsoláskor a D2–R_off
+ág gyorsítja a kisütést</figcaption>
+</figure>
+<p>A diódás megoldással a bekapcsolás lassabb (kisebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>i</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}i/\mathrm{d}t</annotation></semantics></math>),
+a kikapcsolás gyors. A meghajtó tápját a lába mellett hidegítő
+kondenzátor adja, hiszen az ampernyi gate-áram impulzusát nem a távoli
+táp szállítja.</p>
+<h4 data-number="15.3.3.7" id="a-gate-hurok-csengése"><span
+class="header-section-number">15.3.3.7</span> A gate-hurok csengése</h4>
+<p>A meghajtó,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>,
+a gate és a source közti visszatérő vezeték egy hurkot alkot, amelynek
+induktivitása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mi>G</mi></msub><annotation encoding="application/x-tex">L_G</annotation></semantics></math>
+(néhány–néhányszor tíz nH, elrendezésfüggő).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{iss}</annotation></semantics></math>-szel
+soros RLC-kört ad, amely az <a href="el031.html">RLC tranziens:
+csillapítás és túllövés</a> szerint cseng, ha a csillapítás kicsi. A
+kritikus csillapítás</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>2</mn><msqrt><mfrac><msub><mi>L</mi><mi>G</mi></msub><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub></mfrac></msqrt></mrow><annotation encoding="application/x-tex">R_{krit} = 2\sqrt{\frac{L_G}{C_{iss}}}</annotation></semantics></math></p>
+<p>Egység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">F</mi></mrow></msqrt><mo>=</mo><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">\sqrt{\mathrm{H/F}} = \Omega</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mi>G</mi></msub><annotation encoding="application/x-tex">L_G</annotation></semantics></math>
+= 20 nH, 600 pF mellett
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>≈</mo><mn>11</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{krit} \approx 11{,}5\,\Omega</annotation></semantics></math>.</p>
+<figure id="fig-el047-gate-csenges">
+<img src="figures/img/el047-gate-csenges.png" style="width:85.0%"
+alt="Három görbe: 2 ohmnál erős csengés 7,9 voltos csúccsal, 11,5 ohmnál gyors beállás túllövés nélkül, 33 ohmnál lassú felfutás" />
+<figcaption>A gate-feszültség ugrásválasza 20 nH-s gate-hurokkal,
+különböző össz-ellenállással (L–C modell)</figcaption>
+</figure>
+<p>2 Ω össz-ellenállásnál az 5 V-os meghajtás 7,9 V-ig lő túl, 10 V-os
+meghajtásnál ez már 15,8 V, az MN1 ±12 V-os határa fölött. Teendő:
+<strong>rövid gate-hurok</strong> (kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mi>G</mi></msub><annotation encoding="application/x-tex">L_G</annotation></semantics></math>)
+és olyan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+(a meghajtó kimeneti ellenállásával együtt), amelyre
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><mo>≥</mo><msub><mi>R</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">R_G \ge R_{krit}</annotation></semantics></math>
+(itt kb. 12 Ω) – ezek a kapcsolási rajzon rögzítendő kényszerek („ami a
+rajzon nincs rögzítve, a NYÁK-on elveszik”). A kikapcsolási ágban
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>2</mn></msub><annotation encoding="application/x-tex">D_2</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>o</mi><mi>f</mi><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">R_{off}</annotation></semantics></math>)
+kisebb ellenállás is elfogadható, ha a negatív alullövés (itt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ζ</mi><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">\zeta \approx 0{,}6</annotation></semantics></math>,
+kb. −0,5 V) az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS,max}</annotation></semantics></math>-on
+belül marad; a gyors, kis impedanciájú lehúzás a du/dt-nyitás ellen
+kell.</p>
+<h4 data-number="15.3.3.8"
+id="nem-kívánt-bekapcsolás-a-miller-kapacitáson-át"><span
+class="header-section-number">15.3.3.8</span> Nem kívánt bekapcsolás a
+Miller-kapacitáson át</h4>
+<p>Ha egy <strong>lezárt</strong> MOSFET drainje gyorsan ugrik
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi></mrow><annotation encoding="application/x-tex">\Delta U</annotation></semantics></math>-val
+(például a félhíd másik kapcsolója bekapcsol), a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{rss}</annotation></semantics></math>
+áramot tol a gate-be:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">i = C_{rss}\,\mathrm{d}u/\mathrm{d}t</annotation></semantics></math>,
+amely a gate–föld úton
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+ellenálláson folyik. A csúcs (egyszerű RC-modell,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>
+idejű rámpa):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>≈</mo><mi>R</mi><mspace width="0.167em"></mspace><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi mathvariant="normal">Δ</mi><mi>t</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>R</mi><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>≤</mo><mi mathvariant="normal">Δ</mi><mi>U</mi><mspace width="0.167em"></mspace><mfrac><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">u_{GS} \approx R\,C_{rss}\,\frac{\Delta U}{\Delta t}\left(1 - e^{-\Delta t/(R C_{iss})}\right)
+\le \Delta U\,\frac{C_{rss}}{C_{iss}}</annotation></semantics></math></p>
+<figure id="fig-el047-dudt-bekapcsolas">
+<img src="figures/img/el047-dudt-bekapcsolas.png" style="width:95.0%"
+alt="Kapcsolási rajz a C_rss-en átfolyó zavaró árammal és görbék: nagyobb ellenállás és gyorsabb él nagyobb gate-csúcsot ad, 0,6 volt fölött nyithat" />
+<figcaption>A drain-ugrás által a lezárt MOSFET gate-jén keltett
+feszültségcsúcs a gate–föld ellenállás függvényében (MN1 mintaadat, 12
+V)</figcaption>
+</figure>
+<p>Az MN1-nél 12 V, 10 ns és 100 Ω mellett a csúcs 1,0 V – a legkisebb
+küszöb (0,6 V) fölött, a MOSFET rövid időre kinyithat. 10 Ω-mal már csak
+0,54 V. Védekezés: kis ellenállású lehúzó út kikapcsolt állapotban (a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>2</mn></msub><annotation encoding="application/x-tex">D_2</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>o</mi><mi>f</mi><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">R_{off}</annotation></semantics></math>
+ág, erős meghajtó), kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><mi>/</mi><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">C_{rss}/C_{iss}</annotation></semantics></math>
+arányú típus, lassabb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}u/\mathrm{d}t</annotation></semantics></math>,
+esetleg negatív gate-feszültség a kikapcsolt állapotban. Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+(100 kΩ) erre nem elég – az csak a meghajtatlan, lassú esetekre
+szól.</p>
+<p><strong>Továbbvitt eredmény.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>G</mi></msub><mo>=</mo><mi>Q</mi><mi>/</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">I_G = Q/t</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo>=</mo><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><msub><mi>R</mi><mi>G</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">t_{pl} = Q_{gd}R_G/(U_{dr} - U_{pl})</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>≈</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>U</mi><mi>I</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>t</mi><mi>r</mi></msub><mo>+</mo><msub><mi>t</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_{sw} \approx \tfrac12 UI(t_r + t_f)f_{sw}</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>G</mi></msub><mo>=</mo><msub><mi>Q</mi><mi>g</mi></msub><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_G = Q_gU_{dr}f_{sw}</annotation></semantics></math>;
+a gyors él veszteséget csökkent, de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}u/\mathrm{d}t</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>i</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}i/\mathrm{d}t</annotation></semantics></math>
+zajt ad. Ezt a <a href="el048.html">Biztonságos működési tartomány,
+lavina és induktív terhelés</a>, <a href="el058.html">A buck
+konverter</a>, <a href="el060.html">Hatásfok, veszteségek,
+alkatrészválasztás és kapcsolóüzemű zaj</a>, <a href="el070.html">Az EMC
+alapjai: forrás, csatolás, vevő</a>, <a href="el071.html">Csatolási
+mechanizmusok és áthallás</a>, <a href="el072.html">Földelési stratégiák
+és visszatérő áramutak</a> és a <a href="el084.html">3. záróprojekt:
+MOSFET-es meghajtó induktív terheléshez</a> használja.</p>
+<h3 data-number="15.3.4" id="kézi-számpélda"><span
+class="header-section-number">15.3.4</span> Kézi számpélda</h3>
+<p><strong>Feladat.</strong> MN1, 12 V, 1 A, 20 kHz,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 50 %. (a) GPIO-meghajtás:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">U_{dr}</annotation></semantics></math>
+= 3,3 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><mo>=</mo><mn>100</mn><mo>+</mo><mn>50</mn><mo>=</mo><mn>150</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_G = 100 + 50 = 150\,\Omega</annotation></semantics></math>;
+(b) meghajtó IC: 5 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><mo>=</mo><mn>10</mn><mo>+</mo><mn>2</mn><mo>=</mo><mn>12</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_G = 10 + 2 = 12\,\Omega</annotation></semantics></math>.</p>
+<p><strong>(a)</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><mn>150</mn><mo>⋅</mo><mn>750</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>112</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">R_G C_1 = 150\cdot 750\,\mathrm{pF} = 112{,}5</annotation></semantics></math>
+ns,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><msub><mi>C</mi><mn>2</mn></msub><mo>=</mo><mn>240</mn></mrow><annotation encoding="application/x-tex">R_G C_2 = 240</annotation></semantics></math>
+ns.</p>
+<ol type="1">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>1</mn></msub><mo>=</mo><mn>112</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>40</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">t_1 = 112{,}5\ln(3{,}3/2{,}3) = 40{,}6</annotation></semantics></math>
+ns,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>2</mn></msub><mo>=</mo><mn>112</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>64</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">t_2 = 112{,}5\ln(2{,}3/1{,}3) = 64{,}2</annotation></semantics></math>
+ns.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">C</mi></mrow><mo>⋅</mo><mn>150</mn><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>=</mo><mn>288</mn></mrow><annotation encoding="application/x-tex">t_{pl} = 2{,}5\,\mathrm{nC}\cdot 150/1{,}3 = 288</annotation></semantics></math>
+ns. A platón
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>G</mi></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>150</mn><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">I_G = 1{,}3/150 = 8{,}7</annotation></semantics></math>
+mA.</li>
+<li>Kikapcsolás: késleltetés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>240</mn><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>65</mn><mo>=</mo><mn>120</mn></mrow><annotation encoding="application/x-tex">240\ln 1{,}65 = 120</annotation></semantics></math>
+ns, plató
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><mn>150</mn><mi>/</mi><mn>2</mn><mo>=</mo><mn>188</mn></mrow><annotation encoding="application/x-tex">2{,}5\cdot 150/2 = 188</annotation></semantics></math>
+ns, áramesés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>112</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>2</mn><mo>=</mo><mn>78</mn></mrow><annotation encoding="application/x-tex">112{,}5\ln 2 = 78</annotation></semantics></math>
+ns.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>64</mn><mo>+</mo><mn>288</mn><mo>=</mo><mn>353</mn></mrow><annotation encoding="application/x-tex">t_r = 64 + 288 = 353</annotation></semantics></math>
+ns,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>f</mi></msub><mo>=</mo><mn>188</mn><mo>+</mo><mn>78</mn><mo>=</mo><mn>266</mn></mrow><annotation encoding="application/x-tex">t_f = 188 + 78 = 266</annotation></semantics></math>
+ns.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>=</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo>⋅</mo><mn>12</mn><mo>⋅</mo><mn>1</mn><mo>⋅</mo><mn>619</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>⋅</mo><mn>20</mn><mo>⋅</mo><msup><mn>10</mn><mn>3</mn></msup><mo>=</mo><mn>74</mn></mrow><annotation encoding="application/x-tex">P_{sw} = \tfrac12\cdot 12\cdot 1\cdot 619\cdot 10^{-9}\cdot 20\cdot 10^3 = 74</annotation></semantics></math>
+mW.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>v</mi><mi>e</mi><mi>z</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><msup><mn>1</mn><mn>2</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>050</mn><mo>=</mo><mn>25</mn></mrow><annotation encoding="application/x-tex">P_{vez} = 0{,}5\cdot 1^2\cdot 0{,}050 = 25</annotation></semantics></math>
+mW (25 °C-os
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>-nal,
+hogy a kapcsolási taggal összevethető legyen; a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>-nél
+érvényes, kb. 1,2-szeres értékkel ez kb. 30 mW, a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>
+1 °C-kal több);
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>13</mn></mrow><annotation encoding="application/x-tex">P_{oss} \approx 0{,}13</annotation></semantics></math>
+mW.</li>
+<li>Gate-töltés 3,3 V-ig:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>+</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">F</mi></mrow><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">4 + 1{,}6\,\mathrm{nF}\cdot 1{,}3\,\mathrm{V} = 6{,}1</annotation></semantics></math>
+nC, tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>G</mi></msub><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>08</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">C</mi></mrow><mo>⋅</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>⋅</mo><mn>20</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>40</mn></mrow><annotation encoding="application/x-tex">P_G = 6{,}08\,\mathrm{nC}\cdot 3{,}3\cdot 20\,\mathrm{kHz} = 0{,}40</annotation></semantics></math>
+mW.</li>
+<li>A MOSFET-ben
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>25</mn><mo>+</mo><mn>74</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>13</mn><mo>≈</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">25 + 74 + 0{,}13 \approx 100</annotation></semantics></math>
+mW,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>⋅</mo><mn>125</mn><mo>=</mo><mn>72</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">T_J \approx 60 + 0{,}1\cdot 125 = 72{,}5</annotation></semantics></math>
+°C.</li>
+</ol>
+<p><strong>(b)</strong> Hasonlóan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo>+</mo><mn>10</mn><mo>=</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">t_r = 2{,}6 + 10 = 12{,}6</annotation></semantics></math>
+ns,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>f</mi></msub><mo>=</mo><mn>15</mn><mo>+</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>=</mo><mn>21</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">t_f = 15 + 6{,}2 = 21{,}2</annotation></semantics></math>
+ns,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>=</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo>⋅</mo><mn>12</mn><mo>⋅</mo><mn>33</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>⋅</mo><mn>20</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">P_{sw} = \tfrac12\cdot 12\cdot 33{,}8\,\mathrm{ns}\cdot 20\,\mathrm{kHz} = 4{,}1</annotation></semantics></math>
+mW,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>v</mi><mi>e</mi><mi>z</mi></mrow></msub><annotation encoding="application/x-tex">P_{vez}</annotation></semantics></math>
+= 17,5 mW (5 V-on 35 mΩ garantált), és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>G</mi></msub><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">C</mi></mrow><mo>⋅</mo><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>⋅</mo><mn>20</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>88</mn></mrow><annotation encoding="application/x-tex">P_G = 8{,}8\,\mathrm{nC}\cdot 5\,\mathrm{V}\cdot 20\,\mathrm{kHz} = 0{,}88</annotation></semantics></math>
+mW.</p>
+<p>Józanész: 20 kHz-en még a GPIO-s megoldás is elviselhető (a kapcsolás
+háromszorosa a vezetésnek, de csak 100 mW). 500 kHz-en viszont
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>74</mn><mo>⋅</mo><mn>25</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>86</mn></mrow><annotation encoding="application/x-tex">74\cdot 25 = 1{,}86</annotation></semantics></math>
+W adódna – a tok megsemmisülne; a meghajtóval ugyanez 0,1 W.</p>
+<h3 data-number="15.3.5" id="kód"><span
+class="header-section-number">15.3.5</span> Kód</h3>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> power <span class="im">as</span> pw, devices <span class="im">as</span> dv, units</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, u_dr, r_g <span class="kw">in</span> ((<span class="st">&quot;GPIO&quot;</span>, <span class="fl">3.3</span>, <span class="fl">150.0</span>), (<span class="st">&quot;meghajtó&quot;</span>, <span class="fl">5.0</span>, <span class="fl">12.0</span>)):</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    sw <span class="op">=</span> pw.gate_switching(dv.MN1, <span class="fl">12.0</span>, <span class="fl">1.0</span>, u_dr, r_g)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    on <span class="op">=</span> <span class="st">&quot;, &quot;</span>.join(<span class="ss">f&quot;</span><span class="sc">{</span>units<span class="sc">.</span>fmt(t, <span class="st">&#39;s&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span> <span class="cf">for</span> t <span class="kw">in</span> sw.on.times.values())</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    off <span class="op">=</span> <span class="st">&quot;, &quot;</span>.join(<span class="ss">f&quot;</span><span class="sc">{</span>units<span class="sc">.</span>fmt(t, <span class="st">&#39;s&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span> <span class="cf">for</span> t <span class="kw">in</span> sw.off.times.values())</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">: be: </span><span class="sc">{</span>on<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span><span class="st">&#39;&#39;</span><span class="sc">:</span>{<span class="bu">len</span>(name)}<span class="sc">}</span><span class="ss">  ki: </span><span class="sc">{</span>off<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span><span class="st">&#39;&#39;</span><span class="sc">:</span>{<span class="bu">len</span>(name)}<span class="sc">}</span><span class="ss">  t_r = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(sw.t_r, <span class="st">&#39;s&#39;</span>)<span class="sc">}</span><span class="ss">, t_f = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(sw.t_f, <span class="st">&#39;s&#39;</span>)<span class="sc">}</span><span class="ss">, &quot;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;E_be + E_ki = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(sw.on.energy <span class="op">+</span> sw.off.energy, <span class="st">&#39;J&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>GPIO: be: 40.6 ns, 64.2 ns, 288 ns, 1.2 µs
+      ki: 120 ns, 188 ns, 78 ns, 562 ns
+      t_r = 353 ns, t_f = 265 ns, E_be + E_ki = 3.72 µJ
+meghajtó: be: 2.01 ns, 2.59 ns, 10 ns, 96 ns
+          ki: 17.6 ns, 15 ns, 6.24 ns, 45 ns
+          t_r = 12.6 ns, t_f = 21.2 ns, E_be + E_ki = 203 nJ</code></pre>
+<p>(A negyedik érték a teljes bekapcsolás, illetve lezárás: öt
+időállandó, amely alatt már nincs számottevő veszteség.)</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> f <span class="kw">in</span> (<span class="fl">20e3</span>, <span class="fl">500e3</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;f = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(f, <span class="st">&#39;Hz&#39;</span>)<span class="sc">}</span><span class="ss">, GPIO:&quot;</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(pw.mosfet_losses(dv.MN1, <span class="fl">12.0</span>, <span class="fl">1.0</span>, <span class="fl">0.5</span>, f, <span class="fl">3.3</span>, <span class="fl">150.0</span>).table())</span></code></pre></div>
+<pre class="text"><code>f = 20 kHz, GPIO:
+vezetési                             25 mW    25.0 %
+kapcsolási                         74.4 mW    74.4 %
+kimeneti kapacitás                  130 µW     0.1 %
+gate-meghajtás                      401 µW     0.4 %
+összes veszteség                   99.9 mW
+hasznos teljesítmény                   6 W
+hatásfok                            98.4 %
+f = 500 kHz, GPIO:
+vezetési                             25 mW     1.3 %
+kapcsolási                          1.86 W    98.0 %
+kimeneti kapacitás                 3.24 mW     0.2 %
+gate-meghajtás                       10 mW     0.5 %
+összes veszteség                     1.9 W
+hasznos teljesítmény                   6 W
+hatásfok                            76.0 %</code></pre>
+<p>A kód a platón maradó kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">u_{DS}</annotation></semantics></math>-t
+is figyelembe veszi, ezért 74,4 mW a kézi 74 mW-tal szemben.</p>
+<h3 data-number="15.3.6" id="próbáld-ki"><span
+class="header-section-number">15.3.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>Miller-animáció:</strong> lépkedj végig a bekapcsoláson.
+Figyeld a töltéspontokat: a platón melyik kondenzátoron halad a
+gate-áram? Hol veszi át a drain-áram a diódától az áramot?</li>
+<li>Ugyanott állítsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>-t
+150 Ω-ról 22 Ω-ra, majd a meghajtót 10 V-ra. Mely szakaszok rövidülnek,
+és hányszorosan? Válts „kikapcsolás”-ra: miért tart a plató 5 V-os
+meghajtásnál, 12 Ω-mal bekapcsoláskor 10 ns-ig, kikapcsoláskor 15 ns-ig
+(22 Ω-mal 18 és 27 ns)? (Kulcs: melyik feszültség hajtja a
+gate-áramot?)</li>
+<li>Növeld
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>L</mi></msub><annotation encoding="application/x-tex">I_L</annotation></semantics></math>-t
+2,5 A-re a 3,3 V-os meghajtónál: mi történik a plató szintjével és
+hosszával?</li>
+<li><strong>Veszteség–frekvencia lap:</strong> keresd meg azt a
+frekvenciát, ahol a MOSFET túlmelegszik, GPIO-val és 5 V / 12 Ω
+meghajtóval. Melyik tag a döntő?</li>
+</ol>
+<h3 data-number="15.3.7" id="tipikus-hibák"><span
+class="header-section-number">15.3.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Nagyfrekvenciás PWM közvetlenül GPIO-ról.</strong>
+<em>Tünet:</em> forró MOSFET alacsony áramnál is. <em>Ok:</em> hosszú
+átmenet, nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><annotation encoding="application/x-tex">P_{sw}</annotation></semantics></math>.
+<em>Javítás:</em> gate-meghajtó vagy alacsonyabb frekvencia.</li>
+<li><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">R_G C_{iss}</annotation></semantics></math>
+mint kapcsolási idő.</strong> <em>Tünet:</em> a számított idő töredéke a
+mértnek. <em>Ok:</em> a Miller-plató kimaradt. <em>Javítás:</em>
+gate-töltéssel számolj.</li>
+<li><strong>Nulla gate-ellenállás hosszú hurokkal.</strong>
+<em>Tünet:</em> csengés, EMC-gond, átütött gate. <em>Ok:</em>
+csillapítatlan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>G</mi></msub><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">L_G C_{iss}</annotation></semantics></math>.
+<em>Javítás:</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+a kritikus érték közelében, rövid hurok.</li>
+<li><strong>Gyenge lehúzás félhídban.</strong> <em>Tünet:</em>
+megmagyarázhatatlan áramcsúcsok, melegedés. <em>Ok:</em> a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}u/\mathrm{d}t</annotation></semantics></math>
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{rss}</annotation></semantics></math>-en
+át kinyitja a lezárt eszközt. <em>Javítás:</em> kis ellenállású
+kikapcsolási út, lassabb él.</li>
+<li><strong>A gate-teljesítmény elfelejtése.</strong> <em>Tünet:</em> a
+meghajtó tápja vagy a meghajtó melegszik. <em>Ok:</em> nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>g</mi></msub><annotation encoding="application/x-tex">Q_g</annotation></semantics></math>
+nagy frekvencián. <em>Javítás:</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>G</mi></msub><mo>=</mo><msub><mi>Q</mi><mi>g</mi></msub><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_G = Q_g U_{dr} f_{sw}</annotation></semantics></math>
+a tápmérlegbe.</li>
+</ul>
+<h3 data-number="15.3.8" id="önellenőrzés"><span
+class="header-section-number">15.3.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Miért vízszintes a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">u_{GS}</annotation></semantics></math>
+görbe a Miller-platón?</li>
+<li>Melyik két szakaszban keletkezik kapcsolási veszteség?</li>
+<li>Miért rövidíti a nagyobb meghajtófeszültség a bekapcsolási platót,
+de a kikapcsolásit nem?</li>
+<li>Hol válik hővé a gate-meghajtás energiája?</li>
+<li>Mi a hátránya a nagyon gyors kapcsolásnak?</li>
+<li>Mikor nyithat ki egy lezárt MOSFET parancs nélkül?</li>
+</ol>
+<h3 data-number="15.3.9" id="feladatok"><span
+class="header-section-number">15.3.9</span> Feladatok</h3>
+<p><strong>A1.</strong> Mekkora átlagos gate-áram kell, hogy az MN1
+platója 25 ns alatt lezajlódjon? Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+adja ezt 5 V-os meghajtással?</p>
+<p><strong>A2.</strong> Mekkora a gate-meghajtás teljesítménye és az
+átlagos tápárama 5 V-on, 500 kHz-en
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>g</mi></msub><annotation encoding="application/x-tex">Q_g</annotation></semantics></math>
+= 8,8 nC 5 V-ig)?</p>
+<p><strong>B3.</strong> A meghajtós eset (5 V, 12 Ω,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>+</mo><msub><mi>E</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">E_{be}+E_{ki}</annotation></semantics></math>
+= 203 nJ) 100 kHz-en,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 50 %: mekkora a MOSFET vezetési és kapcsolási vesztesége, és a
+záróréteg-hőmérséklet 60 °C-os környezetben?</p>
+<p><strong>B4.</strong> 5 V-os meghajtó (2 Ω belső ellenállás), EMC
+miatt a bekapcsolási plató legyen kb. 50 ns. Válassz E12-es
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>-t,
+és becsüld meg a kapcsolási veszteséget 20 kHz-en (az energia
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>-vel
+arányos).</p>
+<p><strong>B5.</strong> Félhídban a lezárt MN1 gate-útja 4,7 Ω + 2 Ω, a
+drain 10 ns alatt ugrik 12 V-ot. Kinyithat-e (legkisebb küszöb 0,6
+V)?</p>
+<p><strong>C6.</strong> (Programozás) Határozd meg, mekkora legnagyobb
+kapcsolási frekvenciánál marad a MOSFET
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≤</mo><mn>125</mn></mrow><annotation encoding="application/x-tex">T_J \le 125</annotation></semantics></math>
+°C alatt a GPIO-s meghajtásnál
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>A</mi></msub><annotation encoding="application/x-tex">T_A</annotation></semantics></math>
+= 60 °C,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 50 %).</p>
+<p><strong>C7.</strong> Ohmos terhelésnél az átmenet alatt a feszültség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">U(1 - x)</annotation></semantics></math>,
+az áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">I x</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>:
+0-tól 1-ig, egyenletesen). Mekkora az átmenet energiája, és hogyan
+viszonyul az induktív esethez? (A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">x(1-x)</annotation></semantics></math>
+görbe átlaga 0-tól 1-ig
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>6</mn></mrow><annotation encoding="application/x-tex">1/6</annotation></semantics></math>.)</p>
+<h3 data-number="15.3.10" id="rövid-összefoglaló"><span
+class="header-section-number">15.3.10</span> Rövid összefoglaló</h3>
+<p>A MOSFET kapcsolása gate-töltés: késleltetés, áramfelfutás,
+Miller-plató (itt a gate-áram a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">C_{gd}</annotation></semantics></math>-t
+tölti át,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">u_{GS}</annotation></semantics></math>
+állandó), majd teljes bekapcsolás. Az idők
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>G</mi></msub><mo>=</mo><mi>Q</mi><mi>/</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">I_G = Q/t</annotation></semantics></math>
+alapján a meghajtófeszültséggel és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>-vel
+állíthatók;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo>=</mo><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><msub><mi>R</mi><mi>G</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">t_{pl} = Q_{gd}R_G/(U_{dr}-U_{pl})</annotation></semantics></math>.
+A veszteség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>≈</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>U</mi><mi>I</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>t</mi><mi>r</mi></msub><mo>+</mo><msub><mi>t</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_{sw} \approx \tfrac12 UI(t_r+t_f)f_{sw}</annotation></semantics></math>,
+a gate-teljesítmény
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mi>g</mi></msub><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><msub><mi>f</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">Q_gU_{dr}f_{sw}</annotation></semantics></math>.
+A vezetési tag frekvenciafüggetlen, a többi arányos a frekvenciával.
+Nagy frekvencián gate-meghajtó kell; a gyors él zajt, a hosszú
+gate-hurok csengést
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>k</mi><mi>r</mi><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>2</mn><msqrt><mrow><msub><mi>L</mi><mi>G</mi></msub><mi>/</mi><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub></mrow></msqrt></mrow><annotation encoding="application/x-tex">R_{krit} = 2\sqrt{L_G/C_{iss}}</annotation></semantics></math>),
+a nagy gate-impedancia
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}u/\mathrm{d}t</annotation></semantics></math>
+okozta nyitást eredményezhet. Az MN1-gyel 20 kHz-en a GPIO-meghajtás kb.
+100 mW veszteséget ad, 500 kHz-en viszont tönkreteszi a tokot; a
+gate-hurkot rövidre kell tervezni, és ezt a kapcsolási rajz
+kényszerlistáján rögzíteni kell.</p>
+<h3 data-number="15.3.11" id="megoldások"><span
+class="header-section-number">15.3.11</span> Megoldások</h3>
+<h4 data-number="15.3.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">15.3.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>A drain feszültsége változik, a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">C_{gd}</annotation></semantics></math>
+átöltéséhez a teljes gate-áram kell; a gate-feszültség nem tud
+nőni.</li>
+<li>Az áramfelfutás és a plató alatt (kikapcsoláskor a plató és az
+áramesés alatt).</li>
+<li>Bekapcsoláskor a gate-áramot
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{dr} - U_{pl}</annotation></semantics></math>
+hajtja, kikapcsoláskor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">U_{pl}</annotation></semantics></math>
+(a meghajtó 0 V-on van): ez utóbbi nem függ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">U_{dr}</annotation></semantics></math>-től.</li>
+<li>A meghajtó kimeneti ellenállásán és az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>-n
+(kis részben a gate belső ellenállásán).</li>
+<li>Nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}u/\mathrm{d}t</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>i</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}i/\mathrm{d}t</annotation></semantics></math>:
+túllövés, sugárzott és vezetett zaj, dióda-feléledési csúcs,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{rss}</annotation></semantics></math>
+okozta átcsatolás.</li>
+<li>Ha a drainje gyorsan ugrik, és a gate–föld út ellenállása nagy: a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{rss}</annotation></semantics></math>
+árama a küszöb fölé töltheti.</li>
+</ol>
+<p><strong>A1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>G</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">C</mi></mrow><mi>/</mi><mn>25</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">I_G = 2{,}5\,\mathrm{nC}/25\,\mathrm{ns} = 100</annotation></semantics></math>
+mA.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mo>−</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>=</mo><mn>30</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_G = (5 - 2)/0{,}1 = 30\,\Omega</annotation></semantics></math>
+(a meghajtó belső ellenállásával együtt).</p>
+<p><strong>A2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>G</mi></msub><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">C</mi></mrow><mo>⋅</mo><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>⋅</mo><mn>500</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>=</mo><mn>22</mn></mrow><annotation encoding="application/x-tex">P_G = 8{,}8\,\mathrm{nC}\cdot 5\,\mathrm{V}\cdot 500\,\mathrm{kHz} = 22</annotation></semantics></math>
+mW; átlagáram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mi>f</mi><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">C</mi></mrow><mo>⋅</mo><mn>500</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">Q f = 8{,}8\,\mathrm{nC}\cdot 500\,\mathrm{kHz} = 4{,}4</annotation></semantics></math>
+mA.</p>
+<p><strong>B3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>v</mi><mi>e</mi><mi>z</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>035</mn><mo>=</mo><mn>17</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">P_{vez} = 0{,}5\cdot 0{,}035 = 17{,}5</annotation></semantics></math>
+mW,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>=</mo><mn>203</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">J</mi></mrow><mo>⋅</mo><mn>100</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>=</mo><mn>20</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">P_{sw} = 203\,\mathrm{nJ}\cdot 100\,\mathrm{kHz} = 20{,}3</annotation></semantics></math>
+mW,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo>⋅</mo><mn>90</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>⋅</mo><mn>144</mn><mo>⋅</mo><mn>100</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>65</mn></mrow><annotation encoding="application/x-tex">P_{oss} = \tfrac12\cdot 90\,\mathrm{pF}\cdot 144\cdot 100\,\mathrm{kHz} \approx 0{,}65</annotation></semantics></math>
+mW. Összesen kb. 38 mW,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>038</mn><mo>⋅</mo><mn>125</mn><mo>≈</mo><mn>65</mn></mrow><annotation encoding="application/x-tex">T_J \approx 60 + 0{,}038\cdot 125 \approx 65</annotation></semantics></math>
+°C.</p>
+<p><strong>B4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">össz</mtext></msub><mo>=</mo><msub><mi>t</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><mo>=</mo><mn>50</mn><mo>⋅</mo><mn>3</mn><mi>/</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>60</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{\text{össz}} = t_{pl}(U_{dr}-U_{pl})/Q_{gd} = 50\cdot 3/2{,}5 = 60\,\Omega</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>G</mi></msub><mo>=</mo><mn>58</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_G = 58\,\Omega</annotation></semantics></math>;
+E12-ből <strong>56 Ω</strong> (összesen 58 Ω, plató kb. 48 ns). Energia:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>203</mn><mo>⋅</mo><mn>58</mn><mi>/</mi><mn>12</mn><mo>≈</mo><mn>981</mn></mrow><annotation encoding="application/x-tex">203\cdot 58/12 \approx 981</annotation></semantics></math>
+nJ, 20 kHz-en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">\approx 20</annotation></semantics></math>
+mW – bőven elfogadható.</p>
+<p><strong>B5.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R = 6{,}7\,\Omega</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><msub><mi>C</mi><mrow><mi>i</mi><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">R C_{iss} = 4{,}0</annotation></semantics></math>
+ns. Az előtényező
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><msub><mi>C</mi><mrow><mi>r</mi><mi>s</mi><mi>s</mi></mrow></msub><mi mathvariant="normal">Δ</mi><mi>U</mi><mi>/</mi><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>⋅</mo><mn>55</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>44</mn></mrow><annotation encoding="application/x-tex">R C_{rss}\Delta U/\Delta t = 6{,}7\cdot 55\,\mathrm{pF}\cdot 1{,}2\,\mathrm{V/ns} = 0{,}44</annotation></semantics></math>
+V; szorozva
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>10</mn><mi>/</mi><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>92</mn></mrow><annotation encoding="application/x-tex">(1 - e^{-10/4{,}0}) = 0{,}92</annotation></semantics></math>-vel:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>41</mn></mrow><annotation encoding="application/x-tex">u_{GS} \approx 0{,}41</annotation></semantics></math>
+V. A 0,6 V alatt marad, de a tartalék nem nagy.</p>
+<p><strong>C6.</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>sw <span class="op">=</span> pw.gate_switching(dv.MN1, <span class="fl">12.0</span>, <span class="fl">1.0</span>, <span class="fl">3.3</span>, <span class="fl">150.0</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>p_cond <span class="op">=</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="fl">1.0</span> <span class="op">**</span> <span class="dv">2</span> <span class="op">*</span> dv.MN1.rds_on_guaranteed(<span class="fl">3.3</span>, <span class="fl">125.0</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>e_f <span class="op">=</span> sw.on.energy <span class="op">+</span> sw.off.energy <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> dv.MN1.c_oss <span class="op">*</span> <span class="fl">12.0</span> <span class="op">**</span> <span class="dv">2</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>p_max <span class="op">=</span> (<span class="fl">125.0</span> <span class="op">-</span> <span class="fl">60.0</span>) <span class="op">/</span> dv.MN1.r_thja</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>f_max <span class="op">=</span> (p_max <span class="op">-</span> p_cond) <span class="op">/</span> e_f</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;P_max = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(p_max, <span class="st">&#39;W&#39;</span>)<span class="sc">}</span><span class="ss">, P_vez = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(p_cond, <span class="st">&#39;W&#39;</span>)<span class="sc">}</span><span class="ss">, &quot;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;f_max = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(f_max, <span class="st">&#39;Hz&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>P_max = 520 mW, P_vez = 37.5 mW, f_max = 130 kHz</code></pre>
+<p>(Itt a 125 °C-os, 75 mΩ-os ellenállást használtuk – ez a legrosszabb
+eset.) A gate-meghajtás teljesítménye nem a MOSFET-ben keletkezik, ezért
+nem számít bele.</p>
+<p><strong>C7.</strong> Az átmenet energiája
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∫</mo><mi>u</mi><mi>i</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\int u i\,\mathrm{d}t</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mi>i</mi><mo>=</mo><mi>U</mi><mi>I</mi><mspace width="0.167em"></mspace><mi>x</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u i = UI\,x(1-x)</annotation></semantics></math>,
+ennek átlaga
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mi>I</mi><mi>/</mi><mn>6</mn></mrow><annotation encoding="application/x-tex">UI/6</annotation></semantics></math>,
+így
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>U</mi><mi>I</mi><mi>t</mi><mi>/</mi><mn>6</mn></mrow><annotation encoding="application/x-tex">E = UI t/6</annotation></semantics></math>.
+Az induktív esetben
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>U</mi><mi>I</mi><mi>t</mi><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">E = UI t/2</annotation></semantics></math>
+(egymás utáni átmenet, egy-egy háromszög), vagyis háromszor ekkora.
+Ezért „kemény” az induktív kapcsolás.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el046.html">← 15.2 MOSFET kapcsolóként: low-side és high-side</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el048.html">15.4 Biztonságos működési tartomány, lavina és induktív terhelés →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

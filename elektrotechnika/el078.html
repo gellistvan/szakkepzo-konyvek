@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>25.1 Követelményektől a blokkdiagramig – Elektronika és
+elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz8">VIII. RÉSZ – A tervezési folyamat és záróprojektek</a> › <a href="index.html#elch24">25 A tervezési folyamat: követelménytől az átvizsgálásig</a></p>
+<div class="links"><a class="prev" rel="prev" href="el077.html">← 24.3 Tápintegritás és hidegítés</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el079.html">25.2 Kapcsolási rajz konvenciói és a NYÁK-tervezőnek átadott kényszerek →</a></div>
+</nav>
+<h2 data-number="25.1" id="el078"><span
+class="header-section-number">25.1</span> Követelményektől a
+blokkdiagramig</h2>
+<p>Eddig alkatrészeket, kapcsolásokat és szabályokat tanultál. Most
+fordítva haladunk: egy kérésből indulunk, és a végén egy átvizsgált
+kapcsolási rajzot adunk át annak, aki a nyomtatott áramköri lapot (NYÁK)
+tervezi. Ennek az alfejezetnek a végére:</p>
+<ul>
+<li><strong>mérhető követelménylistát</strong> írsz egy elektronikai
+modulra, és megkülönbözteted a követelményt a megoldástól;</li>
+<li><strong>blokkdiagramot</strong> rajzolsz interfészekkel és
+<strong>tápfát</strong> teljesítménymérleggel;</li>
+<li><strong>kockázatlistát</strong> állítasz fel, és minden kockázathoz
+ellenőrzési módot rendelsz.</li>
+</ul>
+<p>Építünk a <a href="el005.html">Teljesítmény, energia, hatásfok és
+mértékegységek</a>, az <a href="el020.html">E-sorok, tűrés és
+jelölések</a>, a <a href="el054.html">Szintillesztés, bemenetvédelem és
+pergésmentesítés</a>, a <a href="el055.html">Mikrovezérlő GPIO
+illesztése terhelésekhez</a>, a <a href="el056.html">Teljesítménymérleg,
+lineáris szabályzó és LDO</a>, a <a href="el059.html">Boost, buck-boost,
+invertáló átalakító és töltéspumpa</a>, a <a href="el062.html">DAC, PWM,
+feszültségreferenciák és ratiometrikus mérés</a>, az <a
+href="el064.html">Érzékelők illesztése és a jelút hibaköltségvetése</a>,
+<a href="el065.html">Az adatlap olvasása</a>, a <a
+href="el066.html">Derating, tűrésanalízis és megbízhatóság</a>, a <a
+href="el067.html">Hőtervezés és vezetőmelegedés</a>, a <a
+href="el069.html">Megfelelőség: CE, irányelvek, RoHS és a
+termékbiztonság logikája</a>, <a href="el070.html">Az EMC alapjai:
+forrás, csatolás, vevő</a>, az <a href="el074.html">ESD- és
+túlfeszültség-védelem az áramkörben</a> és a <a
+href="el075.html">Felfutási idő, sávszélesség és távvezetékek</a>
+anyagára.</p>
+<h3 data-number="25.1.1" id="motiváció"><span
+class="header-section-number">25.1.1</span> Motiváció</h3>
+<p>Egy ismerősöd ezt írja: „Kellene egy kis panel, ami 12 V-ról megy,
+mér hőmérsékletet, és kapcsolgat egy szelepet.” Három ember három
+különböző dolgot tervezne belőle. Az egyik olcsó modult, amely
+szobahőmérsékleten jól mér; a másik −20 °C-ra is jót, 16 V-os
+bemenettel; a harmadik még a fordított polaritást is elviseli. Mindhárom
+„működik”, de csak akkor derül ki, melyiket kérték, amikor a panel már
+elkészült.</p>
+<p>Ugyanez a <strong>szenzormodul</strong>, amelyet a könyvben végig
+darabonként vizsgáltunk. Most leírjuk, <strong>mit kell tudnia</strong>,
+mielőtt egyetlen alkatrészt véglegesítenénk.</p>
+<p><strong>A szenzormodul mint vezérfonal.</strong> A modul a könyv
+utolsó részének fonala: ebben és a következő három alfejezetben (a <a
+href="el081.html">Tervezési átvizsgálás és átadás a NYÁK-tervezésnek</a>
+zárja) közös követelménylistát (K-xx), döntési naplót (D-xx) és az
+átvizsgálás nyitott tételeit (NY-xx) építjük; ezek a három
+záróprojektben záródnak: az <a href="el082.html">1. záróprojekt: védett
+tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a> a tápot (NY-04, D-06), a <a
+href="el083.html">2. záróprojekt: érzékelő-illesztő és mérőlánc</a> a
+mérőláncot (K-09), a <a href="el084.html">3. záróprojekt: MOSFET-es
+meghajtó induktív terheléshez</a> a kapcsolót (D-03, D-04). Az előzetes
+döntések itt tehát szándékosan <strong>előre mutatnak</strong>: a
+döntést a folyamat-alfejezet rögzíti, a záróprojekt igazolja vagy
+módosítja. A hivatkozások iránya mindig a későbbi alfejezetre mutat, az
+Előfeltételek pedig csak korábbira.</p>
+<h3 data-number="25.1.2" id="szemlélet"><span
+class="header-section-number">25.1.2</span> Szemlélet</h3>
+<figure id="fig-el078-tervezesi-folyamat">
+<img src="figures/img/el078-tervezesi-folyamat.png" style="width:90.0%"
+alt="Nyolc egymás alatti lépés: követelmények, blokkdiagram, alkatrészválasztás, számítások, kapcsolási rajz és kényszerlista, szimuláció, tervezési átvizsgálás, átadás; mellettük a kimeneti dokumentumok, balra szaggatott visszacsatoló nyilak" />
+<figcaption>A kapcsolási rajz szintű tervezés folyamata, a
+visszacsatolásokkal és a kimeneti dokumentumokkal</figcaption>
+</figure>
+<p>A folyamat felülről lefelé halad, de a szaggatott nyilak mentén
+vissza lehet lépni. Ha a számítás azt mutatja, hogy egy alkatrész nem
+felel meg, új alkatrész kell; ha a szimuláció határsértést talál, a rajz
+módosul; ha az átvizsgálás hibát talál, akár a blokkdiagramig is vissza
+lehet menni. Minden lépésnek <strong>írásos kimenete</strong> van:
+ezekből áll majd a <a href="el081.html">Tervezési átvizsgálás és átadás
+a NYÁK-tervezésnek</a> átadási csomagja.</p>
+<p>Hasonlat: a követelménylista olyan, mint egy lakás építési
+megrendelése: „három szoba, a nappali délre néz” – nem azt írja le,
+melyik téglából épüljön. A hasonlat ott sántít, hogy az elektronikában a
+követelmények gyakran a tervezés közben pontosodnak, mert kiderül, hogy
+két igény egyszerre nem teljesíthető olcsón. Ez nem hiba, ha <strong>le
+van írva</strong>.</p>
+<h3 data-number="25.1.3"
+id="formalizmus-követelmény-blokkdiagram-tápfa-kockázat"><span
+class="header-section-number">25.1.3</span> Formalizmus: követelmény,
+blokkdiagram, tápfa, kockázat</h3>
+<h4 data-number="25.1.3.1" id="a-követelmény"><span
+class="header-section-number">25.1.3.1</span> A követelmény</h4>
+<p><strong>Definíció.</strong> A <strong>követelmény</strong>
+(requirement) egy ellenőrizhető állítás arról, hogy a rendszernek mit
+kell <strong>tennie</strong> vagy <strong>elviselnie</strong>, milyen
+feltételek között. A <strong>megoldás</strong> azt írja le,
+<strong>hogyan</strong> teljesül.</p>
+<p>„Használjunk buck konvertert” megoldás. „Az 5 V-os sín 0…0,5 A-t
+adjon legfeljebb 50 mVpp hullámossággal” követelmény. A megoldás a
+döntési naplóba kerül, ahol az indokát is leírjuk. Egy jó követelménynek
+van:</p>
+<ul>
+<li><strong>azonosítója</strong> (K-01, K-02 …), hogy hivatkozni
+lehessen rá;</li>
+<li><strong>mérhető elfogadási feltétele</strong>: szám, mértékegység,
+tartomány és körülmény;</li>
+<li><strong>prioritása</strong>: <em>kell</em> (nélküle a termék nem
+fogadható el) vagy <em>jó lenne</em> (angolul gyakran „must” és
+„should”);</li>
+<li><strong>igazolási módja</strong>: számítás, szimuláció, átvizsgálás
+vagy mérés a prototípuson.</li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Homályos</th>
+<th>Mérhető</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>„Pontosan mérje a hőmérsékletet.”</td>
+<td>−20…85 °C között legfeljebb ±2 °C hiba, legrosszabb esetben,
+kalibrálás nélkül</td>
+</tr>
+<tr>
+<td>„Bírja az autóban.”</td>
+<td>−20…60 °C környezet; 30 V, 1 ms, 2 Ω-os tesztimpulzus károsodás
+nélkül</td>
+</tr>
+<tr>
+<td>„Legyen gyors a kapcsolás.”</td>
+<td>20 kHz-es PWM, 0…100 % kitöltés</td>
+</tr>
+</tbody>
+</table>
+<p>A követelmény fajtái: <strong>funkcionális</strong> (mit csinál),
+<strong>villamos</strong> (feszültségek, áramok, pontosság),
+<strong>környezeti</strong> (hőmérséklet, ESD),
+<strong>szabályozási</strong> (RoHS, törpefeszültség, lásd <a
+href="el069.html">Megfelelőség: CE, irányelvek, RoHS és a
+termékbiztonság logikája</a>), <strong>beszerzési</strong> (életciklus,
+második forrás) és <strong>tesztelhetőségi</strong> (mérési pontok). A
+digitális jeleknél a követelménybe írjuk az él meredekségét is: a lehető
+leglassabb, még megfelelő felfutási idő kevesebb zajt ad (<a
+href="el075.html">Felfutási idő, sávszélesség és távvezetékek</a>).</p>
+<p><strong>Definíció.</strong> A <strong>nyomon követhetőség</strong>
+(traceability) azt jelenti, hogy minden követelményhez megtalálható a
+számítás, szimuláció, rajzrészlet vagy mérés, amely igazolja, és
+fordítva: minden számítás megmondja, melyik követelményt szolgálja.</p>
+<p>A szenzormodul teljes listája (18 tétel) a
+<code>code/elkit/data/elch24_kovetelmenyek.csv</code> táblában van; a
+legfontosabb <em>kell</em> prioritású tételek rövidítve:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Jel</th>
+<th>Mit kér</th>
+<th>Elfogadási feltétel (rövidítve)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K-01</td>
+<td>hőmérsékletmérés</td>
+<td>−20…85 °C, ±2 °C legrosszabb esetben</td>
+</tr>
+<tr>
+<td>K-02</td>
+<td>induktív terhelés PWM-mel</td>
+<td>9…16 V, 20 kHz, legfeljebb 2 A</td>
+</tr>
+<tr>
+<td>K-04</td>
+<td>bemenet</td>
+<td>9…16 V; az áram a biztosíték derating-határa alatt</td>
+</tr>
+<tr>
+<td>K-06</td>
+<td>tesztimpulzus</td>
+<td>30 V, 1 ms, 2 Ω: a lábba legfeljebb 1 mA</td>
+</tr>
+<tr>
+<td>K-07</td>
+<td>+5V kimenet</td>
+<td>0…0,5 A, legfeljebb 50 mVpp</td>
+</tr>
+<tr>
+<td>K-08</td>
+<td>+3V3 sín</td>
+<td>3,3 V ±3 %, legfeljebb 0,2 A</td>
+</tr>
+<tr>
+<td>K-09</td>
+<td>árammérés</td>
+<td>0…2 A, ±5 % a méréshatárra, kalibrálás nélkül</td>
+</tr>
+<tr>
+<td>K-10</td>
+<td>bemenetfeszültség-mérés</td>
+<td>±5 %, legalább 10 Hz sávszélesség</td>
+</tr>
+<tr>
+<td>K-11</td>
+<td>környezet</td>
+<td>−20…60 °C, a záróréteg 25 K tartalékkal</td>
+</tr>
+<tr>
+<td>K-18</td>
+<td>külső bemenet</td>
+<td>J3, 3,3 V; hibás 16 V-nál a lábba legfeljebb 1 mA</td>
+</tr>
+</tbody>
+</table>
+<p>A feltételek (a −20…60 °C, a 16 V, a 2 A) a futó példa <strong>saját,
+szemléltető adatai</strong>, nem szabványból valók.</p>
+<h4 data-number="25.1.3.2" id="blokkdiagram-és-interfészek"><span
+class="header-section-number">25.1.3.2</span> Blokkdiagram és
+interfészek</h4>
+<p><strong>Definíció.</strong> A <strong>blokkdiagram</strong> a
+rendszer fő részeit (blokkjait) és a köztük folyó energiát és jelet
+mutatja, alkatrészértékek nélkül. Az <strong>interfész</strong> két
+blokk vagy a modul és a külvilág találkozási pontja: milyen jel, milyen
+szinten, milyen gyorsan, milyen védelemmel halad át rajta.</p>
+<figure id="fig-el078-blokkdiagram-pelda">
+<img src="figures/img/el078-blokkdiagram-pelda.png" style="width:95.0%"
+alt="Blokkdiagram: tápbemenet védelemmel, plusz 12 voltos sín, buck 5 voltra, LDO 3,3 voltra, ferrit-sziget, mikrovezérlő, NTC, külső digitális és bemenetfigyelő bemenet, söntös árammérés, MOSFET-es kapcsoló a terheléshez, relé, SPI és programozó csatlakozó" />
+<figcaption>A szenzormodul blokkdiagramja a tápfával; a feltüntetett
+áramok a legrosszabb sarok értékei</figcaption>
+</figure>
+<p>A diagramot balról jobbra olvasd: a J1-en belépő energia a védelmen
+át a +12V sínre jut; innen a buck 5 V-ot, abból az LDO (lineáris
+szabályzó) 3,3 V-ot készít. A zajérzékeny mérések a +3V3A
+ferrit-szigetről kapnak tápot (<a href="el077.html">Tápintegritás és
+hidegítés</a>). A terhelés árama a söntön, a J4-en és az MN1 MOSFET-en
+folyik a föld felé.</p>
+<p>A külső interfészek táblája (a blokkdiagram kötelező kísérője):</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Csatlakozó</th>
+<th>Jel és szint</th>
+<th>Sebesség</th>
+<th>Védelem</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>J1 tápbemenet</td>
+<td>9…16 V DC</td>
+<td>DC; 30 V / 1 ms impulzus</td>
+<td>biztosíték, polaritásvédelem, TVS, lágyindítás</td>
+</tr>
+<tr>
+<td>J2 NTC</td>
+<td>analóg, 0…3,3 V (+3V3A-ról)</td>
+<td>&lt; 10 Hz</td>
+<td>TVS, soros 1 kΩ + 100 nF</td>
+</tr>
+<tr>
+<td>J3 külső bemenet (BE_EXT)</td>
+<td>3,3 V logika</td>
+<td>lassú</td>
+<td>TVS, soros 18 kΩ (K-18 miatt; a 100 Ω csak az ESD-példa, lásd <a
+href="el074.html">ESD- és túlfeszültség-védelem az áramkörben</a>)</td>
+</tr>
+<tr>
+<td>J4 induktív terhelés</td>
+<td>12 V, kapcsolt, ≤ 2 A</td>
+<td>PWM 20 kHz</td>
+<td>szabadonfutó dióda, ESD</td>
+</tr>
+<tr>
+<td>J5 relé</td>
+<td>12 V, 30 mA</td>
+<td>néhány Hz</td>
+<td>szabadonfutó dióda</td>
+</tr>
+<tr>
+<td>J6 érzékelőpanel</td>
+<td>+5 V; SPI, 3,3 V logika</td>
+<td>1 MHz,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>
+= 2 ns, 0,5 m, 100 Ω</td>
+<td>82 Ω soros a meghajtónál, ESD</td>
+</tr>
+<tr>
+<td>J7 programozó</td>
+<td>SWDIO, SWCLK, NRST</td>
+<td>néhány MHz</td>
+<td>ESD</td>
+</tr>
+</tbody>
+</table>
+<p>(Az ESD az elektrosztatikus kisülés, a TVS tranziens-elnyomó dióda;
+mindkettő védelmét az <a href="el074.html">ESD- és túlfeszültség-védelem
+az áramkörben</a> és a <a href="el057.html">Tápbemeneti védelmek:
+biztosíték, polaritás, túlfeszültség, áramlökés</a> tárgyalja.) Ha egy
+interfészen jelszintek találkoznak, a szintillesztés szempontjait (<a
+href="el054.html">Szintillesztés, bemenetvédelem és
+pergésmentesítés</a>), ha terhelést hajtunk, a meghajtó döntési fáját
+(<a href="el055.html">Mikrovezérlő GPIO illesztése terhelésekhez</a>)
+vesszük elő.</p>
+<h4 data-number="25.1.3.3" id="tápfa-és-teljesítménymérleg"><span
+class="header-section-number">25.1.3.3</span> Tápfa és
+teljesítménymérleg</h4>
+<p><strong>Definíció.</strong> A <strong>tápfa</strong> a tápsínek
+hierarchiája: melyik sín melyik szabályzón át, melyikből készül, és mit
+táplál. A <strong>teljesítménymérleg</strong> minden sínre összeadja a
+fogyasztók áramát, és a szabályzókon át visszaszámolja a bemenetre (<a
+href="el056.html">Teljesítménymérleg, lineáris szabályzó és
+LDO</a>).</p>
+<p>Lineáris szabályzónál a bemeneti áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>I</mi><mi>q</mi></msub></mrow><annotation encoding="application/x-tex">I_{be} = I_{ki} + I_q</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>q</mi></msub><annotation encoding="application/x-tex">I_q</annotation></semantics></math>
+a saját fogyasztás), kapcsolóüzeműnél a teljesítményből:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>U</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>I</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub></mrow><mrow><mi>η</mi><mspace width="0.167em"></mspace><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">I_{be} = \frac{U_{ki}\,I_{ki}}{\eta\,U_{be}}.</annotation></semantics></math></p>
+<p>Szavakkal: a buck a kimeneti teljesítményt a hatásfokkal megnövelve
+veszi fel; ha a bemeneti feszültség <strong>csökken</strong>, ugyanahhoz
+a teljesítményhez <strong>több</strong> áram kell. A mértékegység
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">V</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">A</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">V</mi><mo mathvariant="normal">=</mo><mi mathvariant="normal">A</mi></mrow><annotation encoding="application/x-tex">\mathrm{V\cdot A/V = A}</annotation></semantics></math>.
+A tápfa 0,88-as hatásfoka óvatos mintaadat: a <a
+href="el060.html">Hatásfok, veszteségek, alkatrészválasztás és
+kapcsolóüzemű zaj</a> veszteségmérlege 1 A-nél 95,1 %-ot ad, a mérleg
+tehát a biztonságos oldalon téved.</p>
+<p>Az ellenállás jellegű 12 V-os fogyasztóknál (szolenoid, relé) viszont
+a feszültséggel <strong>nő</strong> az áram, és a hideg réztekercs
+ellenállása kisebb:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>R</mi><mn>25</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>α</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>−</mo><mn>25</mn><mspace width="0.167em"></mspace><msup><mrow></mrow><mo>∘</mo></msup><mi mathvariant="normal">C</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mi>α</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup><mspace width="0.222em"></mspace><mrow><mn mathvariant="normal">1</mn><mi mathvariant="normal">/</mi><mi mathvariant="normal">K</mi></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">R(T) = R_{25}\left(1 + \alpha\,(T - 25\,{}^\circ\mathrm{C})\right), \qquad \alpha = 3{,}9\cdot10^{-3}\ \mathrm{1/K}.</annotation></semantics></math></p>
+<p>Itt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+a réz hőfoktényezője (<a href="el006.html">Ellenállás és az
+Ohm-törvény</a>),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+a tekercs hőmérséklete. Ezért nincs egyetlen „legrosszabb eset”: a
+bemeneti áramot több <strong>sarokban</strong> (a feltételek szélső
+kombinációiban) kell kiszámolni.</p>
+<p><strong>Gondolkodj előre:</strong> a modul 9 V-on vagy 16 V-on vesz
+fel több áramot? A választ a számpélda adja.</p>
+<h4 data-number="25.1.3.4" id="előzetes-hőköltségvetés"><span
+class="header-section-number">25.1.3.4</span> Előzetes
+hőköltségvetés</h4>
+<p>A mérleg a veszteségeket is megadja, a <a
+href="el067.html">Hőtervezés és vezetőmelegedés</a> képletével
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><msub><mi>T</mi><mi>A</mi></msub><mo>+</mo><mi>P</mi><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex">T_J = T_A + P R_{\theta JA}</annotation></semantics></math>)
+ezekből a záróréteg-hőmérsékletek előzetes becslése következik. Aminek a
+tartaléka kicsi, az a kockázatlistára kerül.</p>
+<h4 data-number="25.1.3.5"
+id="alkatrészválasztás-és-döntési-napló"><span
+class="header-section-number">25.1.3.5</span> Alkatrészválasztás és
+döntési napló</h4>
+<p>Egy alkatrész nem csak villamosan felel meg. A választás
+szempontjai:</p>
+<ol type="1">
+<li>garantált adatlapértékek a tervezett feltételekre,
+<strong>adatkártyán</strong> (<a href="el065.html">Az adatlap
+olvasása</a>);</li>
+<li>derating-tartalék feszültségre, áramra, teljesítményre,
+hőmérsékletre (<a href="el066.html">Derating, tűrésanalízis és
+megbízhatóság</a>);</li>
+<li>beszerezhetőség, <strong>második forrás</strong> (second source:
+ugyanazt kiváltó másik gyártmány);</li>
+<li><strong>életciklus</strong>: aktív, <em>NRND</em> (new designs: not
+recommended, új tervbe nem ajánlott) vagy elavult;</li>
+<li>szabályozás: gyártói RoHS-nyilatkozat (<a
+href="el069.html">Megfelelőség: CE, irányelvek, RoHS és a
+termékbiztonság logikája</a>).</li>
+</ol>
+<p><strong>Definíció.</strong> A <strong>döntési napló</strong> (design
+log) bejegyzésekből áll: mit döntöttünk, mik voltak a lehetőségek, mi az
+indok, melyik követelményt érinti, és előzetes-e még.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Jel</th>
+<th>Döntés</th>
+<th>Indok</th>
+<th>Állapot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-01</td>
+<td>+5V buckkal, +3V3 LDO-val az 5 V-ról</td>
+<td>12 V-ról lineárisan 1,7 W veszne el</td>
+<td>elfogadott</td>
+</tr>
+<tr>
+<td>D-02</td>
+<td>LDO: a fiktív XL3300, WSON-6 tokban</td>
+<td>SOT-23-5-ben 128 °C a záróréteg</td>
+<td>elfogadott</td>
+</tr>
+<tr>
+<td>D-03</td>
+<td>sönt a terhelés pozitív ágában, a szabadonfutó dióda katódja a sönt
+előtt</td>
+<td>folytonos föld; a sönt a szabadonfutást is méri</td>
+<td>előzetes</td>
+</tr>
+<tr>
+<td>D-04</td>
+<td>MN1 alsó oldalon, 100 Ω soros, 4,7 kΩ lehúzó</td>
+<td>reset alatt belső felhúzó lehet (<a href="el055.html">Mikrovezérlő
+GPIO illesztése terhelésekhez</a>)</td>
+<td>előzetes</td>
+</tr>
+<tr>
+<td>D-05</td>
+<td>VIN-figyelő: 130 kΩ / 30 kΩ, 100 nF</td>
+<td>nagy ellenállás, kis áram a lábba</td>
+<td>előzetes</td>
+</tr>
+</tbody>
+</table>
+<p>A D-05 még előzetes: a <a href="el080.html">Szimuláció és
+ellenőrzés</a> megvizsgálja, és módosítani fogja. A D-03-at és a D-04-et
+a <a href="el084.html">3. záróprojekt: MOSFET-es meghajtó induktív
+terheléshez</a> igazolja, illetve módosítja (a D-04 meghajtása 5 V-os
+gate-meghajtóra vált), és ugyanott derül ki, hogy a K-02 2 A-es felső
+határa ütközik a K-04 biztosítékhatárával.</p>
+<h4 data-number="25.1.3.6" id="kockázatlista"><span
+class="header-section-number">25.1.3.6</span> Kockázatlista</h4>
+<p><strong>Definíció.</strong> A <strong>kockázat</strong> olyan, még
+nem biztos esemény, amely sértheti valamelyik követelményt. Minden
+tételhez <strong>valószínűséget</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+és <strong>hatást</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+becsülünk 1–3 skálán; a rangsoroló pontszám
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>⋅</mo><mi>h</mi></mrow><annotation encoding="application/x-tex">v\cdot h</annotation></semantics></math>.
+A skála <strong>sorrendi</strong>: a 6 sürgetőbb a 2-nél, de nem
+„háromszor veszélyesebb”.</p>
+<p>A pontszámnál fontosabb két oszlop: a <strong>teendő</strong> és az
+<strong>ellenőrzés módja és fázisa</strong>. Egy kockázat, amelyet csak
+a prototípuson lehet mérni, a kapcsolási rajzon is kaphat előkészítést
+(tesztpont, beültethető szűrőhely). A tipikus csoportok: hő, EMC
+(elektromágneses kompatibilitás), szigetelés, pontosság,
+beszerezhetőség.</p>
+<p><strong>Továbbvitt eredmény.</strong> A tervezés bemenete három
+írásos lista: a mérhető követelménylista (azonosítóval, prioritással,
+igazolási móddal), a blokkdiagram interfésztáblával és tápfával, és a
+kockázatlista ellenőrzési módokkal; a döntéseket naplózzuk. Ezeket
+használja a <a href="el079.html">Kapcsolási rajz konvenciói és a
+NYÁK-tervezőnek átadott kényszerek</a>, a <a href="el081.html">Tervezési
+átvizsgálás és átadás a NYÁK-tervezésnek</a>, az <a href="el082.html">1.
+záróprojekt: védett tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a>, a <a
+href="el083.html">2. záróprojekt: érzékelő-illesztő és mérőlánc</a> és a
+<a href="el084.html">3. záróprojekt: MOSFET-es meghajtó induktív
+terheléshez</a>.</p>
+<h3 data-number="25.1.4"
+id="kézi-számpélda-a-szenzormodul-legrosszabb-sarka"><span
+class="header-section-number">25.1.4</span> Kézi számpélda: a
+szenzormodul legrosszabb sarka</h3>
+<p>Adatok (mintaadat): a +5V sínen a külső egység legfeljebb 0,29 A, a
++3V3-fogyasztók összesen legfeljebb 198,3 mA, a buck hatásfoka 0,88, az
+LDO saját árama 100 µA, a szolenoid 12 Ω, a relé 400 Ω (25 °C-on), a
+tápjelző LED 2 kΩ-os előtéttel, 2 V-os nyitófeszültséggel.</p>
+<p><strong>1. A +5V sín:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>29</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1983</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0001</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4884</mn></mrow><annotation encoding="application/x-tex">0{,}29 + 0{,}1983 + 0{,}0001 = 0{,}4884</annotation></semantics></math>
+A, tehát a K-07 szerinti 0,5 A alatt van.</p>
+<p><strong>2. 16 V, a tekercsek −20 °C-on:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><mi>α</mi><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>45</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8245</mn></mrow><annotation encoding="application/x-tex">1 + \alpha\cdot(-45) = 0{,}8245</annotation></semantics></math>,
+így a szolenoid
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8245</mn><mo>=</mo><mn>9</mn><mtext mathvariant="normal">,</mtext><mn>89</mn></mrow><annotation encoding="application/x-tex">12\cdot0{,}8245 = 9{,}89</annotation></semantics></math>
+Ω, a relé
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>329</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">329{,}8</annotation></semantics></math>
+Ω.</p>
+<ul>
+<li>szolenoid (100 % kitöltés):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mi>/</mi><mn>9</mn><mtext mathvariant="normal">,</mtext><mn>89</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>617</mn></mrow><annotation encoding="application/x-tex">16/9{,}89 = 1{,}617</annotation></semantics></math>
+A;</li>
+<li>relé:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mi>/</mi><mn>329</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo>=</mo><mn>48</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">16/329{,}8 = 48{,}5</annotation></semantics></math>
+mA;</li>
+<li>LED:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>16</mn><mo>−</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2000</mn><mo>=</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">(16 - 2)/2000 = 7</annotation></semantics></math>
+mA;</li>
+<li>buck:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>5</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4884</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>88</mn><mo>⋅</mo><mn>16</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>173</mn></mrow><annotation encoding="application/x-tex">I = 5\cdot0{,}4884/(0{,}88\cdot16) = 173</annotation></semantics></math>
+mA;</li>
+<li><strong>összesen</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>617</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0485</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>007</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>173</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>846</mn></mrow><annotation encoding="application/x-tex">1{,}617 + 0{,}0485 + 0{,}007 + 0{,}173 = 1{,}846</annotation></semantics></math>
+A.</li>
+</ul>
+<p><strong>3. 9 V, 25 °C:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0225</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0035</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>308</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>084</mn></mrow><annotation encoding="application/x-tex">0{,}75 + 0{,}0225 + 0{,}0035 + 0{,}308 = 1{,}084</annotation></semantics></math>
+A. A buck itt kér a legtöbbet, a szolenoid viszont a legkevesebbet:
+összességében a 16 V a rosszabb.</p>
+<p><strong>4. Biztosíték (F1, 2,5 A):</strong> a derating-irányelv
+szerint tartósan legfeljebb 75 %, azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>875</mn></mrow><annotation encoding="application/x-tex">1{,}875</annotation></semantics></math>
+A; ez a hideg sarokra igaz
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>T</mi></msub><mo>≈</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k_T \approx 1</annotation></semantics></math>).
+A meleg, 60 °C-os sarokban a biztosíték hőmérsékleti derating-tényezője
+is számít
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>T</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>85</mn></mrow><annotation encoding="application/x-tex">k_T = 0{,}85</annotation></semantics></math>,
+mintaadat, <a href="el057.html">Tápbemeneti védelmek: biztosíték,
+polaritás, túlfeszültség, áramlökés</a>), így a határ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>85</mn><mo>⋅</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>594</mn></mrow><annotation encoding="application/x-tex">0{,}75\cdot0{,}85\cdot2{,}5 = 1{,}594</annotation></semantics></math>
+A. <strong>Mindkét sarkot</strong> ellenőrizni kell. Hidegen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>846</mn><mo>≤</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>875</mn></mrow><annotation encoding="application/x-tex">1{,}846 \le 1{,}875</annotation></semantics></math>:
+<strong>teljesül, 1,5 % tartalékkal</strong>. Ez szoros, ezért a
+prototípuson mérni kell. Melegen a szolenoid ellenállása nagyobb
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0039</mn><mo>⋅</mo><mn>35</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>13</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">12\,(1 + 0{,}0039\cdot35) = 13{,}6</annotation></semantics></math>
+Ω, 1,17 A), a bemenet kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>173</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>035</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>007</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>173</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>39</mn></mrow><annotation encoding="application/x-tex">1{,}173 + 0{,}035 + 0{,}007 + 0{,}173 = 1{,}39</annotation></semantics></math>
+A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>594</mn></mrow><annotation encoding="application/x-tex">\le 1{,}594</annotation></semantics></math>
+A: teljesül. A 12 V-os névleges sarokban a bemenő teljesítmény csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>266</mn><mo>=</mo><mn>15</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">12\cdot1{,}266 = 15{,}2</annotation></semantics></math>
+W (ez az érték szerepelt a <a href="el069.html">Megfelelőség: CE,
+irányelvek, RoHS és a termékbiztonság logikája</a> adapter-példájában);
+a követelmény szélső sarka ennek majdnem kétszerese, 29,5 W. A
+feltételezett 12 V / 2 A-es adapter fölött ez nyitott kérdés, és a <a
+href="el081.html">Tervezési átvizsgálás és átadás a NYÁK-tervezésnek</a>
+listájára kerül.</p>
+<p><strong>5. Hő (D-02):</strong> az LDO legrosszabb vesztesége az <a
+href="el065.html">Az adatlap olvasása</a> szerint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>15</mn><mo>−</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>234</mn><mo stretchy="false" form="postfix">)</mo><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1983</mn><mo>+</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>15</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>4</mn></mrow></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>380</mn></mrow><annotation encoding="application/x-tex">(5{,}15 - 3{,}234)\cdot 0{,}1983 + 5{,}15\cdot 10^{-4} = 0{,}380</annotation></semantics></math>
+W. WSON-6-ban
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>380</mn><mo>⋅</mo><mn>65</mn><mo>=</mo><mn>84</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">T_J = 60 + 0{,}380\cdot65 = 84{,}7</annotation></semantics></math>
+°C, a 125 °C-os tervezési határ alatt.</p>
+<p><strong>6. Árammérés:</strong> az <a href="el064.html">Érzékelők
+illesztése és a jelút hibaköltségvetése</a> a 2 A-es ponton ±112 mA
+legrosszabb esetet adott a ±2 %-os 3,3 V-os referenciával, ami
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>112</mn><mi>/</mi><mn>2000</mn><mo>=</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">112/2000 = 5{,}6</annotation></semantics></math>
+%. Ez <strong>sérti</strong> a K-09 5 %-os feltételét, vagyis az R-04
+kockázat valóban fennáll. Egy 0,5 %-os referenciával ugyanott ±78 mA
+(3,9 %) adódik; a választás (külön referencia vagy egypontos kalibrálás)
+a 2. záróprojekt döntése lesz: a <a href="el083.html">2. záróprojekt:
+érzékelő-illesztő és mérőlánc</a> egy külön, 3,0 V-os referenciával
+zárja le a K-09-et (3,9 %).</p>
+<p>Józanész-ellenőrzés: a bemenő áram nagy része a szolenoidé; ha ez 12
+V-on 1 A, akkor 16 V-on és hidegen kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>⋅</mo><mstyle displaystyle="false"><mfrac><mn>16</mn><mn>12</mn></mfrac></mstyle><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>82</mn><mo>≈</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">1\cdot\tfrac{16}{12}/0{,}82 \approx 1{,}6</annotation></semantics></math>
+A, ahogy számoltuk.</p>
+<h3 data-number="25.1.5"
+id="kód-követelmény--és-számítási-jegyzőkönyv"><span
+class="header-section-number">25.1.5</span> Kód: követelmény- és
+számítási jegyzőkönyv</h3>
+<p>A fejezet saját modulja, az <code>elkit.extra_elch24</code> adja a
+sablont: <code>Requirement</code>, <code>Risk</code>,
+<code>Decision</code>, <code>Record</code> (jegyzőkönyvsor)
+adatosztályok, és a gépi ellenőrzés. Először egy szándékosan rossz
+követelmény:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch24 <span class="im">as</span> x, review</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>rossz <span class="op">=</span> x.Requirement(<span class="st">&quot;K-99&quot;</span>, <span class="st">&quot;funkcionális&quot;</span>, <span class="st">&quot;Legyen gyors, és használjon MOSFET-et&quot;</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>                      <span class="st">&quot;&quot;</span>, <span class="st">&quot;kell&quot;</span>, ())</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.format_findings(x.lint_requirements([rossz])))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>reqs <span class="op">=</span> x.load_requirements()</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(reqs), <span class="st">&quot;követelmény, formai észrevétel:&quot;</span>, <span class="bu">len</span>(x.lint_requirements(reqs)))</span></code></pre></div>
+<pre class="text"><code>fontos   K-99   nincs elfogadási feltétel
+fontos   K-99   homályos szó mérőszám nélkül: „gyors”
+fontos   K-99   nincs igazolási mód
+ajánlott K-99   megoldást nevez meg a követelményben: „MOSFET”
+összesen: 0 kritikus, 3 fontos, 1 ajánlott
+18 követelmény, formai észrevétel: 0</code></pre>
+<p>A szűrő csak gyanús szavakat keres; azt, hogy a szám jó-e, ember
+dönti el. Másodszor a sarkok mérlege:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> u, t <span class="kw">in</span> ((<span class="fl">9.0</span>, <span class="fl">25.0</span>), (<span class="fl">12.0</span>, <span class="fl">25.0</span>), (<span class="fl">16.0</span>, <span class="fl">25.0</span>), (<span class="fl">16.0</span>, <span class="op">-</span><span class="fl">20.0</span>)):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    b <span class="op">=</span> x.corner_budget(u, t)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>u<span class="sc">:4.0f}</span><span class="ss"> V </span><span class="sc">{</span>t<span class="sc">:4.0f}</span><span class="ss"> °C  I_be = </span><span class="sc">{</span>b[<span class="st">&#39;+12V&#39;</span>]<span class="sc">.</span>i_out<span class="sc">:5.3f}</span><span class="ss"> A  &quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;P_be = </span><span class="sc">{</span>b[<span class="st">&#39;+12V&#39;</span>]<span class="sc">.</span>p_out<span class="sc">:4.1f}</span><span class="ss"> W  buck: </span><span class="sc">{</span>b[<span class="st">&#39;+5V&#39;</span>]<span class="sc">.</span>i_in <span class="op">*</span> <span class="fl">1e3</span><span class="sc">:3.0f}</span><span class="ss"> mA&quot;</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(x.corner_tree(<span class="fl">16.0</span>, <span class="op">-</span><span class="fl">20.0</span>).table(<span class="st">&quot;max&quot;</span>))</span></code></pre></div>
+<pre class="text"><code>   9 V   25 °C  I_be = 1.084 A  P_be =  9.8 W  buck: 308 mA
+  12 V   25 °C  I_be = 1.266 A  P_be = 15.2 W  buck: 231 mA
+  16 V   25 °C  I_be = 1.554 A  P_be = 24.9 W  buck: 173 mA
+  16 V  -20 °C  I_be = 1.846 A  P_be = 29.5 W  buck: 173 mA
+sín     fajta        I_ki      P_ki     I_be   veszteség  tartalék
++12V    forrás     1.85 A    29.5 W   1.85 A         0 W      26 %
++5V     buck       488 mA    2.44 W   173 mA      333 mW      51 %
++3V3    ldo        198 mA    654 mW   198 mA      338 mW      60 %</code></pre>
+<p>Végül a jegyzőkönyv, a nyomon követés és a kockázatok első fele:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>records <span class="op">=</span> x.budget_records()</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(x.format_records(records))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>status <span class="op">=</span> x.trace(reqs, records)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r <span class="kw">in</span> reqs:</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> status[r.<span class="bu">id</span>] <span class="op">!=</span> <span class="st">&quot;nincs bizonyíték&quot;</span>:</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(r.<span class="bu">id</span>, status[r.<span class="bu">id</span>])</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>open_must <span class="op">=</span> [r.<span class="bu">id</span> <span class="cf">for</span> r <span class="kw">in</span> reqs <span class="cf">if</span> r.priority <span class="op">==</span> <span class="st">&quot;kell&quot;</span> <span class="kw">and</span> status[r.<span class="bu">id</span>] <span class="op">==</span> <span class="st">&quot;nincs bizonyíték&quot;</span>]</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;még igazolandó (kell):&quot;</span>, <span class="st">&quot;, &quot;</span>.join(open_must))</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(x.format_risks(x.sort_risks()[:<span class="dv">5</span>]))</span></code></pre></div>
+<pre class="text"><code>jel     mennyiség                           érték  határ       eredmény köv.
+SZM-01  bemeneti áram, 16 V, hideg         1.85 A  ≤ 1.88 A    rendben  K-04
+SZM-02  +5V sín árama                      488 mA  ≤ 500 mA    rendben  K-07
+SZM-03  +3V3 sín árama                     198 mA  ≤ 200 mA    rendben  K-08
+SZM-04  LDO záróréteg, WSON-6             84.7 °C  ≤ 125 °C    rendben  K-08,K-11
+SZM-05  árammérés hibája 2 A-nél, WCA       5.6 %  ≤ 5 %       SÉRÜL    K-09
+SZM-06  buck záróréteg (el060)              69 °C  ≤ 125 °C    rendben  K-11
+SZM-07  +5V hullámosság (el058)            5.9 mV  ≤ 50 mV     rendben  K-07
+K-04 van bizonyíték
+K-07 van bizonyíték
+K-08 van bizonyíték
+K-09 sérül
+K-11 van bizonyíték
+még igazolandó (kell): K-01, K-02, K-03, K-05, K-06, K-10, K-12, K-13, K-14, K-16, K-18
+jel    V  H  pont  fázis      kockázat → teendő
+R-01   2  3     6  rajz       az LDO záróréteg-hőmérséklete 60 °C környezetben → jobban hűlő tok
+                              (WSON-6)
+R-05   2  3     6  rajz       a 30 V-os impulzus túllép egy alkatrész határértékén → TVS-fogás,
+                              nagyobb feszültségosztály
+R-06   2  3     6  rajz       reset alatt bekapcsol a terhelés → gate-lehúzó ellenállás
+R-07   2  3     6  prototípus kábelen érkező ESD tönkreteszi a mikrovezérlő lábát →
+                              csatlakozónál levezetés, soros ellenállás
+R-02   3  2     6  layout     a 20 kHz-es PWM élei zavarják a hőmérsékletmérést → RC-szűrő,
+                              elhelyezési kényszer</code></pre>
+<p>A „van bizonyíték” nem azt jelenti, hogy a követelmény teljesen
+igazolt: a K-07 hullámosságát például csak modell mutatja, mérés még
+nincs. A táblát a <a href="el080.html">Szimuláció és ellenőrzés</a>
+egészíti ki.</p>
+<h3 data-number="25.1.6" id="próbáld-ki"><span
+class="header-section-number">25.1.6</span> Próbáld ki</h3>
+<figure id="fig-el078-merleg">
+<div class="fig-interactive"><iframe src="figures/html/el078-merleg.html" title="Halmozott oszlopdiagram a bemeneti áram összetevőiről: 9 volton 1,08, 12 volton 1,27, 16 volton 1,55, hidegen 1,85 amper, a biztosíték 1,88 amperes határvonalával" loading="lazy" style="width:100%;border:0;height:520px"></iframe><noscript><img src="figures/img/el078-merleg.png" style="width:90.0%"
+alt="Halmozott oszlopdiagram a bemeneti áram összetevőiről: 9 volton 1,08, 12 volton 1,27, 16 volton 1,55, hidegen 1,85 amper, a biztosíték 1,88 amperes határvonalával" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el078-merleg.png" style="width:90.0%"
+alt="Halmozott oszlopdiagram a bemeneti áram összetevőiről: 9 volton 1,08, 12 volton 1,27, 16 volton 1,55, hidegen 1,85 amper, a biztosíték 1,88 amperes határvonalával" /></details></div>
+<figcaption>Teljesítménymérleg négy sarokban; interaktív változatban
+állítható feltételekkel</figcaption>
+</figure>
+<ol type="1">
+<li>Állítsd a bemenetet 9 V-ról 16 V-ra, a tekercset −20 °C-ra. Melyik
+oszlop nő, melyik csökken? <em>Kulcs:</em> a szolenoid ellenállás
+jellegű, a buck állandó teljesítményű.</li>
+<li>Növeld a külső 5 V-os egység áramát 0,35 A-re. Melyik követelmény
+sérül először? <em>Kulcs:</em> a +5V sín 0,5 A-es határa, nem a
+biztosíték.</li>
+<li>Válaszd a SOT-23-5 tokot 60 °C-on, majd keresd meg, milyen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>A</mi></msub><annotation encoding="application/x-tex">T_A</annotation></semantics></math>-nál
+lesz még jó. <em>Kulcs:</em> 55 °C körül
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>125</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>38</mn><mo>⋅</mo><mn>180</mn><mo>≈</mo><mn>56</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">125 - 0{,}38\cdot180 \approx 56{,}6</annotation></semantics></math>
+°C).</li>
+<li>Csökkentsd a PWM-kitöltést 50 %-ra: mennyivel csökken a bemenő áram,
+és mit jelent ez az adapter terhelésére?</li>
+</ol>
+<h3 data-number="25.1.7" id="tipikus-hibák"><span
+class="header-section-number">25.1.7</span> Tipikus hibák</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tünet</th>
+<th>Ok</th>
+<th>Javítás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Átadáskor vita, hogy „ezt nem ezt kértük”</td>
+<td>homályos követelmény („legyen pontos”)</td>
+<td>szám, tartomány, körülmény, igazolási mód</td>
+</tr>
+<tr>
+<td>Drága vagy rossz megoldás, amelyet senki nem mer lecserélni</td>
+<td>a követelmény megoldást ír elő</td>
+<td>a megoldás a döntési naplóba, indokkal</td>
+</tr>
+<tr>
+<td>A biztosíték hidegben kiold, a labor nem látta</td>
+<td>csak a 12 V-os névleges sarok számítva</td>
+<td>a mérleg minden sarokban, a terhelés jellege szerint</td>
+</tr>
+<tr>
+<td>A hibát a rajz készülte után veszik észre</td>
+<td>nincs nyomon követés, K-09 sosem került számításra</td>
+<td>jegyzőkönyvsor minden <em>kell</em> tételhez</td>
+</tr>
+<tr>
+<td>Elavult mikrovezérlővel készül a terv</td>
+<td>az életciklus nem volt szempont</td>
+<td>életciklus és második forrás a választásnál</td>
+</tr>
+</tbody>
+</table>
+<p>Gyakori félreértés: „a <strong>tipikus</strong> értékekkel számolt
+mérleg elég, mert a csúcsok ritkán esnek egybe”. A tipikus értékek nem
+garanciák; ha az egyidejű csúcs kizárható, azt le kell írni mint
+feltételezést (és a firmware-nek be kell tartania).</p>
+<h3 data-number="25.1.8" id="önellenőrzés"><span
+class="header-section-number">25.1.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mi a különbség a követelmény és a megoldás között? Mondj egy-egy
+példát.</li>
+<li>Mit jelent a nyomon követhetőség, és mire jó?</li>
+<li>Miért nincs a bemenő áramnak egyetlen legrosszabb esete a
+szenzormodulban?</li>
+<li>Mit tartalmaz az interfésztábla egy sora?</li>
+<li>Miért nem szabad a kockázati pontszámokat arányként olvasni?</li>
+</ol>
+<h3 data-number="25.1.9" id="feladatok"><span
+class="header-section-number">25.1.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Írd át mérhetőre: a) „A modul kis fogyasztású
+legyen.” b) „Bírja a meleget.” c) „A LED jelezze a hibát gyorsan.”</li>
+<li><strong>(A)</strong> Számold ki a bemeneti áramot 12 V-on, 25 °C-os
+tekercsekkel (a számpélda adataival), és add meg a biztosíték
+kihasználtságát.</li>
+<li><strong>(B)</strong> A buck hatásfoka csak 0,80. Mekkora a bemeneti
+áram a 16 V-os, hideg sarokban? Teljesül-e a K-04?</li>
+<li><strong>(B)</strong> Mekkora környezeti hőmérsékletig tartja az LDO
+0,380 W mellett a 125 °C-os határt WSON-6 (65 K/W) és SOT-23-5 (180 K/W)
+tokban?</li>
+<li><strong>(B)</strong> Vedd fel a kockázatlistára: „a J6-on a +5 V
+rövidre zárul egy sérült kábelen”. Becsüld
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>-t
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>-t,
+adj teendőt, igazolási módot és fázist.</li>
+<li><strong>(C, kód)</strong> Keresd meg kóddal azt a legalacsonyabb
+tekercshőmérsékletet 16 V-on, amelynél a bemeneti áram még a biztosíték
+75 %-os határa alatt marad.</li>
+<li><strong>(C)</strong> Írj függvényt, amely felsorolja azokat a
+<em>kell</em> prioritású, „számítás” vagy „szimuláció” igazolást kérő
+követelményeket, amelyekhez még nincs jegyzőkönyvsor. Mi a teendő a
+listával?</li>
+</ol>
+<h3 data-number="25.1.10" id="rövid-összefoglaló"><span
+class="header-section-number">25.1.10</span> Rövid összefoglaló</h3>
+<p>A tervezés követelménnyel kezdődik: mérhető elfogadási feltétel,
+azonosító, prioritás és igazolási mód; a megoldás a döntési naplóba
+kerül. A blokkdiagram mutatja a fő blokkokat, az interfésztábla minden
+határon a jelet, szintet, sebességet és védelmet. A tápfa
+teljesítménymérlege sarkokban számol, mert az ellenállás jellegű
+terhelés árama nagy feszültségnél és hidegen nő, a kapcsolóüzemű
+szabályzóé kis feszültségnél. A szenzormodul legrosszabb bemeneti árama
+1,85 A (a biztosíték 1,88 A-es határa alatt, szorosan), az árammérés
+viszont 5,6 %-os hibával sérti a követelményt. A kockázatlista
+sorrendet, teendőt és ellenőrzési fázist ad. Ezeket a további
+alfejezetek és a záróprojektek viszik tovább.</p>
+<h3 data-number="25.1.11" id="megoldások"><span
+class="header-section-number">25.1.11</span> Megoldások</h3>
+<h4 data-number="25.1.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">25.1.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>A követelmény azt mondja meg, mit kell tudni vagy elviselni („±2 °C
+hiba −20…85 °C között”), a megoldás azt, hogyan („10 kΩ-os NTC
+osztóval”).</li>
+<li>Minden követelményhez megtalálható az igazoló számítás, szimuláció
+vagy mérés, és fordítva; így látszik, mi maradt igazolatlan, és egy
+változtatás mit érint.</li>
+<li>A szolenoid és a relé árama a feszültséggel nő (és hidegen nő), a
+buck bemeneti árama viszont csökkenő feszültségnél nő; a sarkokat külön
+kell számolni.</li>
+<li>Csatlakozó, jelek és szintek, sebesség vagy felfutási idő,
+védelem.</li>
+<li>A skála csak sorrendet ad; az 1–3 értékek nem mért valószínűségek
+vagy károk, ezért a szorzatuk nem arányskála.</li>
+</ol>
+<h4 data-number="25.1.11.2" id="feladatmegoldások"><span
+class="header-section-number">25.1.11.2</span> Feladatmegoldások</h4>
+<p><strong>1.</strong> Példák: a) „Kikapcsolt terhelésekkel, tipikus
+esetben a bemeneti teljesítmény legfeljebb 1,5 W 12 V-on” (ez a K-17).
+b) „−20…60 °C környezetben minden funkció teljesül, a
+záróréteg-hőmérsékletek 25 K tartalékkal.” c) „Túláram észlelése után
+legfeljebb 100 ms-on belül a hibajelző LED világít.” A számok a
+megrendelővel egyeztetett példák; az a lényeg, hogy szám, körülmény és
+mérhetőség van bennük.</p>
+<p><strong>2.</strong> Szolenoid
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mi>/</mi><mn>12</mn><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">12/12 = 1</annotation></semantics></math>
+A, relé
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mi>/</mi><mn>400</mn><mo>=</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">12/400 = 30</annotation></semantics></math>
+mA, LED
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>12</mn><mo>−</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2000</mn><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">(12 - 2)/2000 = 5</annotation></semantics></math>
+mA, buck
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4884</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>88</mn><mo>⋅</mo><mn>12</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>231</mn></mrow><annotation encoding="application/x-tex">5\cdot0{,}4884/(0{,}88\cdot12) = 231</annotation></semantics></math>
+mA; összesen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>266</mn></mrow><annotation encoding="application/x-tex">1{,}266</annotation></semantics></math>
+A. Kihasználtság
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>266</mn><mi>/</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>51</mn></mrow><annotation encoding="application/x-tex">1{,}266/2{,}5 = 51</annotation></semantics></math>
+%.</p>
+<p><strong>3.</strong> A buck
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4884</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>80</mn><mo>⋅</mo><mn>16</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>191</mn></mrow><annotation encoding="application/x-tex">5\cdot0{,}4884/(0{,}80\cdot16) = 191</annotation></semantics></math>
+mA. Az összeg
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>617</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0485</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>007</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1908</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>863</mn></mrow><annotation encoding="application/x-tex">1{,}617 + 0{,}0485 + 0{,}007 + 0{,}1908 = 1{,}863</annotation></semantics></math>
+A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>875</mn></mrow><annotation encoding="application/x-tex">\le 1{,}875</annotation></semantics></math>
+A: még teljesül, de csak 0,6 % tartalékkal. Ez érzékeny pont: a
+hatásfokot mérni kell, vagy nagyobb biztosítékot (és vele a vezetékezés
+ellenőrzését) választani.</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>A</mi><mo>,</mo><mi>max</mi></mrow></msub><mo>=</mo><mn>125</mn><mo>−</mo><mi>P</mi><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex">T_{A,\max} = 125 - P R_{\theta JA}</annotation></semantics></math>.
+WSON-6:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>125</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>380</mn><mo>⋅</mo><mn>65</mn><mo>=</mo><mn>100</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">125 - 0{,}380\cdot65 = 100{,}3</annotation></semantics></math>
+°C. SOT-23-5:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>125</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>380</mn><mo>⋅</mo><mn>180</mn><mo>=</mo><mn>56</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">125 - 0{,}380\cdot180 = 56{,}6</annotation></semantics></math>
+°C, tehát a 60 °C-os környezetben nem elég. (Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><annotation encoding="application/x-tex">R_{\theta JA}</annotation></semantics></math>
+csak az adatlapi tesztlapra igaz; a valós lapot a <a
+href="el067.html">Hőtervezés és vezetőmelegedés</a> szerint ellenőrizni
+kell.)</p>
+<p><strong>5.</strong> Példa: R-10, kategória: táp;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+= 2 (a kábel sérülhet),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+= 2 (az 5 V-os sín összeesik, a modul újraindul); pontszám 4. Teendő: a
+J6 +5 V-os ágába visszaállítható biztosíték vagy áramkorlátos kapcsoló;
+ellenőrzés: számítás (tartós zárlati áram) és prototípuson
+rövidzár-próba áramkorlátos tápról; fázis: rajz, mert a védelem a rajzon
+dől el.</p>
+<p><strong>6.</strong> A bemeneti áram a hőmérséklet monoton csökkenő
+függvénye, tehát felezéssel (intervallumfelezéssel) kereshető:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>lo, hi <span class="op">=</span> <span class="op">-</span><span class="fl">40.0</span>, <span class="fl">25.0</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">50</span>):</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    mid <span class="op">=</span> (lo <span class="op">+</span> hi) <span class="op">/</span> <span class="dv">2</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> x.corner_budget(<span class="fl">16.0</span>, mid)[<span class="st">&quot;+12V&quot;</span>].i_out <span class="op">&gt;</span> <span class="fl">0.75</span> <span class="op">*</span> <span class="fl">2.5</span>:</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        lo <span class="op">=</span> mid</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        hi <span class="op">=</span> mid</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;T_min = </span><span class="sc">{</span>hi<span class="sc">:.1f}</span><span class="ss"> °C&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>T_min = -23.6 °C</code></pre>
+<p>A határ kb. −24 °C alatt sérül: a követelmény −20 °C-os sarka még
+belül van, de csak kb. 4 K tartalékkal. A tekercs a saját melegedése
+miatt a gyakorlatban melegebb, de erre nem lehet tervezni
+bekapcsoláskor.</p>
+<p><strong>7.</strong></p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> missing(reqs, records):</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    status <span class="op">=</span> x.trace(reqs, records)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [r.<span class="bu">id</span> <span class="cf">for</span> r <span class="kw">in</span> reqs <span class="cf">if</span> r.priority <span class="op">==</span> <span class="st">&quot;kell&quot;</span> <span class="kw">and</span> status[r.<span class="bu">id</span>] <span class="op">==</span> <span class="st">&quot;nincs bizonyíték&quot;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>            <span class="kw">and</span> <span class="bu">set</span>(r.verification) <span class="op">&amp;</span> {<span class="st">&quot;számítás&quot;</span>, <span class="st">&quot;szimuláció&quot;</span>}]</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(missing(reqs, records <span class="op">+</span> x.vin_records()))</span></code></pre></div>
+<pre class="text"><code>[&#39;K-01&#39;, &#39;K-02&#39;, &#39;K-03&#39;, &#39;K-05&#39;, &#39;K-18&#39;]</code></pre>
+<p>A lista a hátralévő munka: minden elemhez számítás vagy szimuláció
+kell (a K-01-hez és K-02-höz a záróprojektekben), vagy indoklás, hogy
+miért marad nyitott kérdés az átadásig.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el077.html">← 24.3 Tápintegritás és hidegítés</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el079.html">25.2 Kapcsolási rajz konvenciói és a NYÁK-tervezőnek átadott kényszerek →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

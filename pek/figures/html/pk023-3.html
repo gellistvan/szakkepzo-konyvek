@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Szabályozás nélkül és visszacsatolással</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#555;--ac:#1f4e79;--hl:#d32f2f;--band:rgba(31,78,121,.10)}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--ac:#8fb8e8;--hl:#ff6e6e;--band:rgba(143,184,232,.14)}}
+*{box-sizing:border-box}body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-bottom:8px}
+label{display:inline-flex;gap:6px;align-items:center}input[type=range]{width:150px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.g{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}.small{font-size:12px;color:var(--muted)}
+text{fill:var(--fg);font:11px system-ui,sans-serif}.axis{stroke:var(--muted);stroke-width:1}
+.band{fill:var(--band)}.tgt{stroke:var(--ac);stroke-width:1.5}.ln{stroke:var(--muted);fill:none;stroke-width:1.2}
+.ok{fill:var(--ac)}.bad{fill:var(--hl)}.badseg{stroke:var(--hl);stroke-width:3;fill:none}
+button{font:inherit;padding:4px 12px;border:1.5px solid var(--ac);background:transparent;color:var(--fg);border-radius:6px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}</style></head><body>
+<div class="ctl">
+<label>Külső hőmérséklet-emelkedés: <input id="dr" type="range" min="0" max="8" step="0.5" value="6"> <b id="drv">+6</b> °C</label>
+<label><input id="fb" type="checkbox" checked> visszacsatolás be</label>
+<label>Mérés: <select id="ev"><option value="1">minden dagasztásnál</option><option value="5">minden 5. dagasztásnál</option></select></label>
+<button id="play" type="button">Lejátszás</button></div>
+<div class="g"><div><b>Szabályozás nélkül</b><svg id="s1" viewBox="0 0 320 220" role="img" aria-label="A szabályozatlan tésztahőmérséklet idősora"></svg></div>
+<div><b>Visszacsatolással</b><svg id="s2" viewBox="0 0 320 220" role="img" aria-label="A visszacsatolással szabályozott tésztahőmérséklet idősora"></svg></div></div>
+<p id="st" class="small" aria-live="polite"></p>
+<p class="small">Tanulási modell, kitalált paraméterek: cél 26 &deg;C, sáv &plusmn;2 &deg;C; a visszacsatolás a mért eltérés 50%-ával korrigálja a dagasztóvíz hőmérsékletét. Piros négyzet: a sávon kívüli dagasztás.</p>
+<script>
+var N=30,T=26,B=2,G=0.5,shown=30,timer=null;
+function sim(d,fb,ev){var f=[],c=[],u=0,i,x,t;for(i=0;i<N;i++){x=d*i/(N-1);f.push(T+x);t=T+x+u;c.push(t);if(fb&&i%ev===0)u-=G*(t-T);}return [f,c];}
+function draw(id,ys,n){var s=document.getElementById(id),W=320,H=220,l=34,r=8,t=10,b=28,lo=22,hi=36,out=0,h='',i,
+X=function(i){return l+(W-l-r)*i/(N-1)},Y=function(v){return t+(H-t-b)*(hi-v)/(hi-lo)};
+h+='<rect class="band" x="'+l+'" y="'+Y(T+B)+'" width="'+(W-l-r)+'" height="'+(Y(T-B)-Y(T+B))+'"/>';
+h+='<line class="tgt" x1="'+l+'" x2="'+(W-r)+'" y1="'+Y(T)+'" y2="'+Y(T)+'"/>';
+h+='<line class="axis" x1="'+l+'" x2="'+l+'" y1="'+t+'" y2="'+(H-b)+'"/><line class="axis" x1="'+l+'" x2="'+(W-r)+'" y1="'+(H-b)+'" y2="'+(H-b)+'"/>';
+for(i=22;i<=36;i+=2)h+='<text x="'+(l-4)+'" y="'+(Y(i)+3)+'" text-anchor="end">'+i+'</text>';
+for(i=0;i<N;i+=5)h+='<text x="'+X(i)+'" y="'+(H-b+13)+'" text-anchor="middle">'+(i+1)+'</text>';
+h+='<text x="'+((W+l)/2)+'" y="'+(H-3)+'" text-anchor="middle">dagasztás sorszáma</text>';
+var p='';for(i=0;i<n;i++)p+=(i?'L':'M')+X(i)+','+Y(Math.max(lo,Math.min(hi,ys[i])));
+h+='<path class="ln" d="'+p+'"/>';
+for(i=0;i<n;i++){var o=Math.abs(ys[i]-T)>B+1e-9;if(o)out++;var cx=X(i),cy=Y(Math.max(lo,Math.min(hi,ys[i])));
+h+=o?'<rect class="bad" x="'+(cx-3)+'" y="'+(cy-3)+'" width="6" height="6"/>':'<circle class="ok" cx="'+cx+'" cy="'+cy+'" r="3"/>';}
+s.innerHTML=h;return out;}
+function render(){var d=+document.getElementById('dr').value,fb=document.getElementById('fb').checked,ev=+document.getElementById('ev').value,r=sim(d,fb,ev);
+document.getElementById('drv').textContent='+'+d;var a=draw('s1',r[0],shown),b=draw('s2',r[1],shown);
+document.getElementById('st').textContent='Sávon kívüli dagasztás: szabályozás nélkül '+a+' db, '+(fb?'visszacsatolással ':'visszacsatolás nélkül ')+b+' db (a '+shown+' dagasztásból).';}
+function stop(){if(timer){clearInterval(timer);timer=null;document.getElementById('play').textContent='Lejátszás';}}
+document.getElementById('play').onclick=function(){if(timer){stop();return;}shown=1;this.textContent='Megállítás';render();
+timer=setInterval(function(){shown++;if(shown>=N){shown=N;stop();}render();},150);};
+['dr','fb','ev'].forEach(function(k){document.getElementById(k).oninput=function(){stop();shown=N;render();};});
+render();
+</script><script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body></html>

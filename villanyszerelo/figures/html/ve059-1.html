@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fürdőszobai zónák</title>
+<title>Egypólusú kapcsolás</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#555;--line:#000;--cur:#d32f2f;--ok:#2e7d32;--bad:#b71c1c;--box:#f3f3f3;
 --coil:#ffe0b2;--lamp:#ffd54f;--btn:#e8eefc;--btnb:#1f4e79;--grid:#d9d9d9;--brown:#8d5524;--blue:#4fb3ee;--ge1:#2e9d3a;--ge2:#f2d600}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--line:#e6e6e6;--cur:#ff8a80;--ok:#81c784;--bad:#ef9a9a;--box:#2a2a2a;
@@ -23,13 +23,11 @@ svg text{fill:var(--fg);font-family:system-ui,sans-serif}
 code,.mono{font-family:ui-monospace,Consolas,monospace}</style>
 </head>
 <body>
-<div class="bar" role="group" aria-label="Elrendezés"><span>Elrendezés:</span>
-<button data-l="kad" aria-pressed="true">kád</button><button data-l="talca">zuhanytálca</button><button data-l="nincs">tálca nélküli zuhany</button></div>
-<div class="bar" role="group" aria-label="Szerelvény"><span>Szerelvény:</span>
-<button data-i="aljzat" aria-pressed="true">aljzat</button><button data-i="lampa">lámpatest 230 V</button><button data-i="selv">SELV-lámpa</button><button data-i="kapcsolo">kapcsoló</button><button data-i="bojler">vízmelegítő</button></div>
-<div id="status" aria-live="polite">Kattints az oldalnézetre vagy az alaprajzra a szerelvény elhelyezéséhez.</div>
-<svg id="v" role="img" aria-label="Fürdőszobai zónák oldalnézetben és alaprajzon; kattintással elhelyezhető szerelvény"></svg>
-<p class="small">Válassz elrendezést és szerelvényt, majd kattints az oldalnézetre (a fal melletti metszet) vagy az alaprajzra (1 m magasságban): az oldal kiírja a zónát, és hogy a szerelvény elhelyezhető-e, milyen IP-fokozattal és védelemmel. Tanulási példa a fejezet szabályaival; a zónaméretek, az IP-fokozatok és a tálca nélküli zuhany zónái ellenőrizendők: MSZ HD 60364-7-701 hatályos kiadása.</p>
+<div class="bar"><button id="bs">Kapcsoló átbillentése (S1)</button>
+<button id="bf" aria-pressed="false">Hibás bekötés: kapcsoló a nullában</button><span class="small">vagy kattints a kapcsoló rajzjelére</span></div>
+<div id="st" aria-live="polite"></div>
+<svg id="v" role="img" aria-label="Egypólusú kapcsolás: kapcsoló a fázisvezetőben, lámpa, nulla visszavezetés, védővezető a lámpatestre"></svg>
+<p class="small">Színek: L barna (vagy fekete), N világoskék, PE zöld-sárga. A piros pontozott jelölés az áram útja. Szemléltető, tanulási rajz; valós berendezésen csak a hatályos előírások szerint, feszültségmentesítés után szabad dolgozni (ellenőrizendő).</p>
 <script>
 
 const NS="http://www.w3.org/2000/svg";
@@ -122,50 +120,37 @@ function hold(el,down,up){let on=false;const d=e=>{if(!on){on=true;down();}},u=e
 function pulse(down,up,ms){down();setTimeout(up,ms||600);}
 
 
-const LAY={"kad": {"name": "kád", "basin": [0.0, 1.7, 0.0, 0.75], "rim": 0.6}, "talca": {"name": "zuhanytálca", "basin": [0.0, 0.9, 0.0, 0.9], "rim": 0.1}, "nincs": {"name": "tálca nélküli zuhany", "outlet": [0.5, 0.0], "rim": 0.1}}, RULES={"aljzat": {"0": [false, "tilos"], "1": [false, "tilos"], "2": [false, "tilos – aljzat csak a zónákon kívül"], "null": [true, "30 mA-es RCD; IPX4, ha vízpermet érheti"]}, "lampa": {"0": [false, "tilos (csak SELV)"], "1": [false, "általában csak SELV vagy vízmelegítő"], "2": [true, "IPX4, 30 mA-es RCD"], "null": [true, "30 mA-es RCD a körön"]}, "selv": {"0": [true, "SELV ≤ 12 V~ / 30 V=, IPX7, tápegység a zónákon kívül"], "1": [true, "SELV, IPX4 (sugárvíznél IPX5)"], "2": [true, "IPX4"], "null": [true, "–"]}, "kapcsolo": {"0": [false, "tilos"], "1": [false, "tilos (csak SELV vezérlés – ellenőrizendő)"], "2": [false, "nem ajánlott – ellenőrizendő; tedd a zónán kívülre"], "null": [true, "30 mA-es RCD a körön"]}, "bojler": {"0": [false, "tilos"], "1": [true, "rögzített vízmelegítő, IPX4, 30 mA-es RCD"], "2": [true, "IPX4, 30 mA-es RCD"], "null": [true, "30 mA-es RCD"]}}, ITEMS={"aljzat": "230 V-os aljzat", "lampa": "230 V-os lámpatest", "selv": "SELV-lámpa", "kapcsolo": "kapcsoló", "bojler": "rögzített vízmelegítő"}, H1=2.25, D2=0.6, R1=1.2;
-let lay="kad", item="aljzat", pos=null;
-function rectDist(x,y,r){const dx=Math.max(r[0]-x,0,x-r[1]),dy=Math.max(r[2]-y,0,y-r[3]);return Math.hypot(dx,dy);}
-function zone(x,y,h){const L=LAY[lay];if(h>H1)return null;
- if(L.outlet){const d=Math.hypot(x-L.outlet[0],y-L.outlet[1]);return d<=R1?(h<=L.rim?0:1):null;}
- const d=rectDist(x,y,L.basin);if(d===0)return h<=L.rim?0:1;return d<=D2?2:null;}
-const SC=95, SX=20, SY=20, PX=380, PY=20, RH=2.6, RW=3.2, RD=2.4;
-function sideP(x,h){return [SX+x*SC, SY+(RH-h)*SC];}
-function planP(x,y){return [PX+x*SC, PY+(RD-y)*SC];}
-const PAT={0:"#9e9e9e",1:"#cfcfcf",2:"#ececec"};
-function zfill(z){return z===null?"none":PAT[z];}
-function render(){S=document.getElementById("v");S.setAttribute("viewBox","0 0 700 300");S.innerHTML="";
- const L=LAY[lay], g=0.05;
- // oldalnézet: rácsmintavétel (y = 0,1 m, a fal melletti metszet)
- for(let x=0;x<RW;x+=g)for(let h=0;h<RH;h+=g){const z=zone(x+g/2,0.1,h+g/2);if(z===null)continue;const p=sideP(x,h+g);
-   mk("rect",{x:p[0],y:p[1],width:g*SC+0.5,height:g*SC+0.5,fill:PAT[z],opacity:.85});}
- for(let x=0;x<RW;x+=g)for(let y=0;y<RD;y+=g){const z=zone(x+g/2,y+g/2,1.0);const z0=zone(x+g/2,y+g/2,0.0);
-   const zz=(z0===0)?0:z;if(zz===null)continue;const p=planP(x,y+g);
-   mk("rect",{x:p[0],y:p[1],width:g*SC+0.5,height:g*SC+0.5,fill:PAT[zz],opacity:.85});}
- const wall=(a,b)=>mk("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:css("--line"),"stroke-width":3});
- wall(sideP(0,0),sideP(RW,0));wall(sideP(0,0),sideP(0,RH));wall(planP(0,0),planP(RW,0));wall(planP(0,0),planP(0,RD));
- if(L.basin){const b=L.basin,a=sideP(b[0],L.rim),c=sideP(b[1],0);mk("rect",{x:a[0],y:a[1],width:c[0]-a[0],height:c[1]-a[1],fill:"none",stroke:css("--line"),"stroke-width":2});
-   const p=planP(b[0],b[3]),q=planP(b[1],b[2]);mk("rect",{x:p[0],y:p[1],width:q[0]-p[0],height:q[1]-p[1],fill:"none",stroke:css("--line"),"stroke-width":2});}
- else{const o=planP(L.outlet[0],L.outlet[1]);mk("path",{d:"M"+o[0]+","+o[1]+" l-8,-12 h16 z",fill:css("--line")});
-   const s=sideP(L.outlet[0],2.0);mk("circle",{cx:s[0],cy:s[1],r:5,fill:css("--line")});}
- const hl=sideP(0,H1);mk("line",{x1:hl[0],x2:sideP(RW,0)[0],y1:hl[1],y2:hl[1],stroke:css("--muted"),"stroke-dasharray":"4 4"});
- mk("text",{x:sideP(RW,0)[0]-4,y:hl[1]-5,"text-anchor":"end","font-size":11},S,"2,25 m");
- mk("text",{x:SX,y:296,"font-size":12},S,"oldalnézet (fal melletti metszet)");mk("text",{x:PX,y:296,"font-size":12},S,"alaprajz (1 m magasságban; 0. zóna a padlón)");
- [[0,"0"],[1,"1"],[2,"2"]].forEach((z,i)=>{mk("rect",{x:20+i*80,y:268,width:14,height:12,fill:PAT[z[0]],stroke:css("--line")});mk("text",{x:38+i*80,y:278,"font-size":11},S,z[1]+". zóna");});
- if(pos){const p=pos.view==="side"?sideP(pos.x,pos.h):planP(pos.x,pos.y);
-   const z=pos.view==="side"?zone(pos.x,0.1,pos.h):zone(pos.x,pos.y,pos.h);const r=RULES[item][z===null?"null":z];
-   mk("circle",{cx:p[0],cy:p[1],r:9,fill:r[0]?css("--ok"):css("--bad"),stroke:css("--line"),"stroke-width":2});
-   mk("text",{x:p[0]+12,y:p[1]-10,"font-size":12,"font-weight":"bold"},S,r[0]?"✓":"✗");
-   document.getElementById("status").innerHTML="<b>"+ITEMS[item]+"</b> – "+(z===null?"zónán kívül":z+". zóna")+
-    " (x = "+fmt(pos.x,2)+" m, "+(pos.view==="side"?"magasság = "+fmt(pos.h,2)+" m":"y = "+fmt(pos.y,2)+" m")+"): "+
-    (r[0]?'<span class="ok">✓ elhelyezhető</span>':'<span class="bad">✗ nem helyezhető el</span>')+" – "+r[1]+".";}
-}
-document.getElementById("v").addEventListener("click",e=>{const s=document.getElementById("v"),pt=s.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
- const q=pt.matrixTransform(s.getScreenCTM().inverse());
- if(q.x<PX-20){const x=(q.x-SX)/SC,h=RH-(q.y-SY)/SC;if(x<0||x>RW||h<0||h>RH)return;pos={view:"side",x:x,h:h};}
- else{const x=(q.x-PX)/SC,y=RD-(q.y-PY)/SC;if(x<0||x>RW||y<0||y>RD)return;pos={view:"plan",x:x,y:y,h:1.0};}
- render();});
-document.querySelectorAll("[data-l]").forEach(b=>b.addEventListener("click",()=>{lay=b.dataset.l;document.querySelectorAll("[data-l]").forEach(x=>x.setAttribute("aria-pressed",x===b));render();}));
-document.querySelectorAll("[data-i]").forEach(b=>b.addEventListener("click",()=>{item=b.dataset.i;document.querySelectorAll("[data-i]").forEach(x=>x.setAttribute("aria-pressed",x===b));render();}));
+const st={on:false,fault:false};
+function render(){initSvg("v",-1.3,-3.4,13.2,8);
+ const on=st.on,f=st.fault;
+ const cur=on;                               // zárt kapcsoló -> záródik az áramkör
+ const Lw=[[0,5],[1.5,5]], Lw2=[[3.5,5],[6,5]], Nw=[[0,1],[6,1]];
+ const lampLit=cur;
+ // szín: L barna (kapcsolt rész is), N világoskék, PE zöld-sárga
+ const brown=css("--brown"),blue=css("--blue");
+ if(!f){
+   wire(Lw,cur,{color:brown});wire(Lw2,cur,{color:brown});wire([[6,5],[6,4]],cur,{color:brown});
+   wire([[6,2],[6,1]],cur,{color:blue});wire([[0,1],[6,1]],cur,{color:blue});
+   dev("sw",[1.5,5],[3.5,5],{closed:on,l1:cur,l2:cur,body:cur,label:"S1",sub:on?"zárt":"nyitott",aria:"S1 kapcsoló",onclick:()=>{st.on=!st.on;render();}});
+ }else{
+   wire([[0,5],[6,5],[6,4]],true,{color:brown,w:7});   // a fázis mindig a lámpáig vezet
+   wire([[0,1],[1.5,1]],cur,{color:blue});wire([[3.5,1],[6,1]],cur,{color:blue});wire([[6,2],[6,1]],cur,{color:blue});
+   dev("sw",[1.5,1],[3.5,1],{closed:on,l1:cur,l2:cur,body:cur,label:"S1",sub:on?"zárt":"nyitott",aria:"S1 kapcsoló a nullában (hibás)",onclick:()=>{st.on=!st.on;render();}});
+ }
+ // a "feszültség alatt" állapot jelölése hibásnál: a lámpa foglalata kikapcsolt állapotban is L potenciálon
+ dev("lamp",[6,4],[6,2],{l1:cur,l2:cur,body:lampLit,label:"E1",sub:"lámpa"});
+ // lámpatest (szaggatott), PE
+ const a=P(4.9,5.7),b=P(7.8,0.3);mk("rect",{x:a[0],y:a[1],width:b[0]-a[0],height:b[1]-a[1],fill:"none",stroke:css("--line"),"stroke-width":1.6,"stroke-dasharray":"7 5"});
+ text(6,5.95,"lámpatest",{size:11.5});
+ wire([[0,-1.5],[8.3,-1.5],[8.3,1.5],[7.8,1.5]],false,{color:css("--ge1"),color2:css("--ge2"),w:5});
+ term(0,5,"L",{dy:0.55});term(0,1,"N",{dy:0.55});term(0,-1.5,"PE",{dy:0.55});
+ text(-0.2,6.6,"barna / fekete",{size:11,anchor:"start",fill:css("--muted")});text(-0.2,2.4,"világoskék",{size:11,anchor:"start",fill:css("--muted")});text(-0.2,-2.3,"zöld-sárga",{size:11,anchor:"start",fill:css("--muted")});
+ if(f&&!on)text(7.5,5.2,"⚠ foglalat feszültség alatt",{size:12,anchor:"start",bold:true,fill:css("--bad")});
+ const s=document.getElementById("st");
+ if(!f)s.innerHTML="S1 a <b>fázisvezetőben</b>: "+(on?'<span class="ok">zárt, a lámpa világít</span> – az áram L → S1 → E1 → N útvonalon folyik.':'nyitott: a lámpa nem világít, és a lámpa foglalata is feszültségmentes.');
+ else s.innerHTML="HIBÁS kapcsolás: S1 a <b>nullavezetőben</b>: "+(on?"zárt, a lámpa világít, de a szabály szerint ez nem megengedett.":'<span class="bad">nyitott: a lámpa nem világít, de a foglalat és a lámpatest vezetékei kikapcsolva is fázispotenciálon vannak (érintésveszély).</span>');}
+document.getElementById("bs").addEventListener("click",()=>{st.on=!st.on;render();});
+document.getElementById("bf").addEventListener("click",e=>{st.fault=!st.fault;e.target.setAttribute("aria-pressed",st.fault);render();});
 render();
 
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(typeof render==="function")render();});

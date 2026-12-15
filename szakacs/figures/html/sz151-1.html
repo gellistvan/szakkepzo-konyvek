@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bruttó–nettó és veszteség</title>
+<title>Százalékszámító</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,15 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="mod">Üzemmód</label><select id="mod" aria-label="Üzemmód"><option value="1" selected>1. tisztítási veszteség: nettóból bruttó</option><option value="2">2. hőkezelési veszteség: nyersből kész</option><option value="3">3. tömegnövekedés: szárazból főtt</option></select></div>
-<div class="row"><label for="m">Ismert tömeg (nettó / nyers / száraz)</label><input id="m" type="range" min="0.5" max="30" step="0.1" value="8" aria-label="Ismert tömeg (nettó / nyers / száraz)"><output id="m_o" for="m"></output></div>
-<div class="row"><label for="q">Hulladék / veszteség / növekedés</label><input id="q" type="range" min="0" max="200" step="1" value="20" aria-label="Hulladék / veszteség / növekedés"><output id="q_o" for="q"></output></div>
+<div class="row"><label for="ker">Keresett mennyiség</label><select id="ker" aria-label="Keresett mennyiség"><option value="P" selected>százalékérték, P</option><option value="A">alap, A</option><option value="p">százalékláb, p</option></select></div>
+<div class="row"><label for="ex">Mintapélda</label><select id="ex" aria-label="Mintapélda"><option value="0" selected>saját adatok</option><option value="1">1. példa: 2 850 000 Ft · 28%</option><option value="2">2. példa: 390 Ft, 65%</option><option value="3">3. példa: 1 250 Ft / 3 800 Ft</option><option value="4">szemléltető: 350 000 Ft · 28%</option></select></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 640 135" role="img" aria-label="Három sávdiagram a bruttó–nettó, a sütési veszteség és a tömegnövekedés arányaival."></svg>
-<p class="small">1. példa: nettó 8 kg, 20% → bruttó 10 kg; 2. példa: nyers 8 kg, 28% → kész 5,76 kg; 3. példa: száraz 1,8 kg, +150% → főtt 4,5 kg. Tanulási értékek (ellenőrizendő: üzemi anyaghányad).</p>
+<svg id="v" viewBox="0 0 640 210" role="img" aria-label="Az alap, a százalékláb és a százalékérték kapcsolata három képlettel."></svg>
+<p class="small">Írd be a két ismert értéket, és válaszd ki a keresettet. A számítás után mindig számolj vissza (ellenőrzés).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"m":"kg", "q":"%"};
+const UN={};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -39,16 +38,27 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const fg=css("--fg")||"#111";let segs=[],f="",chk="";const m=v.m,q=v.q/100;
-el("defs",{}).innerHTML='<pattern id="h1" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="white"/><line x1="0" y1="0" x2="0" y2="8" stroke="black" stroke-width="2"/></pattern>';
-if(v.mod==1){const b=m/(1-q);segs=[["nettó "+fmt(m,2)+" kg",m],["hulladék "+fmt(b-m,2)+" kg",b-m]];f="bruttó = nettó / (1 − "+fmt(q,2)+") = <b>"+fmt(b,2)+" kg</b>";chk="Visszaszámolás: "+fmt(b,2)+" · (1 − "+fmt(q,2)+") = "+fmt(b*(1-q),2)+" kg nettó";}
-if(v.mod==2){const k=m*(1-q);segs=[["kész "+fmt(k,2)+" kg",k],["veszteség "+fmt(m-k,2)+" kg",m-k]];f="kész = nyers · (1 − "+fmt(q,2)+") = <b>"+fmt(k,2)+" kg</b>";chk="Visszaszámolás: "+fmt(k,2)+" / (1 − "+fmt(q,2)+") = "+fmt(k/(1-q),2)+" kg nyers";}
-if(v.mod==3){const g=m*(1+q);segs=[["száraz "+fmt(m,2)+" kg",m],["víz +"+fmt(g-m,2)+" kg",g-m]];f="főtt = száraz · (1 + "+fmt(q,2)+") = száraz · "+fmt(1+q,2)+" = <b>"+fmt(g,2)+" kg</b>";chk="A szorzó "+fmt(1+q,2)+", a növekmény "+v.q+"% – a kettő nem ugyanaz!";}
-const tot=segs[0][1]+segs[1][1],sc=600/Math.max(tot,0.01);let x=20;
-segs.forEach((s,i)=>{const w=s[1]*sc;el("rect",{x:x,y:40,width:Math.max(w,0),height:50,fill:i?"url(#h1)":"#c4c4c4",stroke:"black","stroke-width":1.2});
- if(w>90){el("rect",{x:x+w/2-70,y:54,width:140,height:22,fill:"white"});el("text",{x:x+w/2,y:70,"text-anchor":"middle","font-size":13,fill:"#111"},s[0]);}x+=w;});
-el("text",{x:20,y:120,"font-size":13},"teljes sáv: "+fmt(tot,2)+" kg");
-status(f+"<br>"+chk+"<br><i>Tanulási értékek; az üzemi anyaghányad-gyűjtemény a mérvadó.</i>");
+if(!document.getElementById("nA")){const box=document.createElement("div");box.innerHTML=
+ '<div class="row"><label for="nA">Alap, A</label><input id="nA" type="number" step="any" value="350000"><output>Ft vagy mennyiség</output></div>'+
+ '<div class="row"><label for="np">Százalékláb, p</label><input id="np" type="number" step="any" value="28"><output>%</output></div>'+
+ '<div class="row"><label for="nP">Százalékérték, P</label><input id="nP" type="number" step="any" value="98000"><output>Ft vagy mennyiség</output></div>';
+ FIG.svg.parentNode.insertBefore(box,document.getElementById("status"));
+ box.querySelectorAll("input").forEach(i=>i.addEventListener("input",draw));
+ window._ex="0";}
+const EX={"1":[2850000,28,null,"P"],"2":[null,65,390,"A"],"3":[3800,null,1250,"p"],"4":[350000,28,null,"P"]};
+if(v.ex!==window._ex){window._ex=v.ex;if(EX[v.ex]){const e=EX[v.ex];if(e[0]!==null)nA.value=e[0];if(e[1]!==null)np.value=e[1];if(e[2]!==null)nP.value=e[2];
+  document.getElementById("ker").value=e[3];v.ker=e[3];}}
+let A=+nA.value,p=+np.value,P=+nP.value;const n=x=>Number(x).toLocaleString("hu-HU",{maximumFractionDigits:2});
+let msg="";
+if(v.ker==="P"){P=A*p/100;nP.value=Math.round(P*100)/100;msg="P = A · p / 100 = "+n(A)+" · "+n(p)+" / 100 = <b>"+n(P)+"</b>";}
+if(v.ker==="A"){if(p===0){status('<span class="bad">p = 0 esetén az alap nem számolható.</span>');return;}A=P*100/p;nA.value=Math.round(A*100)/100;msg="A = P · 100 / p = "+n(P)+" · 100 / "+n(p)+" = <b>"+n(A)+"</b>";}
+if(v.ker==="p"){if(A===0){status('<span class="bad">A = 0 esetén a százalékláb nem számolható.</span>');return;}p=P/A*100;np.value=Math.round(p*10)/10;msg="p% = P / A · 100 = "+n(P)+" / "+n(A)+" · 100 = <b>"+n(Math.round(p*10)/10)+"%</b>";}
+const fg=css("--fg")||"#111";
+[["A",20,140,"Alap (A)",A],["P",420,140,"Százalékérték (P)",P],["p",220,20,"Százalékláb (p)",p]].forEach(b=>{
+ el("rect",{x:b[1],y:b[2],width:200,height:60,fill:"none",stroke:fg,"stroke-width":b[0]===v.ker?4:1.2,"stroke-dasharray":b[0]===v.ker?"":"6 3"});
+ el("text",{x:b[1]+100,y:b[2]+24,"text-anchor":"middle","font-size":14,"font-weight":"bold"},b[3]);
+ el("text",{x:b[1]+100,y:b[2]+48,"text-anchor":"middle","font-size":14},n(Math.round(b[4]*100)/100)+(b[0]==="p"?" %":""));});
+status(msg+"<br>Visszaszámolás: "+n(A)+" · "+n(p)+" / 100 = "+n(Math.round(A*p)/100)+" ≈ P = "+n(P));
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

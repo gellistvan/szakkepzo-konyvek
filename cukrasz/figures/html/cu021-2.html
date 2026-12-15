@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HACCP-kockázati rács</title>
+<title>Hígításkalkulátor</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,19 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="gg">Gyakoriság G</label><input id="gg" type="range" min="1" max="5" step="1" value="3" aria-label="Gyakoriság G"><output id="gg_o" for="gg"></output></div>
-<div class="row"><label for="ss">Súlyosság S</label><input id="ss" type="range" min="1" max="5" step="1" value="5" aria-label="Súlyosság S"><output id="ss_o" for="ss"></output></div>
-<div class="row"><label for="thr">Küszöb (K ≥)</label><input id="thr" type="range" min="5" max="15" step="1" value="10" aria-label="Küszöb (K ≥)"><output id="thr_o" for="thr"></output></div>
+<div class="row"><label for="pre">előbeállítás</label><select id="pre" aria-label="előbeállítás"><option value="0">saját értékek</option><option value="1" selected>5 % hipoklorit → 200 ppm, 10 l (40 ml)</option><option value="2">0,5 % mosogatószer, 30 l (150 ml)</option><option value="3">0,75 % zsíroldó, 8 l (60 ml)</option><option value="4">5 % hipoklorit → 200 ppm, 5 l (20 ml)</option></select></div>
+<div class="row"><label for="mode">célkoncentráció</label><select id="mode" aria-label="célkoncentráció"><option value="ppm" selected>ppm aktív hatóanyag (mg/l)</option><option value="pct">% (ml / 100 ml)</option></select></div>
+<div class="row"><label for="c">törzsoldat / koncentrátum</label><input id="c" type="range" min="0.5" max="100" step="0.5" value="5" aria-label="törzsoldat / koncentrátum"><output id="c_o" for="c"></output></div>
+<div class="row"><label for="t">cél (ppm-módban)</label><input id="t" type="range" min="10" max="1000" step="10" value="200" aria-label="cél (ppm-módban)"><output id="t_o" for="t"></output></div>
+<div class="row"><label for="tp">cél (%-módban)</label><input id="tp" type="range" min="0.05" max="5" step="0.05" value="0.5" aria-label="cél (%-módban)"><output id="tp_o" for="tp"></output></div>
+<div class="row"><label for="V">céltérfogat</label><input id="V" type="range" min="0.5" max="50" step="0.5" value="10" aria-label="céltérfogat"><output id="V_o" for="V"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 330" role="img" aria-label="5×5 kockázati rács gyakoriság és súlyosság szerint; a csúszkákkal egy veszély pontja és a küszöb állítható"></svg>
-<p class="small">Tanulási példa: a pontozási skálát és a küszöbértéket (itt K ≥ 10) a HACCP-csoport határozza meg; nem hatósági előírás.</p>
+<svg id="v" viewBox="0 0 600 270" role="img" aria-label="Kalkulátor: a törzsoldat koncentrációjából, a célkoncentrációból és a céltérfogatból kiszámolja a szükséges törzsoldat mennyiségét."></svg>
+<p class="small">V<sub>törzs</sub> = c<sub>cél</sub> · V<sub>cél</sub> / c<sub>törzs</sub>. A fejezet példái: 40 ml, 150 ml, 20 ml, 60 ml. Tájékoztató értékek; a koncentrációt és a hatóidőt mindig a gyártói adatlap adja (ellenőrizendő).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"gg":"", "ss":"", "thr":""};
+const UN={"c":"%", "t":"ppm", "tp":"%", "V":"l"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -39,19 +42,39 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const cx=g=>110+(g-1)*80, cy=s=>270-(s-1)*50;
-for(let g=1;g<=5;g++)for(let s=1;s<=5;s++){const k=g*s;
-  el("rect",{x:cx(g)-40,y:cy(s)-25,width:80,height:50,fill:k>=v.thr?"rgba(60,60,60,0.65)":"rgba(120,120,120,0.08)",stroke:css("--line"),"stroke-width":0.8});
-  el("text",{x:cx(g),y:cy(s)+5,"font-size":14,"text-anchor":"middle",fill:k>=v.thr?"#fff":css("--fg")},String(k));}
-const H={A:[3,5],B:[1,5],C:[3,4]};
-for(const n in H){el("rect",{x:cx(H[n][0])-36,y:cy(H[n][1])-21,width:72,height:42,fill:"none",stroke:css("--line"),"stroke-width":1.5,"stroke-dasharray":"4 3"});
-  el("text",{x:cx(H[n][0])-30,y:cy(H[n][1])-8,"font-size":12,"font-weight":"bold"},n);}
-el("rect",{x:cx(v.gg)-40,y:cy(v.ss)-25,width:80,height:50,fill:"none",stroke:css("--hl"),"stroke-width":4});
-for(let g=1;g<=5;g++){el("text",{x:cx(g),y:300,"font-size":12,"text-anchor":"middle"},String(g));el("text",{x:62,y:cy(g)+5,"font-size":12,"text-anchor":"end"},String(g));}
-el("text",{x:310,y:322,"font-size":12,"text-anchor":"middle"},"gyakoriság G");
-el("text",{x:14,y:160,"font-size":12,"text-anchor":"middle",transform:"rotate(-90 14 160)"},"súlyosság S");
-const K=v.gg*v.ss;
-status("<b>K = "+v.gg+" × "+v.ss+" = "+K+"</b> → "+(K>=v.thr?"a küszöb ("+v.thr+") fölött: a lépéssel kiemelten kell foglalkozni, döntési fa következik.":"a küszöb ("+v.thr+") alatt: GHP-szintű kezelés is elég lehet.")+" A fejezet példái: A = 15, C = 12, B = 5 (szaggatott keretek).");
+const PRE={1:{mode:"ppm",c:5,t:200,V:10},2:{mode:"pct",c:100,tp:0.5,V:30},3:{mode:"pct",c:100,tp:0.75,V:8},4:{mode:"ppm",c:5,t:200,V:5}};
+function setv(id,x){const e=document.getElementById(id);e.value=x;}
+let w=v;
+if(v.pre!==FIG.lp){FIG.lp=v.pre;const P=PRE[v.pre];
+  if(P){setv("mode",P.mode);setv("c",P.c);setv("V",P.V);if(P.t!==undefined)setv("t",P.t);if(P.tp!==undefined)setv("tp",P.tp);w=values();}}
+const ppm=(w.mode==="ppm");
+let ml, steps, warn="";
+if(ppm){
+  ml=w.t*w.V/(10*w.c);
+  const g=w.t*w.V/1000;
+  steps="Hatóanyag: "+fmt(w.t,0)+" mg/l × "+fmt(w.V,1)+" l = <b>"+fmt(g,2)+" g</b> aktív anyag; "+
+        "törzsoldat: "+fmt(w.c,1)+" % = "+fmt(w.c,1)+" g / 100 ml → "+fmt(g,2)+" g / ("+fmt(w.c/100,3)+" g/ml) = <b>"+fmt(ml,0)+" ml</b>.";
+  if(w.t/10000>=w.c) warn='<br><span class="bad">A célkoncentráció nem lehet nagyobb a törzsoldaténál!</span>';
+}else{
+  ml=w.tp*w.V*1000/w.c;
+  steps="V<sub>törzs</sub> = "+fmt(w.tp,2)+" % × "+fmt(w.V*1000,0)+" ml / "+fmt(w.c,1)+" % = <b>"+fmt(ml,0)+" ml</b> koncentrátum.";
+  if(w.tp>=w.c) warn='<br><span class="bad">A célkoncentráció nem lehet nagyobb a törzsoldaténál!</span>';
+}
+status("Szükséges törzsoldat: <b>"+fmt(ml,0)+" ml</b>, víz: "+fmt(Math.max(0,w.V*1000-ml),0)+" ml (összesen "+fmt(w.V,1)+" l). "+steps+warn);
+// sáv: oldat összetétele
+const X=40,Y=60,W=520,H=60, f=Math.min(1,ml/(w.V*1000)), fw=Math.max(3,W*f);
+el("rect",{x:X,y:Y,width:W,height:H,fill:"none",stroke:css("--line"),"stroke-width":1.5});
+el("rect",{x:X,y:Y,width:fw,height:H,fill:css("--hl2")});
+el("text",{x:X,y:Y-10,"font-size":13},"a kész oldat ("+fmt(w.V,1)+" l): törzsoldat + víz");
+el("text",{x:X+fw+6,y:Y+H/2+5,"font-size":13},fmt(ml,0)+" ml törzsoldat ("+fmt(100*f,2)+" %)");
+// mérőhenger
+const cx=X+60, cy=160, ch=90, maxml=Math.max(50,Math.ceil(ml/50)*50), hh=ch*Math.min(1,ml/maxml);
+el("rect",{x:cx,y:cy,width:40,height:ch,fill:"none",stroke:css("--line"),"stroke-width":1.5});
+el("rect",{x:cx,y:cy+ch-hh,width:40,height:hh,fill:css("--hl2")});
+for(let k=0;k<=5;k++){const yy=cy+ch-ch*k/5;el("line",{x1:cx+40,y1:yy,x2:cx+48,y2:yy,stroke:css("--line")});
+  el("text",{x:cx+52,y:yy+4,"font-size":11},fmt(maxml*k/5,0)+" ml");}
+el("text",{x:cx+150,y:cy+40,"font-size":13},ppm?"1 ppm = 1 mg/l; 1 % (m/V) = 10 g/l = 10 000 ppm":"% = ml koncentrátum / 100 ml oldat");
+el("text",{x:cx+150,y:cy+62,"font-size":12,fill:css("--muted")},"Tájékoztató számítás – a gyártói adatlap az irányadó.");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

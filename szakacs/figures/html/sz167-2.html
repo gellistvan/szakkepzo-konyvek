@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Éves szabadság kalkulátor</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="age">Életkor</label><input id="age" type="range" min="16" max="60" step="1" value="30" aria-label="Életkor"><output id="age_o" for="age"></output></div>
+<div class="row"><label for="ch">Gyermekek száma</label><select id="ch" aria-label="Gyermekek száma"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3 vagy több</option></select></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 200" role="img" aria-label="Csúszkával és választóval állítható szabadságkalkulátor: az életkor és a gyermekszám hatására változik az éves szabadság összetevőinek halmozott oszlopa."></svg>
+<p class="small">Tanulási szabályok (ellenőrizendő: Mt.): alap 20 nap; életkori pótszabadság: 25 évtől 1, 28-tól 2, 31-től 3, 33-tól 4, 35-től 5, 37-től 6, 39-től 7, 41-től 8, 43-tól 9, 45-től 10 nap; gyermek: 1 → 2, 2 → 4, 3 vagy több → 7 nap; 18 év alatt +5 nap. Példák: 30 év, 2 gyermek = 26 nap; 34 év, 1 gyermek = 26 nap.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"age":"év"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const AGE=[[25,1],[28,2],[31,3],[33,4],[35,5],[37,6],[39,7],[41,8],[43,9],[45,10]];
+const CH={0:0,1:2,2:4,3:7};
+const W=640,H=200;S.setAttribute("viewBox","0 0 "+W+" "+H);
+const fg=css("--fg")||"#111";
+let ad=0;AGE.forEach(a=>{if(v.age>=a[0])ad=a[1];});
+const ch=CH[v.ch],young=v.age<18?5:0,total=20+ad+ch+young;
+const parts=[["alap",20,"#bbbbbb"],["életkori",ad,"#1f4e79"],["gyermek után",ch,"#c55a11"],["fiatalkorú",young,"#548235"]];
+const X=d=>30+d/45*560;
+el("defs",{}).innerHTML='<pattern id="p1" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="white"/><line x1="0" y1="0" x2="0" y2="8" stroke="black" stroke-width="2"/></pattern><pattern id="p2" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="white"/><circle cx="3" cy="3" r="1.2" fill="black"/></pattern><pattern id="p3" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="white"/><path d="M0 0L8 8M8 0L0 8" stroke="black" stroke-width="1.2"/></pattern>';
+const fills=["#cfcfcf","url(#p1)","url(#p2)","url(#p3)"];
+let x=0;
+parts.forEach((p,i)=>{if(p[1]===0)return;const w=X(p[1])-X(0);
+  el("rect",{x:X(x),y:50,width:w,height:56,fill:fills[i],stroke:fg,"stroke-width":1.6});
+  if(w>24){el("rect",{x:X(x)+w/2-17,y:68,width:34,height:22,fill:"white",opacity:.92});
+   el("text",{x:X(x)+w/2,y:84,"text-anchor":"middle","font-size":13,"font-weight":"bold",fill:"#111"},String(p[1]));}
+  x+=p[1];});
+for(let d=0;d<=45;d+=5){el("line",{x1:X(d),x2:X(d),y1:112,y2:118,stroke:fg});el("text",{x:X(d),y:132,"text-anchor":"middle","font-size":11},String(d));}
+el("line",{x1:X(0),x2:X(45),y1:112,y2:112,stroke:fg});
+el("text",{x:X(45),y:150,"text-anchor":"end","font-size":11},"munkanap");
+[["alap","#cfcfcf"],["életkori pótszabadság","url(#p1)"],["gyermek utáni pótszabadság","url(#p2)"],["fiatalkorú (18 év alatt)","url(#p3)"]].forEach((l,i)=>{const lx=[30,100,270,490][i];
+  el("rect",{x:lx,y:168,width:18,height:14,fill:l[1],stroke:fg});el("text",{x:lx+24,y:180,"font-size":12},l[0]);});
+el("text",{x:30,y:34,"font-size":22,"font-weight":"bold"},"Összesen: "+total+" munkanap");
+status("20 (alap) + "+ad+" (életkori, "+v.age+" évesen) + "+ch+" (gyermek után, "+(v.ch>=3?"3 vagy több gyermek":v.ch+" gyermek")+")"+(young?" + "+young+" (18 év alatt)":"")+" = <b>"+total+" munkanap</b>."+(v.age<25?" 25 év alatt életkori pótszabadság még nincs.":"")+(v.age===30&&v.ch===2?" A fejezet példája: 30 év, 2 gyermek → 26 nap.":"")+(v.age===34&&v.ch===1?" A fejezet 4. feladata: 34 év, 1 gyermek → 26 nap.":""));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

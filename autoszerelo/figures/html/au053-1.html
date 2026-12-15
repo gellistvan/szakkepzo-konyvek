@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hibahatár-kalkulátor: pontossági osztály és méréshatár</title>
+<title>Oszcilloszkóp-szimulátor</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,20 +18,26 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="x">Mért érték x</label><input id="x" type="range" min="0.5" max="30" step="0.01" value="12.46" aria-label="Mért érték x"><output id="x_o" for="x"></output></div>
-<div class="row"><label for="k">Analóg pontossági osztály</label><input id="k" type="range" min="0.5" max="2.5" step="0.5" value="1.5" aria-label="Analóg pontossági osztály"><output id="k_o" for="k"></output></div>
-<div class="row"><label for="M">Analóg méréshatár</label><input id="M" type="range" min="2" max="50" step="1" value="20" aria-label="Analóg méréshatár"><output id="M_o" for="M"></output></div>
-<div class="row"><label for="a">Digitális: a % rdg</label><input id="a" type="range" min="0.1" max="2" step="0.1" value="0.5" aria-label="Digitális: a % rdg"><output id="a_o" for="a"></output></div>
-<div class="row"><label for="n">Digitális: n digit</label><input id="n" type="range" min="0" max="10" step="1" value="2" aria-label="Digitális: n digit"><output id="n_o" for="n"></output></div>
-<div class="row"><label for="r">Felbontás</label><input id="r" type="range" min="0.001" max="0.1" step="0.001" value="0.01" aria-label="Felbontás"><output id="r_o" for="r"></output></div>
-<div class="row"><label for="D">Digitális méréshatár</label><input id="D" type="range" min="2" max="50" step="1" value="20" aria-label="Digitális méréshatár"><output id="D_o" for="D"></output></div>
+<div class="row"><label for="sig">Jelforrás</label><select id="sig" aria-label="Jelforrás"><option value="sin">1. példa: szinusz 2,6 V, 2,5 kHz</option><option value="rc" selected>2. példa: RC-kör, 1 kHz (CH1 u_R, CH2 u_gen)</option><option value="sq">négyszög 0–5 V, 1 kHz</option><option value="ind">induktív jeladó (szemléltető)</option><option value="hall">Hall-jel 0–5 V (szemléltető)</option></select></div>
+<div class="row"><label for="vd1">CH1 V/oszt</label><select id="vd1" aria-label="CH1 V/oszt"><option value="0.1">0,1 V/oszt</option><option value="0.2">0,2 V/oszt</option><option value="0.5" selected>0,5 V/oszt</option><option value="1">1 V/oszt</option><option value="2">2 V/oszt</option><option value="5">5 V/oszt</option></select></div>
+<div class="row"><label for="vd2">CH2 V/oszt</label><select id="vd2" aria-label="CH2 V/oszt"><option value="0.1">0,1 V/oszt</option><option value="0.2">0,2 V/oszt</option><option value="0.5">0,5 V/oszt</option><option value="1">1 V/oszt</option><option value="2" selected>2 V/oszt</option><option value="5">5 V/oszt</option></select></div>
+<div class="row"><label for="td">Időalap</label><select id="td" aria-label="Időalap"><option value="0.05">0,05 ms/oszt</option><option value="0.1">0,1 ms/oszt</option><option value="0.2" selected>0,2 ms/oszt</option><option value="0.5">0,5 ms/oszt</option><option value="1">1 ms/oszt</option><option value="2">2 ms/oszt</option><option value="5">5 ms/oszt</option></select></div>
+<div class="row"><label for="cpl">Csatolás</label><select id="cpl" aria-label="Csatolás"><option value="DC" selected>DC</option><option value="AC">AC</option></select></div>
+<div class="row"><label for="src">Trigger forrás</label><select id="src" aria-label="Trigger forrás"><option value="1" selected>CH1</option><option value="2">CH2</option></select></div>
+<div class="row"><label for="edge">Trigger él</label><select id="edge" aria-label="Trigger él"><option value="1" selected>felfutó</option><option value="-1">lefutó</option></select></div>
+<div class="row"><label for="lvl">Trigger szint</label><input id="lvl" type="range" min="-8" max="8" step="0.1" value="0" aria-label="Trigger szint"><output id="lvl_o" for="lvl"></output></div>
+<div class="row"><label for="pset">Szondabeállítás a műszeren</label><select id="pset" aria-label="Szondabeállítás a műszeren"><option value="1">1:1</option><option value="10" selected>10:1</option></select></div>
+<div class="row"><label for="pact">A valós szonda</label><select id="pact" aria-label="A valós szonda"><option value="1">1:1</option><option value="10" selected>10:1</option></select></div>
+<div class="row"><label for="c1">Kurzor 1 (oszt.)</label><input id="c1" type="range" min="0" max="10" step="0.02" value="1" aria-label="Kurzor 1 (oszt.)"><output id="c1_o" for="c1"></output></div>
+<div class="row"><label for="c2">Kurzor 2 (oszt.)</label><input id="c2" type="range" min="0" max="10" step="0.02" value="2.14" aria-label="Kurzor 2 (oszt.)"><output id="c2_o" for="c2"></output></div>
+<div class="row"><label for="hib">Hibás példa: 10:1 szonda, 1:1 beállítás</label><input id="hib" type="checkbox" aria-label="Hibás példa: 10:1 szonda, 1:1 beállítás"></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 330" role="img" aria-label="Relatív mérési hiba a mért érték függvényében: analóg műszernél a skála alján meredeken nő, digitális műszernél közel állandó."></svg>
-<p class="small">A fejezet példái: 1,5 osztály, 20 V → 5 V-nál 6 %; 1,5 osztály, 30 V → 10 V-nál 4,5 %; DMM ±(0,5 % + 2 digit), 10 mV felbontás, 12,46 V → ±0,08 V (12,38–12,54 V). A műszeradatok tanulási példák; a valódi pontosság a gyártói kézikönyvben.</p>
+<svg id="v" viewBox="0 0 560 462" role="img" aria-label="Oszcilloszkóp-képernyő két szinuszjellel; a beállításokkal a kép, a trigger és a fázisszög leolvasása gyakorolható."></svg>
+<p class="small">Szemléltető szimulátor; a jelek a fejezet példái (1. példa: 2,6 V csúcs, 2,5 kHz; 2. példa: R = 100 Ω, C = 220 nF, 1 kHz, 5 V eff), a négyszög-, induktív és Hall-jelek kitalált tanulási jelalakok. A trigger szintjét a jelen kívülre állítva a kép fut.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"x":"V", "k":"", "M":"V", "a":"%", "n":"digit", "r":"V", "D":"V"};
+const UN={"lvl":"V", "c1":"oszt", "c2":"oszt"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -43,33 +49,50 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const X0=60,X1=540,Y0=290,Y1=20,XM=Math.max(v.M,v.D)*1.05,YM=20;
-const X=x=>X0+(X1-X0)*x/XM, Y=y=>Y0-(Y0-Y1)*Math.min(y,YM)/YM;
-// sraffozott sáv: az analóg skála felső kétharmada
-el("rect",{x:X(v.M/3),y:Y1,width:X(v.M)-X(v.M/3),height:Y0-Y1,fill:css("--grid"),opacity:.45});
-el("line",{x1:X0,y1:Y0,x2:X1,y2:Y0,stroke:css("--line"),"stroke-width":1.5});
-el("line",{x1:X0,y1:Y0,x2:X0,y2:Y1,stroke:css("--line"),"stroke-width":1.5});
-const st=XM>30?10:5;
-for(let t=0;t<=XM;t+=st){el("line",{x1:X(t),y1:Y0,x2:X(t),y2:Y0+4,stroke:css("--line")});el("text",{x:X(t),y:Y0+16,"font-size":11,"text-anchor":"middle"},fmt(t,0));}
-for(let t=0;t<=YM;t+=5){el("line",{x1:X0-4,y1:Y(t),x2:X0,y2:Y(t),stroke:css("--line")});el("text",{x:X0-7,y:Y(t)+4,"font-size":11,"text-anchor":"end"},fmt(t,0));}
-el("text",{x:(X0+X1)/2,y:Y0+32,"font-size":12,"text-anchor":"middle"},"mért érték x (V)");
-el("text",{x:14,y:(Y0+Y1)/2,"font-size":12,"text-anchor":"middle",transform:"rotate(-90 14 "+(Y0+Y1)/2+")"},"relatív hibahatár (%)");
-let pa="",pd="";
-for(let i=0;i<=200;i++){const x=Math.max(0.3,v.M*i/200);pa+=(i?"L":"M")+X(x)+" "+Y(v.k/100*v.M/x*100);}
-for(let i=0;i<=200;i++){const x=Math.max(0.3,v.D*i/200);pd+=(i?"L":"M")+X(x)+" "+Y((v.a/100*x+v.n*v.r)/x*100);}
-el("path",{d:pa,fill:"none",stroke:css("--fg"),"stroke-width":2.4});
-el("path",{d:pd,fill:"none",stroke:css("--hl2"),"stroke-width":2.4,"stroke-dasharray":"2 4"});
-const dA=v.k/100*v.M, dD=v.a/100*v.x+v.n*v.r, okA=v.x<=v.M, okD=v.x<=v.D;
-if(okA){el("circle",{cx:X(v.x),cy:Y(dA/v.x*100),r:5,fill:css("--bg"),stroke:css("--fg"),"stroke-width":2});}
-if(okD){el("rect",{x:X(v.x)-5,y:Y(dD/v.x*100)-5,width:10,height:10,fill:css("--bg"),stroke:css("--hl2"),"stroke-width":2});}
-el("line",{x1:X1-200,y1:34,x2:X1-170,y2:34,stroke:css("--fg"),"stroke-width":2.4});el("text",{x:X1-164,y:38,"font-size":11},"analóg (folytonos)");
-el("line",{x1:X1-200,y1:52,x2:X1-170,y2:52,stroke:css("--hl2"),"stroke-width":2.4,"stroke-dasharray":"2 4"});el("text",{x:X1-164,y:56,"font-size":11},"digitális (pontozott)");
+const RC={f:1000.0,ur:0.9682,ug:7.0711,dt:0.000228};
+let sig=v.sig,vd1=v.vd1,pset=v.pset,pact=v.pact;
+if(v.hib){sig="sin";vd1=1;pset=1;pact=10;}
+const k=pset/pact;   // kijelzett = valós · (beállítás / valós csillapítás)
+function src(t){    // [ch1, ch2] valós feszültség a mérőcsúcson (V)
+  if(sig==="sin")return [2.6*Math.sin(2*Math.PI*2500*t),0];
+  if(sig==="rc")return [RC.ur*Math.sin(2*Math.PI*RC.f*t),RC.ug*Math.sin(2*Math.PI*RC.f*(t-RC.dt))];
+  if(sig==="sq"){const p=(t*1000)%1;return [(p<0.5?5:0),0];}
+  if(sig==="ind"){const tt=t*800,ph=tt%1,tooth=Math.floor(tt)%20;return [tooth>=18?0:2*Math.sin(2*Math.PI*ph),0];}
+  const p=(t*200)%1;return [(p<0.3?5:0),0];}
+const mean={sin:[0,0],rc:[0,0],sq:[2.5,0],ind:[0,0],hall:[1.5,0]}[sig];
+function disp(t){const s=src(t);return [0,1].map(i=>(s[i]-(v.cpl==="AC"?mean[i]:0))*k);}
+const TD=v.td*1e-3, W=10*TD, X0=30, Y0=30, P=50;
+// trigger keresése: első átlépés t∈[TD, 40 periódus]
+const si=v.src-1;let t0=null,prev=disp(-W)[si];
+for(let i=1;i<6000;i++){const t=-W+i*W/400,u=disp(t)[si];
+  if((v.edge>0&&prev<v.lvl&&u>=v.lvl)||(v.edge<0&&prev>v.lvl&&u<=v.lvl)){ if(t>=0){t0=t;break;} } prev=u;}
+const run=(t0===null);
+if(run)t0=Math.random()*W*3;
+if(!window._tm)window._tm=setInterval(()=>{if(window._run)draw();},180);
+window._run=run;
+// képernyő
+el("rect",{x:X0,y:Y0,width:10*P,height:8*P,fill:css("--bg"),stroke:css("--line"),"stroke-width":2});
+for(let i=1;i<10;i++)el("line",{x1:X0+i*P,y1:Y0,x2:X0+i*P,y2:Y0+8*P,stroke:css("--grid"),"stroke-width":i===5?1.6:0.8});
+for(let j=1;j<8;j++)el("line",{x1:X0,y1:Y0+j*P,x2:X0+10*P,y2:Y0+j*P,stroke:css("--grid"),"stroke-width":j===4?1.6:0.8});
+const vds=[vd1,v.vd2];
+for(let ch=0;ch<2;ch++){ if(sig!=="rc"&&ch===1)continue; let d="";
+  for(let i=0;i<=500;i++){const tt=t0-TD+i*W/500;let y=disp(tt)[ch]/vds[ch];y=Math.max(-4.3,Math.min(4.3,y));
+    d+=(i?"L":"M")+(X0+i*P/50)+" "+(Y0+4*P-y*P);}
+  el("path",{d:d,fill:"none",stroke:ch?css("--hl2"):css("--fg"),"stroke-width":2.2,"stroke-dasharray":ch?"8 5":""});}
+// trigger szint jelölő
+const ly=Y0+4*P-(v.lvl/vds[si])*P;
+if(ly>Y0&&ly<Y0+8*P)el("path",{d:"M"+(X0+10*P)+" "+ly+" l10 -6 v12 z",fill:css("--hl")});
+// kurzorok
+[v.c1,v.c2].forEach((c,i)=>el("line",{x1:X0+c*P,y1:Y0,x2:X0+c*P,y2:Y0+8*P,stroke:css("--hl"),"stroke-width":1.5,"stroke-dasharray":"3 3"}));
+el("text",{x:X0,y:Y0+8*P+20,"font-size":11},"CH1 "+fmt(vd1,vd1<1?1:0)+" V/oszt   CH2 "+fmt(v.vd2,v.vd2<1?1:0)+" V/oszt   "+fmt(v.td,v.td<0.1?2:(v.td<1?1:0))+" ms/oszt   "+v.cpl+"   szonda: beállítás 1:"+pset+", valós 1:"+pact);
+const dtc=Math.abs(v.c2-v.c1)*TD, ua=disp(t0-TD+v.c1*TD)[0], ub=disp(t0-TD+v.c2*TD)[0];
 let h="";
-h+= okA ? "Analóg: ΔU = ±"+fmt(dA,3)+" V, δ = <b>"+fmt(dA/v.x*100,2)+" %</b>, tartomány "+fmt(v.x-dA,2)+"–"+fmt(v.x+dA,2)+" V"+(v.x<v.M/3?" <span class='bad'>(a skála alsó harmadában: válassz kisebb méréshatárt)</span>":" <span class='ok'>(felső kétharmad)</span>")
-     : "<span class='bad'>Analóg: a mért érték nagyobb a méréshatárnál – túlterhelés!</span>";
-h+="<br>";
-h+= okD ? "Digitális: ΔU = ±"+fmt(dD,3)+" V, δ = <b>"+fmt(dD/v.x*100,2)+" %</b>, tartomány "+fmt(v.x-dD,2)+"–"+fmt(v.x+dD,2)+" V"
-     : "<span class='bad'>Digitális: a kijelző túlcsordul (OL) – nagyobb méréshatár kell.</span>";
+if(run)h+="<span class='bad'>Nincs trigger: a szint a jel tartományán kívül van – a kép „fut”.</span> ";
+else h+="<span class='ok'>Álló kép</span> (trigger: CH"+v.src+", "+(v.edge>0?"felfutó":"lefutó")+" él, "+fmt(v.lvl,1)+" V). ";
+h+="Kurzorok: Δt = <b>"+fmt(dtc*1e3,3)+" ms</b>"+(dtc>0?" (1/Δt = "+fmt(1/dtc,0)+" Hz)":"")+", ΔU(CH1) = "+fmt(ub-ua,2)+" V.<br>";
+if(sig==="sin"){const uc=2.6*k;h+="CH1: U<sub>cs</sub> = "+fmt(uc,2)+" V ("+fmt(uc/vd1,1)+" oszt.), U<sub>eff</sub> = "+fmt(uc/Math.SQRT2,2)+" V, f = 2500 Hz (T = 0,4 ms).";}
+if(sig==="rc")h+="CH1 csúcs "+fmt(RC.ur*k,2)+" V, CH2 csúcs "+fmt(RC.ug*k,2)+" V; T = 1 ms, a CH2 késése Δt = 0,228 ms → φ = −360°·Δt/T ≈ −82,1°. Állítsd a kurzorokat a két felfutó nullátmenetre!";
+if(k!==1)h+=" <span class='bad'>A szondabeállítás nem egyezik a valós szondával: a kijelzés "+(k<1?"tízszer kisebb":"tízszer nagyobb")+" a valódinál!</span>";
 status(h);
 
 }

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feladási tömeg és a hibás szorzás</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="mk">késztömeg</label><input id="mk" type="range" min="0.1" max="2.0" step="0.05" value="0.5" aria-label="késztömeg"><output id="mk_o" for="mk"></output></div>
+<div class="row"><label for="vs">sütési veszteség v_s</label><input id="vs" type="range" min="0" max="25" step="0.5" value="11" aria-label="sütési veszteség v_s"><output id="vs_o" for="vs"></output></div>
+<div class="row"><label for="vh">hűlési veszteség v_h</label><input id="vh" type="range" min="0" max="6" step="0.5" value="2" aria-label="hűlési veszteség v_h"><output id="vh_o" for="vh"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 660 245" role="img" aria-label="Oszlopdiagram a feladási tömegről, a sült és kihűlt tömegről, valamint a hibás, szorzással számolt feladási tömeg eredményéről."></svg>
+<p class="small">Tanulási értékek (1. mintafeladat: 0,5 kg, 11 %, 2 % → 573 g; hibás szorzással 565 g, a késztömeg 493 g). A veszteség a feladási tömegre vonatkozik, ezért osztani kell.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"mk":"kg", "vs":"%", "vh":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const mk=v.mk, vs=v.vs, vh=v.vh;
+const mfp=mk/((1-vs/100)*(1-vh/100)), mfa=mk/(1-(vs+vh)/100), bad=mk*(1+(vs+vh)/100);
+const badk=bad*(1-vs/100)*(1-vh/100);
+const mm=mfp*(1-vs/100);
+status('m<sub>f</sub> szorzatos (helyes, külön v<sub>s</sub> és v<sub>h</sub>): <b>'+fmt(mfp*1000,0)+' g</b>; m<sub>f</sub> additív (egy összesített veszteség): <b>'+fmt(mfa*1000,0)+' g</b>; '+
+  'hibás m<sub>f</sub> (késztömeg·(1+v)): <b>'+fmt(bad*1000,0)+' g</b> &rarr; a hibás feladással a késztömeg <b>'+fmt(badk*1000,0)+' g</b>, eltérés: <b>'+fmt((badk-mk)*1000,0)+' g</b>.');
+const fg=css("--fg")||"#000";
+el("defs",{}).innerHTML='<pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="'+fg+'" stroke-width="1.2"/></pattern>';
+const top=Math.max(mfp,bad), H=190, base0=215, sc=H/top, bw=70;
+const bars=[["feladási",mfp,"s"],["sült",mm,"s"],["kihűlt",mk,"s"],["hibás feladás",bad,"h"],["hibás késztömeg",badk,"b"]];
+bars.forEach((d,i)=>{
+  const x=30+i*118+(i>=3?30:0);
+  el("rect",{x:x,y:base0-d[1]*sc,width:bw,height:d[1]*sc,fill:d[2]==="s"?"#aaa":"url(#h)",stroke:d[2]==="b"?"#c00":fg,"stroke-width":d[2]==="b"?3:1});
+  el("text",{x:x+bw/2,y:base0-d[1]*sc-5,"text-anchor":"middle","font-size":11},fmt(d[1]*1000,0)+" g");
+  el("text",{x:x+bw/2,y:base0+15,"text-anchor":"middle","font-size":11},d[0]);
+});
+el("line",{x1:20,y1:base0-mk*sc,x2:640,y2:base0-mk*sc,stroke:fg,"stroke-dasharray":"3 3"});
+el("text",{x:24,y:base0-mk*sc-4,"font-size":10},"cél: "+fmt(mk*1000,0)+" g");
+el("line",{x1:20,y1:base0,x2:640,y2:base0,stroke:fg});
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>12.4 Szűrőtervezés alapjai: rendűség, Butterworth és tűrés –
+Elektronika és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz4">IV. RÉSZ – Időtartomány és váltakozó áram</a> › <a href="index.html#elch11">12 Frekvenciatartomány és szűrők</a></p>
+<div class="links"><a class="prev" rel="prev" href="el037.html">← 12.3 Rezonancia, jóság és sávszűrők</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el039.html">13.1 A pn-átmenet és a dióda karakterisztikája →</a></div>
+</nav>
+<h2 data-number="12.4" id="el038"><span
+class="header-section-number">12.4</span> Szűrőtervezés alapjai:
+rendűség, Butterworth és tűrés</h2>
+<p>Ebben az alfejezetben megtanulod, hogyan határozd meg egy
+követelményből a szükséges szűrőrendet, hogyan tervezz másodrendű LC
+aluláteresztőt Butterworth-válaszra adott forrás- és
+terhelésellenállással, és hogyan becsüld meg Monte Carlo-szimulációval,
+mennyit mozdul a határfrekvencia az alkatrésztűrés miatt.</p>
+<h3 data-number="12.4.1" id="motiváció"><span
+class="header-section-number">12.4.1</span> Motiváció</h3>
+<p>A szenzormodul árammérő jelét eddig egyetlen RC-taggal szűrtük (<a
+href="el036.html">Elsőrendű szűrők, sávszélesség és felfutási idő</a>).
+Most pontos követelményt írunk fel (saját tervezési példa): a mérendő
+jel 1 kHz-ig legfeljebb <strong>1 dB</strong>-lel gyengülhet, a 20
+kHz-es PWM-zavar viszont legalább <strong>40 dB</strong>-lel, azaz
+századára csökkenjen. Egy elsőrendű szűrőnek vagy az egyik, vagy a másik
+sikerül: ha az áteresztősáv rendben van, a zavar csak 20 dB-t
+csillapodik. Mekkora és milyen szűrő kell?</p>
+<h3 data-number="12.4.2" id="szemlélet"><span
+class="header-section-number">12.4.2</span> Szemlélet</h3>
+<p>A követelményt érdemes <strong>sablonként</strong> rajzolni a
+Bode-diagramra: vannak tiltott tartományok, amelyekbe a görbe nem léphet
+be. Bal oldalon, az áteresztősávban nem mehet 1 dB-nél lejjebb; jobb
+oldalon, a zárósávban nem maradhat −40 dB fölött. A tervező dolga olyan
+görbét találni, amely a kettő között <strong>átfér</strong>. Minél
+közelebb van a két határfrekvencia egymáshoz, annál meredekebbnek kell
+lennie, és a meredekséget a szűrő <strong>rendje</strong> adja: minden
+új energiatároló (kondenzátor vagy tekercs) még 20 dB/dekádot tehet
+hozzá.</p>
+<figure id="fig-el038-rendusag">
+<div class="fig-interactive"><iframe src="figures/html/el038-rendusag.html" title="Bode amplitúdó három görbével és két sraffozott tiltott tartománnyal; az elsőrendű átmegy a jobb oldali tiltott zónán, a másod- és negyedrendű megfelel" loading="lazy" style="width:100%;border:0;height:520px"></iframe><noscript><img src="figures/img/el038-rendusag.png" style="width:92.0%"
+alt="Bode amplitúdó három görbével és két sraffozott tiltott tartománnyal; az elsőrendű átmegy a jobb oldali tiltott zónán, a másod- és negyedrendű megfelel" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el038-rendusag.png" style="width:92.0%"
+alt="Bode amplitúdó három görbével és két sraffozott tiltott tartománnyal; az elsőrendű átmegy a jobb oldali tiltott zónán, a másod- és negyedrendű megfelel" /></details></div>
+<figcaption>Butterworth aluláteresztők az 1 kHz / 20 kHz követelménnyel;
+csak a 2. és magasabb rend fér át</figcaption>
+</figure>
+<p><strong>Gondolkodj előre:</strong> két azonos, egymás utáni
+(pufferrel elválasztott) RC-tag másodrendű szűrő. Gondolod, hogy
+teljesíti a fenti követelményt?</p>
+<h3 data-number="12.4.3" id="formalizmus"><span
+class="header-section-number">12.4.3</span> Formalizmus</h3>
+<h4 data-number="12.4.3.1" id="a-specifikáció"><span
+class="header-section-number">12.4.3.1</span> A specifikáció</h4>
+<p><strong>Definíció.</strong> Az <strong>áteresztősáv</strong>
+(passband)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>≤</mo><msub><mi>f</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">f \le f_p</annotation></semantics></math>,
+ahol a csillapítás legfeljebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mi>p</mi></msub><annotation encoding="application/x-tex">A_p</annotation></semantics></math>
+dB; a <strong>zárósáv</strong> (stopband)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>≥</mo><msub><mi>f</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">f \ge f_s</annotation></semantics></math>,
+ahol legalább
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mi>s</mi></msub><annotation encoding="application/x-tex">A_s</annotation></semantics></math>
+dB. A kettő között az <strong>átmeneti sáv</strong>. Az áteresztősávban
+megengedett ingadozás a <strong>hullámosság</strong> (ripple). A
+csillapítást itt pozitív számnak vesszük:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mi>−</mi><mn>20</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">|</mo><mi>H</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">A = -20\lg|H|</annotation></semantics></math>.</p>
+<h4 data-number="12.4.3.2" id="a-rend-és-a-meredekség"><span
+class="header-section-number">12.4.3.2</span> A rend és a
+meredekség</h4>
+<p><strong>Definíció.</strong> A szűrő <strong>rendje</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>)
+a független energiatárolók (kondenzátorok, tekercsek) száma a jelúton; a
+zárósávban a meredekség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>20</mn><mi>n</mi></mrow><annotation encoding="application/x-tex">-20n</annotation></semantics></math>
+dB/dekád (aluláteresztőnél). Ez a határérték, a törés környékén a görbe
+alakját a többi paraméter szabja meg.</p>
+<h4 data-number="12.4.3.3" id="butterworth-válasz"><span
+class="header-section-number">12.4.3.3</span> Butterworth-válasz</h4>
+<p><strong>Definíció.</strong> Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>-edrendű
+<strong>Butterworth</strong>-aluláteresztő a lehető leglaposabb
+áteresztősávú (maximálisan lapos) válasz:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>H</mi><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mi>ω</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">|</mo><mo>=</mo><mfrac><mn>1</mn><msqrt><mrow><mn>1</mn><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mi>/</mi><msub><mi>f</mi><mi>c</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mrow><mn>2</mn><mi>n</mi></mrow></msup></mrow></msqrt></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">|H(j\omega)| = \frac{1}{\sqrt{1 + (f/f_c)^{2n}}}.</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>-nél
+a csillapítás minden rendre 3,01 dB. A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mi>/</mi><msub><mi>f</mi><mi>c</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mrow><mn>2</mn><mi>n</mi></mrow></msup></mrow><annotation encoding="application/x-tex">(f/f_c)^{2n}</annotation></semantics></math>
+kitevő miatt nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>-en
+a meredekség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>20</mn><mi>n</mi></mrow><annotation encoding="application/x-tex">-20n</annotation></semantics></math>
+dB/dekád, kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>-en
+a görbe sima egyes.</p>
+<p>A követelményből:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>≤</mo><msub><mi>A</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">A \le A_p</annotation></semantics></math>
+az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>p</mi></msub><annotation encoding="application/x-tex">f_p</annotation></semantics></math>-n
+azt jelenti, hogy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>f</mi><mi>p</mi></msub><mi>/</mi><msub><mi>f</mi><mi>c</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mrow><mn>2</mn><mi>n</mi></mrow></msup><mo>≤</mo><msub><mi>ε</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">(f_p/f_c)^{2n} \le \varepsilon_p</annotation></semantics></math>,
+ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mi>p</mi></msub><mo>=</mo><msup><mn>10</mn><mrow><msub><mi>A</mi><mi>p</mi></msub><mi>/</mi><mn>10</mn></mrow></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\varepsilon_p = 10^{A_p/10} - 1</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>≥</mo><msub><mi>A</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">A \ge A_s</annotation></semantics></math>
+az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>s</mi></msub><annotation encoding="application/x-tex">f_s</annotation></semantics></math>-en:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>f</mi><mi>s</mi></msub><mi>/</mi><msub><mi>f</mi><mi>c</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mrow><mn>2</mn><mi>n</mi></mrow></msup><mo>≥</mo><msub><mi>ε</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">(f_s/f_c)^{2n} \ge \varepsilon_s</annotation></semantics></math>,
+ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mi>s</mi></msub><mo>=</mo><msup><mn>10</mn><mrow><msub><mi>A</mi><mi>s</mi></msub><mi>/</mi><mn>10</mn></mrow></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\varepsilon_s = 10^{A_s/10} - 1</annotation></semantics></math>.
+A két feltétel egyszerre csak akkor teljesíthető, ha</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>≥</mo><mfrac><mrow><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>ε</mi><mi>s</mi></msub><mi>/</mi><msub><mi>ε</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mn>2</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>f</mi><mi>s</mi></msub><mi>/</mi><msub><mi>f</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">n \ge \frac{\lg(\varepsilon_s/\varepsilon_p)}{2\lg(f_s/f_p)},</annotation></semantics></math></p>
+<p>felfelé egészre kerekítve, és ekkor</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><msub><mi>f</mi><mi>p</mi></msub><msubsup><mi>ε</mi><mi>p</mi><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msubsup></mfrac><mo>≤</mo><msub><mi>f</mi><mi>c</mi></msub><mo>≤</mo><mfrac><msub><mi>f</mi><mi>s</mi></msub><msubsup><mi>ε</mi><mi>s</mi><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msubsup></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\frac{f_p}{\varepsilon_p^{1/(2n)}} \le f_c \le \frac{f_s}{\varepsilon_s^{1/(2n)}}.</annotation></semantics></math></p>
+<p>A képletben csak arányok vannak, dimenziótlan. Szavakkal: a rendet a
+két frekvencia <strong>aránya</strong> és a megkövetelt csillapítás
+szabja meg; a nagyobb rend a tartományt is szélesíti, tehát több a
+tartalék.</p>
+<h4 data-number="12.4.3.4" id="más-válaszformák"><span
+class="header-section-number">12.4.3.4</span> Más válaszformák</h4>
+<p>A rend mellett a <strong>jelleg</strong> a második döntés. Másodrendű
+tagnál egyetlen szám, a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>
+jósági tényező (<a href="el037.html">Rezonancia, jóság és sávszűrők</a>)
+írja le:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mi>ω</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mi>G</mi><mrow><mn>1</mn><mo>+</mo><mstyle displaystyle="true"><mfrac><mrow><mi>j</mi><mi>f</mi><mi>/</mi><msub><mi>f</mi><mn>0</mn></msub></mrow><mi>Q</mi></mfrac></mstyle><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mi>/</mi><msub><mi>f</mi><mn>0</mn></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">H(j\omega) = \frac{G}{1 + \dfrac{j f/f_0}{Q} - (f/f_0)^2}.</annotation></semantics></math></p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>Válasz</th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">n = 2</annotation></semantics></math>)</th>
+<th>jelleg</th>
+<th>túllövés</th>
+<th>csillapítás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><msub><mi>f</mi><mrow><mi>−</mi><mn>3</mn><mi>d</mi><mi>B</mi></mrow></msub></mrow><annotation encoding="application/x-tex">10 f_{-3dB}</annotation></semantics></math>-n</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bessel</td>
+<td>0,58</td>
+<td>egyenletes késleltetés, hű jelalak</td>
+<td>0,4%</td>
+<td>35,9 dB</td>
+</tr>
+<tr>
+<td>Butterworth</td>
+<td>0,71</td>
+<td>lapos áteresztősáv</td>
+<td>4,3%</td>
+<td>40,0 dB</td>
+</tr>
+<tr>
+<td>Csebisev (1 dB)</td>
+<td>0,96</td>
+<td>hullámos áteresztősáv, meredek</td>
+<td>14,6%</td>
+<td>43,8 dB</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>Csebisev</strong> meredekebb, de 1 dB hullámosságot és nagy
+túllövést ad (a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ζ</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>Q</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\zeta = 1/(2Q)</annotation></semantics></math>
+kapcsolatról lásd <a href="el031.html">RLC tranziens: csillapítás és
+túllövés</a>). A <strong>Bessel</strong> a legjobb jelalakot őrzi
+(impulzusok, digitális élek), de lassabban csillapít. A
+<strong>Butterworth</strong> a középút, a mérési láncok jó
+alapértelmezése.</p>
+<figure id="fig-el038-valaszok">
+<img src="figures/img/el038-valaszok.png" style="width:90.0%"
+alt="Bal oldalon a Bessel, Butterworth és Csebisev amplitúdómenete, a Csebisev 1 dB-es púppal; jobb oldalon az ugrásválaszok, a Csebisev legnagyobb túllövésével" />
+<figcaption>Három másodrendű válasz azonos −3 dB-es frekvenciával:
+amplitúdómenet és ugrásválasz</figcaption>
+</figure>
+<h4 data-number="12.4.3.5" id="passzív-rc-kaszkád-és-a-terhelés"><span
+class="header-section-number">12.4.3.5</span> Passzív RC kaszkád és a
+terhelés</h4>
+<p>Két RC-tag közvetlen sorba kötve terheli egymást; az eredő nevező
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><mi>j</mi><mi>ω</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>2</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msup><mi>ω</mi><mn>2</mn></msup><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>1</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">1 + j\omega(R_1C_1 + R_1C_2 + R_2C_2) - \omega^2R_1R_2C_1C_2</annotation></semantics></math>,
+ebből</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mfrac><msqrt><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow></msqrt><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>2</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow></mfrac><mo>≤</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">Q = \frac{\sqrt{R_1C_1R_2C_2}}{R_1C_1 + R_1C_2 + R_2C_2} \le \frac12.</annotation></semantics></math></p>
+<figure>
+<img src="assets/el038-diagram-1.png"
+alt="Passzív RC–RC kaszkád - A második tag terheli az elsőt; R2 ≫ R1 esetén a hatás kicsi" />
+<figcaption aria-hidden="true">Passzív RC–RC kaszkád - A második tag
+terheli az elsőt; R2 ≫ R1 esetén a hatás kicsi</figcaption>
+</figure>
+<p>A passzív RC-szűrő tehát sosem lehet Butterworth-szerű
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>71</mn></mrow><annotation encoding="application/x-tex">Q = 0{,}71</annotation></semantics></math>):
+lágyan törik.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mn>10</mn><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">R_2 = 10R_1</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>2</mn></msub><mo>=</mo><msub><mi>C</mi><mn>1</mn></msub><mi>/</mi><mn>10</mn></mrow><annotation encoding="application/x-tex">C_2 = C_1/10</annotation></semantics></math>
+esetén
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>48</mn></mrow><annotation encoding="application/x-tex">Q = 0{,}48</annotation></semantics></math>,
+közel a felső határhoz. Ennél élesebb törést tekerccsel vagy aktív
+kapcsolással lehet elérni (<a href="el052.html">Komparátor, hiszterézis
+és aktív szűrők</a>).</p>
+<h4 data-number="12.4.3.6"
+id="lc-aluláteresztő-forrás--és-terhelésellenállással"><span
+class="header-section-number">12.4.3.6</span> LC aluláteresztő forrás-
+és terhelésellenállással</h4>
+<figure>
+<img src="assets/el038-diagram-2.png"
+alt="Másodrendű LC aluláteresztő - R_S a forrás, R_L a terhelés ellenállása; mindkettő része a szűrőnek" />
+<figcaption aria-hidden="true">Másodrendű LC aluláteresztő - R_S a
+forrás, R_L a terhelés ellenállása; mindkettő része a
+szűrőnek</figcaption>
+</figure>
+<p>Komplex osztóból,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>j</mi><mi>ω</mi></mrow><annotation encoding="application/x-tex">s = j\omega</annotation></semantics></math>
+jelöléssel:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mfrac><msub><mi>R</mi><mi>L</mi></msub><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>L</mi></msub><mo>+</mo><mi>s</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>L</mi><mo>+</mo><msub><mi>R</mi><mi>S</mi></msub><msub><mi>R</mi><mi>L</mi></msub><mi>C</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><msup><mi>s</mi><mn>2</mn></msup><mi>L</mi><mi>C</mi><msub><mi>R</mi><mi>L</mi></msub></mrow></mfrac><mo>=</mo><mfrac><mi>G</mi><mrow><mn>1</mn><mo>+</mo><mi>s</mi><mspace width="0.167em"></mspace><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><msup><mi>s</mi><mn>2</mn></msup><msub><mi>a</mi><mn>2</mn></msub></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">H = \frac{R_L}{R_S + R_L + s\,(L + R_SR_LC) + s^2LCR_L}
+= \frac{G}{1 + s\,a_1 + s^2a_2},</annotation></semantics></math></p>
+<p>ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mstyle displaystyle="true"><mfrac><msub><mi>R</mi><mi>L</mi></msub><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>L</mi></msub></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">G = \dfrac{R_L}{R_S + R_L}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mn>1</mn></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mi>L</mi><mo>+</mo><msub><mi>R</mi><mi>S</mi></msub><msub><mi>R</mi><mi>L</mi></msub><mi>C</mi></mrow><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>L</mi></msub></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">a_1 = \dfrac{L + R_SR_LC}{R_S + R_L}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mn>2</mn></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mi>L</mi><mi>C</mi><msub><mi>R</mi><mi>L</mi></msub></mrow><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>L</mi></msub></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">a_2 = \dfrac{LCR_L}{R_S + R_L}</annotation></semantics></math>.
+A Butterworth-feltétel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn><mi>/</mi><msubsup><mi>ω</mi><mi>c</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">a_2 = 1/\omega_c^2</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mn>1</mn></msub><mo>=</mo><msqrt><mn>2</mn></msqrt><mi>/</mi><msub><mi>ω</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">a_1 = \sqrt2/\omega_c</annotation></semantics></math>.
+Ez két egyenlet
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>-re
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>-re;
+az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><msub><mi>ω</mi><mi>c</mi></msub><mi>C</mi></mrow><annotation encoding="application/x-tex">x = \omega_cC</annotation></semantics></math>
+jelöléssel</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><msubsup><mi>R</mi><mi>L</mi><mn>2</mn></msubsup><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><msqrt><mn>2</mn></msqrt><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>L</mi></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>R</mi><mi>L</mi></msub><mi>x</mi><mo>+</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>L</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mo>,</mo></mrow><annotation encoding="application/x-tex">R_SR_L^2x^2 - \sqrt2\,(R_S + R_L)R_Lx + (R_S + R_L) = 0,</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><msqrt><mn>2</mn></msqrt><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>L</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>±</mo><msqrt><mrow><mn>2</mn><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>L</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>L</mi></msub><mo>−</mo><msub><mi>R</mi><mi>S</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></msqrt></mrow><mrow><mn>2</mn><msub><mi>R</mi><mi>S</mi></msub><msub><mi>R</mi><mi>L</mi></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>C</mi><mo>=</mo><mfrac><mi>x</mi><msub><mi>ω</mi><mi>c</mi></msub></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>L</mi><mo>=</mo><mfrac><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>+</mo><msub><mi>R</mi><mi>L</mi></msub></mrow><mrow><msubsup><mi>ω</mi><mi>c</mi><mn>2</mn></msubsup><mi>C</mi><msub><mi>R</mi><mi>L</mi></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">x = \frac{\sqrt2(R_S + R_L) \pm \sqrt{2(R_S + R_L)(R_L - R_S)}}{2R_SR_L}, \qquad
+C = \frac{x}{\omega_c}, \qquad L = \frac{R_S + R_L}{\omega_c^2CR_L}.</annotation></semantics></math></p>
+<p>Valós megoldás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>L</mi></msub><mo>≥</mo><msub><mi>R</mi><mi>S</mi></msub></mrow><annotation encoding="application/x-tex">R_L \ge R_S</annotation></semantics></math>
+esetén van (fordítva a topológiát tükrözzük: sönt C a forrásnál), és
+általában <strong>kettő</strong>; azt válaszd, amelyiknek az
+alkatrészértékei beszerezhetők. Dimenzió:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+vezetés (1/Ω),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mi>x</mi><mi>/</mi><mi>ω</mi></mrow><annotation encoding="application/x-tex">C = x/\omega</annotation></semantics></math>
+valóban farad.</p>
+<p><strong>Továbbvitt eredmény.</strong> A rend és a követelmény
+kapcsolata
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>20</mn><mi>n</mi></mrow><annotation encoding="application/x-tex">-20n</annotation></semantics></math>
+dB/dekád,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+képlete,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+tartománya) vezeti a <a href="el052.html">Komparátor, hiszterézis és
+aktív szűrők</a>, a <a href="el061.html">Mintavétel, kvantálás és
+ADC</a> (anti-aliasing) és a <a href="el073.html">Zajszűrés: RC, LC,
+ferrit, közös módusú fojtó, árnyékolás</a> tervezéseit.</p>
+<h4 data-number="12.4.3.7" id="szűrő-mint-kiegyenlített-osztó"><span
+class="header-section-number">12.4.3.7</span> Szűrő mint kiegyenlített
+osztó</h4>
+<p>A 10×-es szonda (<a href="el018.html">Az oszcilloszkóp és a
+szonda</a>) egy különleges „szűrő”, amelynek éppen <strong>nem</strong>
+szabad szűrnie:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>1</mn></msub><annotation encoding="application/x-tex">R_1</annotation></semantics></math>
+= 9 MΩ és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+a szondában,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>2</mn></msub><annotation encoding="application/x-tex">R_2</annotation></semantics></math>
+= 1 MΩ és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>
+a szkóp bemenetén és a kábelen. Kis frekvencián az ellenállásosztó
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_2/(R_1 + R_2)</annotation></semantics></math>),
+nagy frekvencián a kapacitív osztó
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mn>1</mn></msub><mo>+</mo><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">C_1/(C_1 + C_2)</annotation></semantics></math>)
+dolgozik. Ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">R_1C_1 = R_2C_2</annotation></semantics></math>,
+a kettő egyenlő, a válasz <strong>minden</strong> frekvencián
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>20</mn></mrow><annotation encoding="application/x-tex">-20</annotation></semantics></math>
+dB, a szűrő „láthatatlan”.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>2</mn></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">C_2 = 100</annotation></semantics></math>
+pF mintaértéknél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><mn>11</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">C_1 = 11{,}1</annotation></semantics></math>
+pF; ha helyette 8 pF van beállítva, nagy frekvencián
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>8</mn><mi>/</mi><mn>108</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>−</mi><mn>22</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">20\lg(8/108) = -22{,}6</annotation></semantics></math>
+dB, a négyszögjel éle lekerekedik. Ezért trimmer a szondában.</p>
+<h4 data-number="12.4.3.8" id="alkatrésztűrés-és-monte-carlo"><span
+class="header-section-number">12.4.3.8</span> Alkatrésztűrés és Monte
+Carlo</h4>
+<p>A számolt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+a valóságban szóródik. A <strong>Monte Carlo-módszer</strong> (<a
+href="el019.html">Mérési hiba, bizonytalanság és jegyzőkönyv</a>) a
+tűréstartományból véletlen mintákat vesz, mindegyikre kiszámolja a
+választ, és a kapott eloszlást vizsgálja. Szűrőhöz ilyenkor két kérdés
+érdekes: a görbék <strong>burkolója</strong> belefér-e a sablonba, és a
+példányok hány százaléka teljesíti a követelményt. Szűrőben
+<strong>C0G</strong> (1. osztályú) kondenzátor a jó választás, mert
+tűrése kicsi és alig függ feszültségtől és hőmérséklettől; X7R-nél a
+tűrés, a hőfok és a DC-bias együtt akár ±20–30%-ot mozdít (<a
+href="el024.html">Kondenzátorfajták és dielektrikumok</a>).</p>
+<p>Ne feledd: a szimuláció nem mérés. A fenti modellből hiányzik a
+tekercs soros ellenállása (DCR) és önrezonanciája, a kondenzátor ESL-je
+és a forrás valódi impedanciája. A DCR például az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>-hez
+adódik; néhány ohm itt keveset változtat, kis forrásellenállásnál
+viszont számít.</p>
+<p><strong>Továbbvitt eredmény.</strong> A Monte Carlo-tűrésvizsgálat
+(rögzített mag, burkoló, hisztogram, teljesítő hányad) a <a
+href="el066.html">Derating, tűrésanalízis és megbízhatóság</a>, a <a
+href="el080.html">Szimuláció és ellenőrzés</a> és a <a
+href="el083.html">2. záróprojekt: érzékelő-illesztő és mérőlánc</a>
+alfejezetben tér vissza.</p>
+<figure id="fig-el038-monte-carlo">
+<div class="fig-interactive"><iframe src="figures/html/el038-monte-carlo.html" title="Bal oldalon keskeny kék és széles narancs burkoló a névleges görbe körül, jobb oldalon hisztogram: C0G esetén 93-103 kHz, X7R esetén 75-130 kHz közötti szórás" loading="lazy" style="width:100%;border:0;height:520px"></iframe><noscript><img src="figures/img/el038-monte-carlo.png" style="width:92.0%"
+alt="Bal oldalon keskeny kék és széles narancs burkoló a névleges görbe körül, jobb oldalon hisztogram: C0G esetén 93-103 kHz, X7R esetén 75-130 kHz közötti szórás" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el038-monte-carlo.png" style="width:92.0%"
+alt="Bal oldalon keskeny kék és széles narancs burkoló a névleges görbe körül, jobb oldalon hisztogram: C0G esetén 93-103 kHz, X7R esetén 75-130 kHz közötti szórás" /></details></div>
+<figcaption>1000 tűréses LC-szűrő átvitele és −3 dB-es frekvenciája; L
+±20%, C ±5% vagy ±25%, mag 38</figcaption>
+</figure>
+<h3 data-number="12.4.4" id="kézi-számpélda"><span
+class="header-section-number">12.4.4</span> Kézi számpélda</h3>
+<p><strong>1. A sönt-szűrő rendje.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>p</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">f_p = 1</annotation></semantics></math>
+kHz,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mi>p</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">A_p = 1</annotation></semantics></math>
+dB,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">f_s = 20</annotation></semantics></math>
+kHz,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mi>s</mi></msub><mo>=</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">A_s = 40</annotation></semantics></math>
+dB.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mi>p</mi></msub><mo>=</mo><msup><mn>10</mn><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>259</mn></mrow><annotation encoding="application/x-tex">\varepsilon_p = 10^{0{,}1} - 1 = 0{,}259</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mi>s</mi></msub><mo>=</mo><msup><mn>10</mn><mn>4</mn></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>9999</mn></mrow><annotation encoding="application/x-tex">\varepsilon_s = 10^4 - 1 = 9999</annotation></semantics></math>.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>≥</mo><mfrac><mrow><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>9999</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>259</mn><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mn>2</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mn>20</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>587</mn></mrow><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>602</mn></mrow></mfrac><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>76</mn><mspace width="0.278em"></mspace><mo>→</mo><mspace width="0.278em"></mspace><mi>n</mi><mo>=</mo><mn>2</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">n \ge \frac{\lg(9999/0{,}259)}{2\lg 20} = \frac{4{,}587}{2{,}602} = 1{,}76 \;\to\; n = 2.</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>:
+alsó határ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1000</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>259</mn><mrow><mn>1</mn><mi>/</mi><mn>4</mn></mrow></msup><mo>=</mo><mn>1402</mn></mrow><annotation encoding="application/x-tex">1000/0{,}259^{1/4} = 1402</annotation></semantics></math>
+Hz, felső
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><msup><mn>9999</mn><mrow><mn>1</mn><mi>/</mi><mn>4</mn></mrow></msup><mo>=</mo><mn>2000</mn></mrow><annotation encoding="application/x-tex">20\,000/9999^{1/4} = 2000</annotation></semantics></math>
+Hz. A tartomány közepén, <strong>1,6 kHz</strong>-en az 1 kHz-es
+csillapítás 0,62 dB, a 20 kHz-es 43,9 dB: mindkettőre van tartalék. Az
+elsőrendű szűrőnek
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>≥</mo><mn>1965</mn></mrow><annotation encoding="application/x-tex">f_c \ge 1965</annotation></semantics></math>
+Hz kellene, ekkor a 20 kHz-es csillapítás csak 20,2 dB.</p>
+<p>A kérdés válasza: két pufferelt, azonos RC-tag
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">Q = 0{,}5</annotation></semantics></math>)
+esetén a 1 dB-es határ miatt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>≥</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>86</mn></mrow><annotation encoding="application/x-tex">f_0 \ge 2{,}86</annotation></semantics></math>
+kHz, ekkor a 20 kHz-es csillapítás 33,9 dB, <strong>nem elég</strong>. A
+Butterworth-hez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>71</mn></mrow><annotation encoding="application/x-tex">Q = 0{,}71</annotation></semantics></math>
+kell: LC-vel ehhez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">R_S = 1</annotation></semantics></math>
+kΩ forrásnál és terheletlen kimenetnél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><msqrt><mn>2</mn></msqrt><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>ω</mi><mi>c</mi></msub><msub><mi>R</mi><mi>S</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>141</mn></mrow><annotation encoding="application/x-tex">C = \sqrt2/(\omega_cR_S) \approx 141</annotation></semantics></math>
+nF és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msubsup><mi>ω</mi><mi>c</mi><mn>2</mn></msubsup><mi>C</mi><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>70</mn></mrow><annotation encoding="application/x-tex">L = 1/(\omega_c^2C) \approx 70</annotation></semantics></math>
+mH kellene, ami nagy, drága és mágnesesen zajos. A kHz-es sávban ezért
+<strong>aktív szűrőt</strong> építünk (<a href="el052.html">Komparátor,
+hiszterézis és aktív szűrők</a>); az LC a nagyobb frekvenciák és a
+teljesítmény területe.</p>
+<p><strong>2. LC-szűrő 100 kHz-re.</strong> Egy 50 Ω-os forrás és 1
+kΩ-os terhelés között:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">f_c = 100</annotation></semantics></math>
+kHz,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ω</mi><mi>c</mi></msub><mo>=</mo><mn>628</mn><mspace width="0.167em"></mspace><mn>319</mn></mrow><annotation encoding="application/x-tex">\omega_c = 628\,319</annotation></semantics></math>
+1/s.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><msqrt><mn>2</mn></msqrt><mo>⋅</mo><mn>1050</mn><mo>+</mo><msqrt><mrow><mn>2</mn><mo>⋅</mo><mn>1050</mn><mo>⋅</mo><mn>950</mn></mrow></msqrt></mrow><mrow><mn>2</mn><mo>⋅</mo><mn>50</mn><mo>⋅</mo><mn>1000</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>1484</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mo>+</mo><mn>1412</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><mrow><mn>100</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow></mfrac><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>02897</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">S</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">x = \frac{\sqrt2\cdot 1050 + \sqrt{2\cdot 1050\cdot 950}}{2\cdot 50\cdot 1000}
+= \frac{1484{,}9 + 1412{,}4}{100\,000} = 0{,}02897\ \mathrm{S}.</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mi>x</mi><mi>/</mi><msub><mi>ω</mi><mi>c</mi></msub><mo>=</mo><mn>46</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">C = x/\omega_c = 46{,}1</annotation></semantics></math>
+nF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mn>1050</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msubsup><mi>ω</mi><mi>c</mi><mn>2</mn></msubsup><mi>C</mi><mo>⋅</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>57</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">L = 1050/(\omega_c^2C\cdot 1000) = 57{,}7</annotation></semantics></math>
+µH. (A mínuszos gyök 1,15 nF-ot és 2,3 mH-t ad: nehezebben
+megvalósítható.) E-sorból <strong>C = 47 nF</strong> (C0G) és <strong>L
+= 56 µH</strong>. A valós görbe: −3 dB 98,2 kHz-en, 50 kHz-en 0,35 dB, 1
+MHz-en 39,9 dB, egyenáramon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1000</mn><mi>/</mi><mn>1050</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>42</mn></mrow><annotation encoding="application/x-tex">20\lg(1000/1050) = -0{,}42</annotation></semantics></math>
+dB.</p>
+<h3 data-number="12.4.5" id="kód"><span
+class="header-section-number">12.4.5</span> Kód</h3>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> ac, eseries, units, budget <span class="im">as</span> bg</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>n, lo, hi <span class="op">=</span> ac.butterworth_order(<span class="fl">1e3</span>, <span class="fl">20e3</span>, <span class="fl">1.0</span>, <span class="fl">40.0</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;n = </span><span class="sc">{</span>n<span class="sc">}</span><span class="ss">, f_c = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(lo, <span class="st">&#39;Hz&#39;</span>)<span class="sc">}</span><span class="ss"> … </span><span class="sc">{</span>units<span class="sc">.</span>fmt(hi, <span class="st">&#39;Hz&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> sol <span class="kw">in</span> (<span class="dv">0</span>, <span class="dv">1</span>):</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    d <span class="op">=</span> ac.butterworth_lc2(<span class="fl">100e3</span>, <span class="fl">50.0</span>, <span class="fl">1000.0</span>, sol)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;megoldás </span><span class="sc">{</span>sol<span class="sc">}</span><span class="ss">: L = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(d[<span class="st">&#39;L&#39;</span>], <span class="st">&#39;H&#39;</span>)<span class="sc">}</span><span class="ss">, C = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(d[<span class="st">&#39;C&#39;</span>], <span class="st">&#39;F&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>L_e12, C_e12 <span class="op">=</span> eseries.nearest(d[<span class="st">&quot;L&quot;</span>], <span class="st">&quot;E12&quot;</span>), eseries.nearest(d[<span class="st">&quot;C&quot;</span>], <span class="st">&quot;E12&quot;</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;E12-ből: L = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(L_e12, <span class="st">&#39;H&#39;</span>)<span class="sc">}</span><span class="ss">, C = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(C_e12, <span class="st">&#39;F&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>n = 2, f_c = 1.4 kHz … 2 kHz
+megoldás 0: L = 2.31 mH, C = 1.15 nF
+megoldás 1: L = 57.7 µH, C = 46.1 nF
+E12-ből: L = 56 µH, C = 47 nF</code></pre>
+<p>Ha telepítve van a SciPy, a
+<code>scipy.signal.butter(n, 2πf_c, analog=True)</code> ugyanannak a
+Butterworth- nevezőnek az együtthatóit adja; a fenti képletek nélküle is
+elegendők.</p>
+<p>A szabványos értékekkel ellenőrizzük az <code>elkit.ac</code>-ben,
+majd Monte Carlóval. A <code>bg.sample</code> rögzített maggal (38)
+ugyanazokat a véletlen paramétereket adja mindhárom mennyiséghez.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> szuro(L, C, rs<span class="op">=</span><span class="fl">50.0</span>, rl<span class="op">=</span><span class="fl">1000.0</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> ac.Circuit().add_vsource(<span class="st">&quot;US&quot;</span>, <span class="st">&quot;s&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1.0</span>).add_resistor(<span class="st">&quot;RS&quot;</span>, <span class="st">&quot;s&quot;</span>, <span class="st">&quot;a&quot;</span>, rs)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    k.add_inductor(<span class="st">&quot;L1&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;ki&quot;</span>, L).add_capacitor(<span class="st">&quot;C1&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="st">&quot;0&quot;</span>, C)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> k.add_resistor(<span class="st">&quot;RL&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="st">&quot;0&quot;</span>, rl)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>f <span class="op">=</span> ac.logspace(<span class="fl">1e3</span>, <span class="fl">1e7</span>, <span class="dv">300</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>H <span class="op">=</span> szuro(<span class="fl">56e-6</span>, <span class="fl">47e-9</span>).transfer(f, <span class="st">&quot;ki&quot;</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>H0 <span class="op">=</span> <span class="bu">abs</span>(H[<span class="dv">0</span>])</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;f_-3dB =&quot;</span>, units.fmt(ac.cutoff(f, H), <span class="st">&quot;Hz&quot;</span>))</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> fx <span class="kw">in</span> (<span class="fl">50e3</span>, <span class="fl">1e6</span>):</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    h <span class="op">=</span> <span class="bu">abs</span>(szuro(<span class="fl">56e-6</span>, <span class="fl">47e-9</span>).transfer(fx, <span class="st">&quot;ki&quot;</span>))</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>units<span class="sc">.</span>fmt(fx, <span class="st">&#39;Hz&#39;</span>)<span class="sc">:&gt;7}</span><span class="ss">: </span><span class="sc">{</span><span class="op">-</span><span class="dv">20</span> <span class="op">*</span> np<span class="sc">.</span>log10(h <span class="op">/</span> H0)<span class="sc">:.2f}</span><span class="ss"> dB csillapítás&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>f_-3dB = 98.2 kHz
+ 50 kHz: 0.35 dB csillapítás
+  1 MHz: 39.91 dB csillapítás</code></pre>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> atvitel_db(f, L, C, RS, RL):          <span class="co"># csillapítás a DC-szinthez képest</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    a1 <span class="op">=</span> (L <span class="op">+</span> RS <span class="op">*</span> RL <span class="op">*</span> C) <span class="op">/</span> (RS <span class="op">+</span> RL)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    a2 <span class="op">=</span> L <span class="op">*</span> C <span class="op">*</span> RL <span class="op">/</span> (RS <span class="op">+</span> RL)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    w <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> f</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">10</span> <span class="op">*</span> np.log10((<span class="dv">1</span> <span class="op">-</span> a2 <span class="op">*</span> w<span class="op">**</span><span class="dv">2</span>) <span class="op">**</span> <span class="dv">2</span> <span class="op">+</span> (a1 <span class="op">*</span> w) <span class="op">**</span> <span class="dv">2</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> nev, tc <span class="kw">in</span> ((<span class="st">&quot;C0G ±5%&quot;</span>, <span class="fl">0.05</span>), (<span class="st">&quot;X7R ±25%&quot;</span>, <span class="fl">0.25</span>)):</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> [bg.Param(<span class="st">&quot;L&quot;</span>, <span class="fl">56e-6</span>, <span class="fl">0.20</span>), bg.Param(<span class="st">&quot;C&quot;</span>, <span class="fl">47e-9</span>, tc),</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>         bg.Param(<span class="st">&quot;RS&quot;</span>, <span class="fl">50.0</span>, <span class="fl">0.01</span>), bg.Param(<span class="st">&quot;RL&quot;</span>, <span class="fl">1000.0</span>, <span class="fl">0.01</span>)]</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> bg.sample(p, <span class="dv">1000</span>, seed<span class="op">=</span><span class="dv">38</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    ok <span class="op">=</span> (atvitel_db(<span class="fl">50e3</span>, <span class="op">**</span>s) <span class="op">&lt;=</span> <span class="fl">1.0</span>) <span class="op">&amp;</span> (atvitel_db(<span class="fl">1e6</span>, <span class="op">**</span>s) <span class="op">&gt;=</span> <span class="fl">35.0</span>)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>nev<span class="sc">:&lt;9}</span><span class="ss">: megfelel </span><span class="sc">{</span><span class="dv">100</span> <span class="op">*</span> ok<span class="sc">.</span>mean()<span class="sc">:5.1f}</span><span class="ss">%, &quot;</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;legnagyobb 50 kHz-es csillapítás </span><span class="sc">{</span>atvitel_db(<span class="fl">50e3</span>, <span class="op">**</span>s)<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="ss"> dB&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>C0G ±5%  : megfelel 100.0%, legnagyobb 50 kHz-es csillapítás 0.77 dB
+X7R ±25% : megfelel  92.0%, legnagyobb 50 kHz-es csillapítás 1.36 dB</code></pre>
+<p>Mennyit mozdul maga a −3 dB-es frekvencia, és melyik alkatrész felel
+érte? A nevező abszolútérték- négyzetét 2-vel egyenlővé téve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mrow><mi>−</mi><mn>3</mn><mi>d</mi><mi>B</mi></mrow></msub><annotation encoding="application/x-tex">f_{-3dB}</annotation></semantics></math>
+zárt alakban kiszámolható.</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> f3db(L, C, RS, RL):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    a1 <span class="op">=</span> (L <span class="op">+</span> RS <span class="op">*</span> RL <span class="op">*</span> C) <span class="op">/</span> (RS <span class="op">+</span> RL)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    a2 <span class="op">=</span> L <span class="op">*</span> C <span class="op">*</span> RL <span class="op">/</span> (RS <span class="op">+</span> RL)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    b <span class="op">=</span> a1<span class="op">**</span><span class="dv">2</span> <span class="op">-</span> <span class="dv">2</span> <span class="op">*</span> a2</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.sqrt((<span class="op">-</span>b <span class="op">+</span> np.sqrt(b<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> <span class="dv">4</span> <span class="op">*</span> a2<span class="op">**</span><span class="dv">2</span>)) <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> a2<span class="op">**</span><span class="dv">2</span>)) <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> np.pi)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> tc <span class="kw">in</span> (<span class="fl">0.05</span>, <span class="fl">0.25</span>):</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> [bg.Param(<span class="st">&quot;L&quot;</span>, <span class="fl">56e-6</span>, <span class="fl">0.20</span>), bg.Param(<span class="st">&quot;C&quot;</span>, <span class="fl">47e-9</span>, tc),</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>         bg.Param(<span class="st">&quot;RS&quot;</span>, <span class="fl">50.0</span>, <span class="fl">0.01</span>), bg.Param(<span class="st">&quot;RL&quot;</span>, <span class="fl">1000.0</span>, <span class="fl">0.01</span>)]</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    mc <span class="op">=</span> bg.monte_carlo(f3db, p, <span class="dv">1000</span>, seed<span class="op">=</span><span class="dv">38</span>)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    a, b <span class="op">=</span> mc.quantile(<span class="fl">0.025</span>), mc.quantile(<span class="fl">0.975</span>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;C ±</span><span class="sc">{</span><span class="dv">100</span> <span class="op">*</span> tc<span class="sc">:2.0f}</span><span class="ss">%: 95% </span><span class="sc">{</span>units<span class="sc">.</span>fmt(a, <span class="st">&#39;Hz&#39;</span>)<span class="sc">}</span><span class="ss"> … </span><span class="sc">{</span>units<span class="sc">.</span>fmt(b, <span class="st">&#39;Hz&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>({e.name: <span class="bu">round</span>(e.relative, <span class="dv">3</span>) <span class="cf">for</span> e <span class="kw">in</span> bg.sensitivity(f3db, p)})</span></code></pre></div>
+<pre class="text"><code>C ± 5%: 95% 92.9 kHz … 103 kHz
+C ±25%: 95% 78.1 kHz … 126 kHz
+{&#39;L&#39;: -0.001, &#39;C&#39;: -0.999, &#39;RS&#39;: -0.973, &#39;RL&#39;: -0.024}</code></pre>
+<p>Érdekes: a tekercs ±20%-a alig számít. A relatív érzékenység (hány
+százalékot változik az eredmény a paraméter 1%-os változására)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>-re
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>-re
+kb. −1,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>-re
+közel 0, mert ennél a megoldásnál a törést az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mi>C</mi></mrow><annotation encoding="application/x-tex">R_SC</annotation></semantics></math>
+szorzat szabja meg. A zárósávban viszont
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>H</mi><mo stretchy="false" form="prefix">|</mo><mo>≈</mo><mi>G</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>ω</mi><mn>2</mn></msup><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">|H| \approx G/(\omega^2a_2)</annotation></semantics></math>,
+ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mn>2</mn></msub><annotation encoding="application/x-tex">a_2</annotation></semantics></math>
+az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">LC</annotation></semantics></math>
+szorzattal arányos: ott
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+ugyanúgy számít, mint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>.</p>
+<h3 data-number="12.4.6" id="próbáld-ki"><span
+class="header-section-number">12.4.6</span> Próbáld ki</h3>
+<ol type="1">
+<li>A rendűség-lapon állítsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n = 1</annotation></semantics></math>-re
+a rendet, és mozgasd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>-t.
+Találsz olyan értéket, amely mindkét tiltott tartományt kikerüli? Az
+állapotsorban kiírt szükséges rend megmondja, miért nem.</li>
+<li>Szűkítsd az átmeneti sávot:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">f_s = 5</annotation></semantics></math>
+kHz. Mekkora rend kell most? Hogyan változik az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+megengedett tartománya, ha a rendet egyet még növeled?</li>
+<li>A Monte Carlo-lapon növeld
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+tűrését 30%-ra, majd inkább
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>-ét
+30%-ra. Melyik szélesíti jobban a burkolót a törés körül? És 1
+MHz-en?</li>
+<li>Állítsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+névleges értékét 5 Ω-ra (az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+marad). Mi történik a görbével, és miért mondjuk, hogy a
+forrásellenállás a szűrő része? (Kulcs: a csillapítás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>-ből
+jön.)</li>
+</ol>
+<h3 data-number="12.4.7" id="tipikus-hibák"><span
+class="header-section-number">12.4.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Tünet:</strong> a megépített LC-szűrő nagy púpot ad.
+<strong>Ok:</strong> a tervezett
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+helyett más (kisebb) forrásellenállás hajtja, vagy hiányzik a terhelés.
+<strong>Javítás:</strong> a forrás- és terhelésimpedancia a tervezés
+bemenő adata; ha ingadozik, soros vagy csillapító ellenállást tegyél
+be.</li>
+<li><strong>Tünet:</strong> „két RC egymás után = Butterworth”.
+<strong>Ok:</strong> passzív RC-nél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>≤</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">Q \le 0{,}5</annotation></semantics></math>.
+<strong>Javítás:</strong> LC vagy aktív szűrő.</li>
+<li><strong>Tünet:</strong> az áteresztősáv a mérésben szűkebb a
+számoltnál. <strong>Ok:</strong> a fokozatok terhelik egymást, vagy a
+kondenzátor tényleges értéke más. <strong>Javítás:</strong> puffer,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>≫</mo><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">R_2 \gg R_1</annotation></semantics></math>,
+valós kapacitás.</li>
+<li><strong>Tünet:</strong> a sorozat egy része nem felel meg, bár a
+névleges terv jó. <strong>Ok:</strong> nincs tűrésvizsgálat, X7R vagy
+nagy tűrésű alkatrész a szűrőben. <strong>Javítás:</strong> Monte Carlo,
+C0G, tartalék a sablonban.</li>
+<li><strong>Tünet:</strong> magasabb rend „mindig jobb”.
+<strong>Ok:</strong> több alkatrész, nagyobb tűrésérzékenység, több
+csengés. <strong>Javítás:</strong> a legkisebb elég rend.</li>
+</ul>
+<h3 data-number="12.4.8" id="önellenőrzés"><span
+class="header-section-number">12.4.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mekkora a meredekség a zárósávban egy negyedrendű
+aluláteresztőnél?</li>
+<li>Mit jelent, hogy a Butterworth-válasz „maximálisan lapos”?</li>
+<li>Mikor választasz Bessel-, és mikor Csebisev-jellegű szűrőt?</li>
+<li>Miért korlátozott a passzív RC kaszkád jósága?</li>
+<li>Mit adhat a Monte Carlo, amit a névleges számítás nem?</li>
+</ol>
+<h3 data-number="12.4.9" id="feladatok"><span
+class="header-section-number">12.4.9</span> Feladatok</h3>
+<p><strong>1. (A)</strong> Követelmény: 10 kHz-ig legfeljebb 3 dB, 100
+kHz-től legalább 50 dB. Add meg a rendet és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+megengedett tartományát.</p>
+<p><strong>2. (A)</strong> Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>
+és milyen −3 dB-es frekvencia adódik két azonos, <strong>puffer
+nélküli</strong> RC-tagra
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">R = 1{,}6</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">C = 100</annotation></semantics></math>
+nF)? Segítség: azonos tagoknál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>−</mi><mn>3</mn><mi>d</mi><mi>B</mi></mrow></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>374</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>R</mi><mi>C</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f_{-3dB} \approx 0{,}374/(2\pi RC)</annotation></semantics></math>.</p>
+<p><strong>3. (B)</strong> Tervezz másodrendű LC aluláteresztőt 50 Ω-os
+forrás és 50 Ω-os terhelés között,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">f_c = 1</annotation></semantics></math>
+MHz. Válassz E-sorból értékeket, és add meg az egyenáramú
+csillapítást.</p>
+<p><strong>4. (B)</strong> A szonda kábele és a szkóp bemenete összesen
+115 pF (mintaadat). Mekkora trimmer kell a kiegyenlítéshez, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>9</mn></mrow><annotation encoding="application/x-tex">R_1 = 9</annotation></semantics></math>
+MΩ és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">R_2 = 1</annotation></semantics></math>
+MΩ?</p>
+<p><strong>5. (C)</strong> Igazold, hogy a passzív RC–RC kaszkádnál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>≤</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">Q \le 1/2</annotation></semantics></math>
+bármilyen pozitív alkatrészértékre.</p>
+<p><strong>6. (C, kód)</strong> Szimuláld a 100 kHz-es szűrőt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>=</mo><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_S = 5\,\Omega</annotation></semantics></math>
+forrással. Mekkora a púp, és milyen soros ellenállás gyógyítja?</p>
+<h3 data-number="12.4.10" id="rövid-összefoglaló"><span
+class="header-section-number">12.4.10</span> Rövid összefoglaló</h3>
+<p>A szűrőkövetelmény
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>p</mi></msub><annotation encoding="application/x-tex">f_p</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mi>p</mi></msub><annotation encoding="application/x-tex">A_p</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>s</mi></msub><annotation encoding="application/x-tex">f_s</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mi>s</mi></msub><annotation encoding="application/x-tex">A_s</annotation></semantics></math>)
+Bode-sablont ad. A szükséges Butterworth-rend
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>≥</mo><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>ε</mi><mi>s</mi></msub><mi>/</mi><msub><mi>ε</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>f</mi><mi>s</mi></msub><mi>/</mi><msub><mi>f</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">n \ge \lg(\varepsilon_s/\varepsilon_p)/(2\lg(f_s/f_p))</annotation></semantics></math>,
+a meredekség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>20</mn><mi>n</mi></mrow><annotation encoding="application/x-tex">-20n</annotation></semantics></math>
+dB/dekád,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+egy tartományból választható. Másodrendű tagnál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>
+szabja meg a jelleget: Bessel 0,58, Butterworth 0,71, Csebisev (1 dB)
+0,96. Passzív RC kaszkád legfeljebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">Q = 0{,}5</annotation></semantics></math>;
+élesebbhez LC vagy aktív szűrő kell. LC-szűrőben a forrás- és
+terhelésellenállás a szűrő része, a Butterworth-feltételek
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>-re
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>-re
+másodfokú egyenletet adnak. A tűréseket Monte Carlóval vizsgáljuk,
+rögzített maggal, burkolóval és a megfelelő példányok arányával;
+szűrőben C0G kondenzátor a jó választás. A rend meghatározása az aktív
+szűrőkben, az anti-aliasing és a zajszűrő tervezésében, a Monte Carlo a
+tűrésanalízisben és a szimulációs ellenőrzésben tér vissza (<a
+href="el052.html">Komparátor, hiszterézis és aktív szűrők</a>, <a
+href="el066.html">Derating, tűrésanalízis és megbízhatóság</a>).</p>
+<h3 data-number="12.4.11" id="megoldások"><span
+class="header-section-number">12.4.11</span> Megoldások</h3>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mi>p</mi></msub><mo>=</mo><msup><mn>10</mn><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>995</mn></mrow><annotation encoding="application/x-tex">\varepsilon_p = 10^{0{,}3} - 1 = 0{,}995</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mi>s</mi></msub><mo>=</mo><msup><mn>10</mn><mn>5</mn></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>99</mn><mspace width="0.167em"></mspace><mn>999</mn></mrow><annotation encoding="application/x-tex">\varepsilon_s = 10^5 - 1 = 99\,999</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>≥</mo><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>005</mn><mo>⋅</mo><msup><mn>10</mn><mn>5</mn></msup><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mn>10</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>002</mn><mi>/</mi><mn>2</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>50</mn></mrow><annotation encoding="application/x-tex">n \ge \lg(1{,}005\cdot 10^5)/(2\lg 10) = 5{,}002/2 = 2{,}50</annotation></semantics></math>,
+tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">n = 3</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>c</mi></msub><annotation encoding="application/x-tex">f_c</annotation></semantics></math>
+alsó határa
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>995</mn><mrow><mn>1</mn><mi>/</mi><mn>6</mn></mrow></msup><mo>=</mo><mn>10</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">10\,\mathrm{kHz}/0{,}995^{1/6} = 10{,}0</annotation></semantics></math>
+kHz, felső
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mi>/</mi><mn>99</mn><mspace width="0.167em"></mspace><msup><mn>999</mn><mrow><mn>1</mn><mi>/</mi><mn>6</mn></mrow></msup><mo>=</mo><mn>14</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">100\,\mathrm{kHz}/99\,999^{1/6} = 14{,}7</annotation></semantics></math>
+kHz.</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mi>R</mi><mi>C</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mi>C</mi><mo>+</mo><mi>R</mi><mi>C</mi><mo>+</mo><mi>R</mi><mi>C</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">Q = RC/(RC + RC + RC) = 1/3</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>−</mi><mn>3</mn><mi>d</mi><mi>B</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>374</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>1600</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>7</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>372</mn></mrow><annotation encoding="application/x-tex">f_{-3dB} = 0{,}374/(2\pi\cdot 1600\cdot 10^{-7}) = 372</annotation></semantics></math>
+Hz, messze az egyes tag 995 Hz-e alatt: a két tag terheli egymást.</p>
+<p><strong>3.</strong> Egyenlő lezárásnál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><msqrt><mn>2</mn></msqrt><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>ω</mi><mi>c</mi></msub><mi>R</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>50</mn></mrow><annotation encoding="application/x-tex">C = \sqrt2/(\omega_cR) = 4{,}50</annotation></semantics></math>
+nF és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><msqrt><mn>2</mn></msqrt><mi>R</mi><mi>/</mi><msub><mi>ω</mi><mi>c</mi></msub><mo>=</mo><mn>11</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">L = \sqrt2 R/\omega_c = 11{,}3</annotation></semantics></math>
+µH. E-sorból
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">C = 4{,}7</annotation></semantics></math>
+nF (E12),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">L = 11</annotation></semantics></math>
+µH (E24). Egyenáramon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">G = 1/2</annotation></semantics></math>,
+azaz −6,0 dB: ez az illesztett rendszer természetes veszteség, a −3 dB
+ehhez képest értendő (a szimuláció 989 kHz-et ad).</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>C</mi><mn>2</mn></msub><msub><mi>R</mi><mn>2</mn></msub><mi>/</mi><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>115</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mi>/</mi><mn>9</mn><mo>=</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">C_1 = C_2R_2/R_1 = 115\,\mathrm{pF}/9 = 12{,}8</annotation></semantics></math>
+pF; például 8–20 pF-os trimmer.</p>
+<p><strong>5.</strong> Legyen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">a = R_1C_1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">b = R_2C_2</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>2</mn></msub><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">k = R_1C_2 \ge 0</annotation></semantics></math>.
+Ekkor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><msqrt><mrow><mi>a</mi><mi>b</mi></mrow></msqrt><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>+</mo><mi>k</mi><mo>+</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo><mo>≤</mo><msqrt><mrow><mi>a</mi><mi>b</mi></mrow></msqrt><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Q = \sqrt{ab}/(a + k + b) \le \sqrt{ab}/(a + b)</annotation></semantics></math>.
+A számtani és mértani közép egyenlőtlensége szerint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>+</mo><mi>b</mi><mo>≥</mo><mn>2</mn><msqrt><mrow><mi>a</mi><mi>b</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">a + b \ge 2\sqrt{ab}</annotation></semantics></math>,
+ezért
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>≤</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">Q \le 1/2</annotation></semantics></math>,
+egyenlőség csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">a = b</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">k = 0</annotation></semantics></math>
+(elválasztott tagok) esetén lehet.</p>
+<p><strong>6.</strong></p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> rs, soros <span class="kw">in</span> ((<span class="fl">5.0</span>, <span class="fl">0.0</span>), (<span class="fl">5.0</span>, <span class="fl">47.0</span>)):</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    h <span class="op">=</span> szuro(<span class="fl">56e-6</span>, <span class="fl">47e-9</span>, rs<span class="op">=</span>rs <span class="op">+</span> soros).transfer(f, <span class="st">&quot;ki&quot;</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    y <span class="op">=</span> ac.db(h) <span class="op">-</span> ac.db(h[<span class="dv">0</span>])</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> <span class="bu">int</span>(np.argmax(y))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    hol <span class="op">=</span> units.fmt(f[k], <span class="st">&quot;Hz&quot;</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;R_S = </span><span class="sc">{</span>rs<span class="sc">:.0f}</span><span class="ss"> + </span><span class="sc">{</span>soros<span class="sc">:2.0f}</span><span class="ss"> Ω: legnagyobb </span><span class="sc">{</span>y[k]<span class="sc">:5.1f}</span><span class="ss"> dB, </span><span class="sc">{</span>hol<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>R_S = 5 +  0 Ω: legnagyobb  15.0 dB, 97.7 kHz
+R_S = 5 + 47 Ω: legnagyobb   0.0 dB, 1 kHz</code></pre>
+<p>A kis forrásellenállás miatt 15 dB-es rezonanciacsúcs jelenik meg; 47
+Ω soros ellenállással a forrás ismét kb. 50 Ω, a púp eltűnik.</p>
+<h4 data-number="12.4.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">12.4.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>80</mn></mrow><annotation encoding="application/x-tex">-80</annotation></semantics></math>
+dB/dekád.</li>
+<li>Az áteresztősávban nincs hullámosság, és a görbe a nulla frekvencián
+a lehető leglaposabb (nincs púp).</li>
+<li>Bessel, ha a jelalak (impulzus, él) számít; Csebisev, ha a
+meredekség a fő szempont, és a hullámosság és csengés elviselhető.</li>
+<li>A második tag terheli az elsőt, és két RC-tag mindig csillapított:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>≤</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">Q \le 0{,}5</annotation></semantics></math>.</li>
+<li>A tűrés okozta szórást: burkolót, eloszlást és a követelményt
+teljesítő példányok arányát.</li>
+</ol>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el037.html">← 12.3 Rezonancia, jóság és sávszűrők</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el039.html">13.1 A pn-átmenet és a dióda karakterisztikája →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

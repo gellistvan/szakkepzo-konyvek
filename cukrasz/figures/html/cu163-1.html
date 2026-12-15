@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bruttó–nettó bérkalkulátor</title>
+<title>Csokoládétorta árazás</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,17 +18,17 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="B">Bruttó bér</label><input id="B" type="range" min="200000" max="500000" step="5000" value="250000" aria-label="Bruttó bér"><output id="B_o" for="B"></output></div>
-<div class="row"><label for="hrs">Heti munkaidő</label><input id="hrs" type="range" min="10" max="40" step="1" value="25" aria-label="Heti munkaidő"><output id="hrs_o" for="hrs"></output></div>
-<div class="row"><label for="u25">25 év alatti (SZJA-mentes)</label><input id="u25" type="checkbox" aria-label="25 év alatti (SZJA-mentes)"></div>
-<div class="row"><label for="kids">Családi kedvezmény</label><select id="kids" aria-label="Családi kedvezmény"><option value="0" selected>nincs</option><option value="1">1 gyermek</option><option value="2">2 gyermek</option><option value="3">3 gyermek</option></select></div>
+<div class="row"><label for="choc">Étcsokoládé egységára</label><input id="choc" type="range" min="5000" max="12000" step="100" value="8000" aria-label="Étcsokoládé egységára"><output id="choc_o" for="choc"></output></div>
+<div class="row"><label for="hours">Munkaidő</label><input id="hours" type="range" min="1" max="4" step="0.25" value="2" aria-label="Munkaidő"><output id="hours_o" for="hours"></output></div>
+<div class="row"><label for="over">Rezsikulcs</label><input id="over" type="range" min="0" max="60" step="1" value="30" aria-label="Rezsikulcs"><output id="over_o" for="over"></output></div>
+<div class="row"><label for="h">Haszonkulcs</label><input id="h" type="range" min="0" max="150" step="1" value="80" aria-label="Haszonkulcs"><output id="h_o" for="h"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 620 310" role="img" aria-label="Csúszkákkal állítható halmozott oszlopdiagram a bruttó bér nettó, SZJA és TB részéről és a munkáltatói bérköltségről."></svg>
-<p class="small">Tanulási kulcsok (ellenőrizendők): SZJA 15 %, TB-járulék 18,5 %, szocho 13 %; családi adóalap-kedvezmény havonta 10 000 / 40 000 / 99 000 Ft 1 / 2 / 3 gyermeknél; garantált bérminimum 373 200 Ft, minimálbér 322 800 Ft (teljes munkaidőre, a részmunkaidőre arányosítva).</p>
+<svg id="v" viewBox="0 0 560 280" role="img" aria-label="Interaktív kalkulátor: csúszkák az étcsokoládé árához, munkaidőhöz, rezsikulcshoz és haszonkulcshoz; kijelzés az önköltségről, nettó és bruttó árról és a szeletárról"></svg>
+<p class="small">A fejezet példáiból: anyag 4 980 Ft + 0,34 kg étcsokoládé, bér 2 óra × 2 200 Ft, rezsi az anyag- és bérköltség arányában. Illusztratív árak, üzemenként ellenőrizendők.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"B":"Ft", "hrs":"óra"};
+const UN={"choc":"Ft/kg", "hours":"óra", "over":"%", "h":"%"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -40,34 +40,14 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const B=v.B, hrs=v.hrs, kids=v.kids, KED=[0,10000,40000,99000];      // családi adóalap-kedvezmény (tanulási érték, ellenőrizendő)
-const base=Math.max(0,B-KED[kids]), szja=v.u25===1?0:0.15*base, tb=0.185*B, net=B-szja-tb, szocho=0.13*B, cost=B+szocho;
-const minw=373200*hrs/40, minimal=322800*hrs/40, warn=B<minw;
-const X0=60,Y0=20,H=250,mx=Math.max(cost,330000)*1.05, sy=g=>Y0+H-g/mx*H;
-el("line",{x1:X0,y1:Y0+H,x2:X0+540,y2:Y0+H,stroke:css("--line")});
-el("line",{x1:X0,y1:Y0,x2:X0,y2:Y0+H,stroke:css("--line")});
-for(let g=0;g<=mx;g+=100000){el("line",{x1:X0,y1:sy(g),x2:X0+540,y2:sy(g),stroke:css("--grid"),"stroke-width":0.6});
-  el("text",{x:X0-6,y:sy(g)+4,"text-anchor":"end","font-size":11},fmt(g/1000,0)+" e");}
-const defs=document.createElementNS(NS,"defs");
-[["h1","45"],["h2","-45"]].forEach(p=>{const pt=document.createElementNS(NS,"pattern");pt.setAttribute("id",p[0]);pt.setAttribute("width","8");pt.setAttribute("height","8");pt.setAttribute("patternUnits","userSpaceOnUse");pt.setAttribute("patternTransform","rotate("+p[1]+")");
-  const l=document.createElementNS(NS,"line");l.setAttribute("x1","0");l.setAttribute("y1","0");l.setAttribute("x2","0");l.setAttribute("y2","8");l.setAttribute("stroke",css("--line"));l.setAttribute("stroke-width","2");pt.appendChild(l);defs.appendChild(pt);});
-FIG.svg.appendChild(defs);
-let y=0;
-[["nettó bér",net,"none"],["SZJA",szja,"url(#h1)"],["TB-járulék",tb,"url(#h2)"]].forEach(p=>{
-  if(p[1]>0){el("rect",{x:X0+40,y:sy(y+p[1]),width:110,height:sy(y)-sy(y+p[1]),fill:p[2],stroke:css("--line"),"stroke-width":1.5});
-  el("text",{x:X0+160,y:(sy(y)+sy(y+p[1]))/2+4,"font-size":11},p[0]+" "+fmt(p[1],0).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" Ft ("+fmt(p[1]/B*100,1)+" %)");}
-  y+=p[1];});
-el("rect",{x:X0+385,y:sy(B),width:110,height:sy(0)-sy(B),fill:css("--grid"),stroke:css("--line"),"stroke-width":1.5});
-el("rect",{x:X0+385,y:sy(cost),width:110,height:sy(B)-sy(cost),fill:css("--hl2"),"fill-opacity":0.5,stroke:css("--line"),"stroke-width":1.5});
-el("text",{x:X0+440,y:sy(B/2),"text-anchor":"middle","font-size":12},"bruttó bér");
-el("text",{x:X0+440,y:sy(B+szocho/2)+4,"text-anchor":"middle","font-size":11},"szocho 13 %");
-el("text",{x:X0+440,y:sy(cost)-6,"text-anchor":"middle","font-size":13,"font-weight":"bold"},fmt(cost,0).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" Ft");
-el("text",{x:X0+95,y:Y0+H+18,"text-anchor":"middle","font-size":12},"a bruttó bér felbontása");
-el("text",{x:X0+440,y:Y0+H+18,"text-anchor":"middle","font-size":12},"munkáltatói bérköltség");
-const f=x=>fmt(x,0).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" Ft";
-status("Bruttó "+f(B)+" → nettó <b>"+f(net)+"</b> ("+fmt(net/B*100,1)+" %), SZJA "+f(szja)+", TB "+f(tb)+"; munkáltatói bérköltség <b>"+f(cost)+"</b>."+
-  (warn?" <span class='bad'>Figyelem: a bruttó bér a "+fmt(hrs,0)+" órás munkaidőhöz arányos garantált bérminimum ("+f(minw)+") alatt van"+(B<minimal?" – a minimálbér ("+f(minimal)+") alatt is":"")+" (ellenőrizendő).</span>":"")+
-  " Alapállás: 250 000 Ft, kedvezmény nélkül → 166 250 / 282 500 Ft.");
+const mat=4980+0.34*v.choc, wage=v.hours*2200, cost=(mat+wage)*(1+v.over/100), net=cost*(1+v.h/100), br=net*1.27, sl=br/16;
+const B=[["Önköltség",cost],["Nettó ár",net],["Bruttó ár",br]], mx=Math.max(br,1);
+B.forEach((b,i)=>{const y=14+i*52;el("text",{x:20,y:y+22,"font-size":14},b[0]);
+ el("rect",{x:150,y:y,width:b[1]/mx*270,height:32,fill:css("--hl"),opacity:0.3+0.25*i,stroke:css("--line"),"stroke-width":1.4});
+ el("text",{x:430,y:y+22,"font-size":14,"font-weight":"bold"},fmt(b[1],0)+" Ft");});
+el("text",{x:20,y:200,"font-size":16,"font-weight":"bold"},"Szeletár (16 szelet): "+fmt(br/16,0)+" Ft");
+el("text",{x:20,y:230,"font-size":12,fill:css("--muted")},"Anyag "+fmt(mat,0)+" + bér "+fmt(wage,0)+" Ft, rezsi "+fmt(v.over,0)+" % → önköltség");
+status("Alapérték: csokoládé 8 000 Ft/kg, 2 óra, rezsi 30 %, haszonkulcs 80 % → önköltség 15 730 Ft, nettó 28 314 Ft, bruttó ≈ 35 960 Ft (a fejezet példája). ÁFA 27 %.");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

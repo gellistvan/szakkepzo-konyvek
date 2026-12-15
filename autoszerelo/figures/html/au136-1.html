@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Common rail visszafolyó mennyiség mérése</title>
+<title>Görgős fékpad működése</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,17 +18,17 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="t">Mérési idő (alapjárat)</label><input id="t" type="range" min="0" max="60" step="1" value="60" aria-label="Mérési idő (alapjárat)"><output id="t_o" for="t"></output></div>
-<div class="row"><label for="bad">Hibás injektor</label><select id="bad" aria-label="Hibás injektor"><option value="0">nincs</option><option value="1">1.</option><option value="2">2.</option><option value="3">3.</option><option value="4" selected>4. (1. példa)</option></select></div>
-<div class="row"><label for="lim">Gyártói határ (példa)</label><input id="lim" type="range" min="10" max="60" step="1" value="25" aria-label="Gyártói határ (példa)"><output id="lim_o" for="lim"></output></div>
-<div class="row"><label for="anim">Töltődés lejátszása</label><input id="anim" type="checkbox" aria-label="Töltődés lejátszása"></div>
+<div class="row"><label for="pf">Pedálerő</label><input id="pf" type="range" min="0" max="500" step="10" value="200" aria-label="Pedálerő"><output id="pf_o" for="pf"></output></div>
+<div class="row"><label for="N">Kerékterhelés (szemléltető)</label><input id="N" type="range" min="2000" max="6000" step="100" value="4000" aria-label="Kerékterhelés (szemléltető)"><output id="N_o" for="N"></output></div>
+<div class="row"><label for="mu">Tapadási tényező μ</label><input id="mu" type="range" min="0.3" max="0.9" step="0.05" value="0.7" aria-label="Tapadási tényező μ"><output id="mu_o" for="mu"></output></div>
+<div class="row"><label for="anim">Görgők forgása</label><input id="anim" type="checkbox" checked aria-label="Görgők forgása"></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 600 300" role="img" aria-label="Common rail injektorok visszafolyó mennyisége mérőhengerekben, idő és hibás injektor választásával"></svg>
-<p class="small">Az 1. példa adatai (20, 15, 18, 120 ml/perc; határ pl. 25 ml/perc) a fejezetből; a 4. injektor ép értéke (19 ml/perc) és a határ tanulási példa, ellenőrizendő a gyártói adatban. A mérés előtt gyártói nyomásmentesítés; a nagynyomású csöveket nem bontjuk.</p>
+<svg id="v" viewBox="0 0 600 300" role="img" aria-label="Görgős fékpad animáció: a görgők forognak, a pedálerő növelésére a fékerő nő, csúszáskor a tapintógörgő lekapcsolja a padot"></svg>
+<p class="small">Szemléltető modell: a pedálerő–fékerő áttétel (12) és a kerékterhelés kitalált tanulási értékek, nem mért adatok. A pad a fékerőt méri, nem a jármű lassulását; a határértékek és a sebesség gyártói/jogszabályi adat (ellenőrizendő).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"t":"s", "lim":"ml/perc"};
+const UN={"pf":"N", "N":"N", "mu":""};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -40,23 +40,29 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const base=[20,15,18,19], q=base.map((x,i)=>(+v.bad===i+1)?120:x);
-if(v.anim){if(!FIG.t0)FIG.t0=performance.now();const tt=Math.min(60,(performance.now()-FIG.t0)/1000*6);
-  document.getElementById("t").value=Math.round(tt);if(tt<60)setTimeout(draw,80);else{document.getElementById("anim").checked=false;FIG.t0=0;}}
-else FIG.t0=0;
-const t=+document.getElementById("t").value;
+if(v.anim&&!FIG.tm)FIG.tm=setInterval(draw,60);if(!v.anim&&FIG.tm){clearInterval(FIG.tm);FIG.tm=null;}
+const k=12, Fdem=v.pf*k, Fmax=v.mu*v.N, slip=Fdem>Fmax, F=slip?Fmax:Fdem;
+const ph=(v.anim&&!slip)?performance.now()/400:0;
 el("rect",{x:0,y:0,width:600,height:300,fill:"#fff"});
-const Y=ml=>260-ml*1.6;
-el("line",{x1:60,x2:565,y1:Y(v.lim*t/60),y2:Y(v.lim*t/60),stroke:"#000","stroke-dasharray":"6 4"});
-el("text",{x:598,y:Y(v.lim*t/60)+4,"font-size":11,"text-anchor":"end",fill:"#000"},"határ");
-q.forEach((r,i)=>{const x=90+i*120,ml=r*t/60,bad=r>v.lim;
-  el("rect",{x:x,y:Y(130),width:50,height:130*1.6,fill:"#fff",stroke:"#000"});
-  el("rect",{x:x,y:Y(ml),width:50,height:ml*1.6,fill:bad?"#c55a11":"#9cc3e6",stroke:"#000"});
-  el("text",{x:x+25,y:Y(ml)-6,"font-size":12,"text-anchor":"middle",fill:"#000","font-weight":bad?"bold":"normal"},fmt(ml,0)+" ml");
-  el("text",{x:x+25,y:282,"font-size":12,"text-anchor":"middle",fill:"#000"},(i+1)+". injektor");});
-const tot=q.reduce((s,x)=>s+x,0), bad=q.map((x,i)=>x>v.lim?(i+1)+".":null).filter(x=>x);
-status("Mérési idő: <b>"+t+" s</b> (a határ ennyi idő alatt "+fmt(v.lim*t/60,1)+" ml). Hengerenkénti visszafolyás: "+q.join(", ")+" ml/perc, összesen "+tot+" ml/perc. "+
-  (bad.length?"Határ fölött: <b>"+bad.join(", ")+" injektor</b> → belső tömítetlenség, a rail-nyomás esését okozhatja.":"Minden injektor a határ alatt."));
+const R1=(cx,cy,r,dir)=>{el("circle",{cx:cx,cy:cy,r:r,fill:"#ddd",stroke:"#000","stroke-width":2});
+  for(let i=0;i<6;i++){const a=dir*ph+i*Math.PI/3;el("line",{x1:cx,y1:cy,x2:cx+r*0.85*Math.cos(a),y2:cy+r*0.85*Math.sin(a),stroke:"#666"});}};
+R1(150,220,45,1);R1(290,220,45,1);
+// kerék
+el("circle",{cx:220,cy:130,r:80,fill:"#777",stroke:"#000","stroke-width":2});el("circle",{cx:220,cy:130,r:45,fill:"#fff",stroke:"#000"});
+for(let i=0;i<5;i++){const a=-ph*0.56+i*2*Math.PI/5;el("line",{x1:220,y1:130,x2:220+42*Math.cos(a),y2:130+42*Math.sin(a),stroke:"#000","stroke-width":3});}
+// tapintógörgő
+el("circle",{cx:220,cy:215,r:13,fill:slip?"#c55a11":"#fff",stroke:"#000","stroke-width":2});
+el("text",{x:220,y:290,"font-size":12,"text-anchor":"middle",fill:"#000"},"tapintógörgő: "+(slip?"CSÚSZÁS → lekapcsol":"kerék forog"));
+// erőnyíl
+const L=F/30;el("line",{x1:335,y1:200,x2:335,y2:200-L,stroke:"#c55a11","stroke-width":5});
+el("text",{x:345,y:200-L/2,"font-size":12,fill:"#000"},"F_f = "+fmt(F,0)+" N");
+// mutatós kijelző
+const cx=500,cy=150,r=70;el("circle",{cx:cx,cy:cy,r:r,fill:"#fff",stroke:"#000","stroke-width":2});
+const fr=Math.min(1,F/5400), a=Math.PI*(1.25-1.5*fr);
+el("line",{x1:cx,y1:cy,x2:cx+60*Math.cos(a),y2:cy-60*Math.sin(a),stroke:"#000","stroke-width":3});
+el("text",{x:cx,y:cy+40,"font-size":12,"text-anchor":"middle",fill:"#000"},"fékerő");
+el("text",{x:cx,y:cy+95,"font-size":12,"text-anchor":"middle",fill:"#000"},"max. tapadás: "+fmt(Fmax,0)+" N");
+status("Pedálerő "+fmt(v.pf,0)+" N → kért fékerő "+fmt(Fdem,0)+" N (szemléltető áttétel: 12 N/N). "+(slip?"<b>A fékerő elérte a tapadási határt (μ·N = "+fmt(Fmax,0)+" N): a kerék megcsúszik, a tapintógörgő leállítja a padot.</b>":"A görgő a kereket hajtja; a fék reakciónyomatékát az ingamotor erőmérő cellája méri: F_f = "+fmt(F,0)+" N."));
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

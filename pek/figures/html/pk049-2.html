@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rendelési pont és biztonsági tartalék</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="up">tervezett napi felhasználás</label><input id="up" type="range" min="60" max="140" step="5" value="90" aria-label="tervezett napi felhasználás"><output id="up_o" for="up"></output></div>
+<div class="row"><label for="Lp">tervezett szállítási idő</label><input id="Lp" type="range" min="1" max="5" step="1" value="2" aria-label="tervezett szállítási idő"><output id="Lp_o" for="Lp"></output></div>
+<div class="row"><label for="u">tényleges napi felhasználás</label><input id="u" type="range" min="60" max="140" step="5" value="90" aria-label="tényleges napi felhasználás"><output id="u_o" for="u"></output></div>
+<div class="row"><label for="L">tényleges szállítási idő</label><input id="L" type="range" min="1" max="5" step="1" value="2" aria-label="tényleges szállítási idő"><output id="L_o" for="L"></output></div>
+<div class="row"><label for="ss">biztonsági tartalék</label><input id="ss" type="range" min="0" max="150" step="5" value="60" aria-label="biztonsági tartalék"><output id="ss_o" for="ss"></output></div>
+<div class="row"><label for="q">rendelt mennyiség</label><input id="q" type="range" min="300" max="1000" step="50" value="600" aria-label="rendelt mennyiség"><output id="q_o" for="q"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 540 280" role="img" aria-label="Fűrészfog-diagram a lisztkészlet időbeli változásáról: a készlet a rendelési pont (240 kg) alatt rendelést indít, a szállítási idő végén felugrik; a biztonsági készlet vonalát a terv szerint nem éri el."></svg>
+<p class="small">Képletből számolt tanulási példa (a fejezet rendelésipont-képlete a TERVEZETT napi felhasználással és szállítási idővel: napi felhasználás × szállítási idő + biztonsági tartalék; a tényleges értékek eltérhetnek; raktárkapacitás 1000 kg). A készlet kezdetben a rendelt mennyiség és a biztonsági tartalék összege; a szállítás a szállítási idő végén érkezik. Nem mért adat.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"up":"kg/nap", "Lp":"nap", "u":"kg/nap", "L":"nap", "ss":"kg", "q":"kg"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const rop=v.up*v.Lp+v.ss, D=14, dt=0.05;
+let stock=v.q+v.ss, t=0, orderAt=null, pts=[], orders=[], arr=[], mn=stock;
+while(t<=D+1e-9){
+  if(orderAt!==null && t>=orderAt-1e-9){stock+=v.q;arr.push(t);orderAt=null;}
+  if(orderAt===null && stock<=rop){orderAt=t+v.L;orders.push(t);}
+  pts.push([t,stock]); mn=Math.min(mn,stock);
+  stock-=v.u*dt; t+=dt;
+}
+const X=t=>50+t*34, ymax=Math.max(1000,v.q+v.ss+50), Y=s=>230-Math.max(-60,s)*(200/ymax);
+el("line",{x1:X(0),y1:Y(0),x2:X(D),y2:Y(0),stroke:css("--line")});el("line",{x1:X(0),y1:Y(0),x2:X(0),y2:Y(ymax),stroke:css("--line")});
+for(let d=0;d<=D;d+=2)el("text",{x:X(d),y:Y(0)+15,"text-anchor":"middle","font-size":11},String(d));
+for(let s=0;s<=ymax;s+=200)el("text",{x:X(0)-6,y:Y(s)+4,"text-anchor":"end","font-size":11},String(s));
+el("text",{x:X(7),y:Y(0)+30,"text-anchor":"middle","font-size":12},"idő (nap)");
+el("line",{x1:X(0),y1:Y(rop),x2:X(D),y2:Y(rop),stroke:css("--hl"),"stroke-dasharray":"6 4"});
+el("text",{x:X(D),y:Y(rop)-4,"text-anchor":"end","font-size":11,fill:css("--hl")},"rendelési pont "+fmt(rop,0)+" kg");
+el("line",{x1:X(0),y1:Y(v.ss),x2:X(D),y2:Y(v.ss),stroke:css("--fg"),"stroke-dasharray":"2 4"});
+el("text",{x:X(D),y:Y(v.ss)-4,"text-anchor":"end","font-size":11},"biztonsági tartalék "+fmt(v.ss,0)+" kg");
+orders.forEach((o,i)=>{el("rect",{x:X(o),y:Y(ymax),width:v.L*34,height:Y(0)-Y(ymax),fill:css("--grid"),opacity:0.5});
+  el("line",{x1:X(o),y1:Y(ymax),x2:X(o),y2:Y(0),stroke:css("--hl2")});});
+let d="";pts.forEach((p,i)=>{d+=(i?"L":"M")+X(p[0])+" "+Y(p[1]);});
+el("path",{d:d,fill:"none",stroke:css("--line"),"stroke-width":2.4});
+if(mn<0){el("text",{x:X(D/2),y:Y(0)+46,"text-anchor":"middle","font-size":12,fill:css("--bad")},"KÉSZLETHIÁNY");}
+let msg="Rendelési pont (terv) = "+fmt(v.up,0)+" · "+fmt(v.Lp,0)+" + "+fmt(v.ss,0)+" = <b>"+fmt(rop,0)+" kg</b>. A készlet minimuma: <b>"+fmt(mn,0)+" kg</b>.";
+if(mn<0)msg+='<br><span class="bad">Készlethiány: a szállítás megérkezése előtt elfogy a liszt – növeld a biztonsági tartalékot, vagy a rendelési pontot.</span>';
+else if(mn<v.ss-v.u*dt-1e-6)msg+='<br><span class="bad">A készlet a biztonsági tartalék alá süllyed.</span>';
+else msg+="<br>A biztonsági tartalék épen marad.";
+if(v.q+v.ss>1000)msg+='<br><span class="bad">A készlet meghaladja az 1000 kg-os raktárkapacitást.</span>';
+status(msg);
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

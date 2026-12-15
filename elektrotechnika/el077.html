@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>24.3 Tápintegritás és hidegítés – Elektronika és
+elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz7">VII. RÉSZ – Tervezési szabályok és szabványok</a> › <a href="index.html#elch23">24 Jelintegritás és tápintegritás</a></p>
+<div class="links"><a class="prev" rel="prev" href="el076.html">← 24.2 Reflexió, lezárás és illesztés</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el078.html">25.1 Követelményektől a blokkdiagramig →</a></div>
+</nav>
+<h2 data-number="24.3" id="el077"><span
+class="header-section-number">24.3</span> Tápintegritás és
+hidegítés</h2>
+<p>Ebben az alfejezetben megtanulod, hogy</p>
+<ul>
+<li>kiszámítsd egy tápsín <strong>célimpedanciáját</strong> a
+megengedett feszültségingadozásból és a hirtelen áramváltozásból, és
+frekvenciatartományt rendelj hozzá;</li>
+<li><strong>kondenzátorkészletet</strong> válassz (nagyobb tároló és
+helyi kerámiák), és a tápháló impedanciagörbéjén ellenőrizd, a
+<strong>antirezonanciák</strong> csillapításával együtt;</li>
+<li>megmagyarázd, miért a kondenzátor
+<strong>hurokinduktivitása</strong> dönt az elhelyezésnél, és milyen
+kockázata van a ferrites „szigetelő” szűrőnek.</li>
+</ul>
+<p>A <strong>tápintegritás</strong> (power integrity) azt vizsgálja,
+hogy a tápfeszültség a fogyasztó lábán minden pillanatban elég közel
+marad-e a névleges értékhez.</p>
+<h3 data-number="24.3.1" id="motiváció"><span
+class="header-section-number">24.3.1</span> Motiváció</h3>
+<p>A szenzormodul +3V3 sínje legfeljebb 200 mA-t ad. A mikrovezérlő
+áramfelvétele munka közben ugrál (30 mA tipikus, 80 mA csúcs), a rádió-
+vagy kimeneti blokkok még nagyobb lépésekkel. Tegyük fel a
+legrosszabbat: a sínen az áram <strong>0,2 A-t ugrik 7 ns alatt</strong>
+(mintaadat). Ha az LDO-tól a fogyasztóig vezető huzalozás induktivitása
+csak 20 nH (néhány centiméternyi hurok, mintaadat), a feszültségesés</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>=</mo><mi>L</mi><mstyle displaystyle="true"><mfrac><mrow><mi mathvariant="normal">d</mi><mi>i</mi></mrow><mrow><mi mathvariant="normal">d</mi><mi>t</mi></mrow></mfrac></mstyle><mo>≈</mo><mn>20</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi></mrow><mo>⋅</mo><mstyle displaystyle="true"><mfrac><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">A</mi></mrow><mrow><mn>7</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow></mfrac></mstyle><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>57</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">\Delta U = L\dfrac{\mathrm{d}i}{\mathrm{d}t} \approx 20\,\mathrm{nH}\cdot\dfrac{0{,}2\,\mathrm{A}}{7\,\mathrm{ns}} \approx 0{,}57\,\mathrm{V}.</annotation></semantics></math></p>
+<p>A 3,3 V 17%-a tűnik el egy pillanatra: a vezérlő újraindulhat, és a
+ratiometrikus NTC-mérés (az ADC referenciája éppen ez a sín, lásd <a
+href="el062.html">DAC, PWM, feszültségreferenciák és ratiometrikus
+mérés</a>) zajos lesz. A szabályzó ilyen gyorsan nem tud közbelépni. A
+megoldás: töltést tárolunk <strong>közel</strong> a fogyasztóhoz. Ez a
+<strong>hidegítés</strong> (decoupling), az eszköze a <strong>hidegítő
+kondenzátor</strong>.</p>
+<h3 data-number="24.3.2" id="szemlélet"><span
+class="header-section-number">24.3.2</span> Szemlélet</h3>
+<h4 data-number="24.3.2.1" id="vízvezeték-víztartály-pohár"><span
+class="header-section-number">24.3.2.1</span> Vízvezeték, víztartály,
+pohár</h4>
+<p>Gondolj a tápfeszültségre úgy, mint a víznyomásra. A távoli szivattyú
+(szabályzó) sok vizet ad, de a hosszú csőben lévő víz tehetetlensége
+miatt lassan reagál. A ház tartálya (<strong>bulk</strong> kondenzátor,
+a nagyobb tároló) gyorsabb, a csap melletti kis edény (helyi
+<strong>MLCC</strong>, többrétegű kerámiakondenzátor) azonnal ad, de
+hamar kiürül. Mindegyik a következő, lassabb szintet „fedezi”, amíg az
+odaér. Az analógia határa: a kondenzátorok nem csak sorban töltődnek
+újra, hanem <strong>egymással rezeghetnek is</strong> – erre a víznél
+nincs jó kép, pedig ez a hidegítés legnagyobb csapdája.</p>
+<figure>
+<img src="assets/el077-diagram-1.png"
+alt="A +3V3 sín hidegítése - A nagy tároló a szabályzó közelében, a kis kerámiák a fogyasztó tápláb-párjaihoz tartoznak" />
+<figcaption aria-hidden="true">A +3V3 sín hidegítése - A nagy tároló a
+szabályzó közelében, a kis kerámiák a fogyasztó tápláb-párjaihoz
+tartoznak</figcaption>
+</figure>
+<p><strong>Gondolkodj előre:</strong> a fogyasztó hirtelen 200 mA-t kér.
+Az első néhány nanoszekundumban melyik forrás adja a töltést: a
+szabályzó, a 100 µF-os, vagy a 100 nF-os kondenzátorok? Miért?</p>
+<figure id="fig-el077-aramatadas">
+<div class="fig-interactive"><iframe src="figures/html/el077-aramatadas.html" title="Felül: az első 10 ns-ban főleg a 100 nF-os és 1 µF-os kondenzátorok adják az áramot, 100 ns körül veszi át a 100 µF-os polimer, 10 µs után a szabályzó; alul: a végső készlet legfeljebb 20 mV-ot esik, a csak 100 nF-os készlet 334 mV-ot és sokáig leng" loading="lazy" style="width:100%;border:0;height:610px"></iframe><noscript><img src="figures/img/el077-aramatadas.png" style="width:90.0%"
+alt="Felül: az első 10 ns-ban főleg a 100 nF-os és 1 µF-os kondenzátorok adják az áramot, 100 ns körül veszi át a 100 µF-os polimer, 10 µs után a szabályzó; alul: a végső készlet legfeljebb 20 mV-ot esik, a csak 100 nF-os készlet 334 mV-ot és sokáig leng" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el077-aramatadas.png" style="width:90.0%"
+alt="Felül: az első 10 ns-ban főleg a 100 nF-os és 1 µF-os kondenzátorok adják az áramot, 100 ns körül veszi át a 100 µF-os polimer, 10 µs után a szabályzó; alul: a végső készlet legfeljebb 20 mV-ot esik, a csak 100 nF-os készlet 334 mV-ot és sokáig leng" /></details></div>
+<figcaption>Az áramugrást fedező források árama és a sín feszültségének
+változása</figcaption>
+</figure>
+<p>A fenti ábra (logaritmikus időtengely!) megadja a választ: az elején
+a legkisebb induktivitású <strong>helyi</strong> kerámiák dolgoznak, 100
+ns körül a 100 µF-os polimer kondenzátor veszi át, és csak 10–20 µs-nál
+a szabályzó. A sorrendet nem a kapacitás, hanem az áramút
+<strong>induktivitása</strong> szabja meg: az áram az induktivitáson nem
+ugorhat. A negatív áram azt jelzi, hogy egy kondenzátor épp
+visszatöltődik egy másikból – ekkor leng a rendszer.</p>
+<h3 data-number="24.3.3" id="formalizmus"><span
+class="header-section-number">24.3.3</span> Formalizmus</h3>
+<h4 data-number="24.3.3.1" id="töltéstartalék"><span
+class="header-section-number">24.3.3.1</span> Töltéstartalék</h4>
+<p>Ha egy kondenzátor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">\Delta I</annotation></semantics></math>
+áramot
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>
+ideig egyedül fedez, a feszültsége
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>=</mo><mi mathvariant="normal">Δ</mi><mi>I</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>t</mi><mi>/</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">\Delta U = \Delta I\,\Delta t/C</annotation></semantics></math>-t
+esik (az ESR-t és ESL-t most nem nézzük):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>≥</mo><mstyle displaystyle="true"><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>I</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi></mrow></mfrac></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">C \ge \dfrac{\Delta I\,\Delta t}{\Delta U}.</annotation></semantics></math></p>
+<p>Mértékegység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">A</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">s</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">V</mi><mo mathvariant="normal">=</mo><mi mathvariant="normal">F</mi></mrow><annotation encoding="application/x-tex">\mathrm{A\cdot s/V = F}</annotation></semantics></math>.
+Ha a lassabb forrás 1 µs múlva segít, 0,2 A-hez és 99 mV-os eséshez
+legalább 2 µF kell; 10 µs-nál már 20 µF.</p>
+<h4 data-number="24.3.3.2" id="a-célimpedancia"><span
+class="header-section-number">24.3.3.2</span> A célimpedancia</h4>
+<p>A fogyasztó oldaláról nézve a tápháló (szabályzó, vezetékek,
+kondenzátorok) egy frekvenciafüggő <strong>impedancia</strong>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Z(f)</annotation></semantics></math>.
+Egy áramváltozás frekvenciaösszetevői feszültségingadozást keltenek:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>Z</mi><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>I</mi><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta U(f) = Z(f)\,\Delta I(f)</annotation></semantics></math>.</p>
+<p><strong>Definíció.</strong> A <strong>célimpedancia</strong> (target
+impedance) az a legnagyobb tápháló-impedancia, amely mellett a
+megengedett tranziens áram még nem okoz a megengedettnél nagyobb
+feszültségingadozást:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mi mathvariant="normal">Δ</mi><msub><mi>U</mi><mrow><mi>m</mi><mi>e</mi><mi>g</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>e</mi><mi>d</mi><mi>e</mi><mi>t</mi><mi>t</mi></mrow></msub></mrow><mrow><mi mathvariant="normal">Δ</mi><msub><mi>I</mi><mrow><mi>t</mi><mi>r</mi><mi>a</mi><mi>n</mi><mi>z</mi><mi>i</mi><mi>e</mi><mi>n</mi><mi>s</mi></mrow></msub></mrow></mfrac></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">Z_{\text{cél}} = \dfrac{\Delta U_{megengedett}}{\Delta I_{tranziens}}.</annotation></semantics></math></p>
+<p>Mértékegység: V/A = Ω. A követelmény:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">|</mo><mo>≤</mo><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub></mrow><annotation encoding="application/x-tex">|Z(f)| \le Z_{\text{cél}}</annotation></semantics></math>
+az egész érdekes frekvenciasávban.</p>
+<ul>
+<li>A <strong>megengedett ingadozás</strong> a fogyasztó tűréséből és a
+statikus hibákból marad; itt a 3,3 V 3%-a, 99 mV (tervezési
+döntés).</li>
+<li>A <strong>tranziens áram</strong> a hirtelen változás nagysága, nem
+a teljes fogyasztás; itt óvatosan a sín teljes 200 mA-es kerete.</li>
+<li>A <strong>felső frekvenciahatár</strong> az áramél gyorsaságából:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><msub><mi>t</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">f_{max} \approx 0{,}35/t_r</annotation></semantics></math>
+(<a href="el075.html">Felfutási idő, sávszélesség és távvezetékek</a>),
+7 ns-nál 50 MHz. Alul a szabályzó szabályozási tartománya zárja a
+sávot.</li>
+</ul>
+<p>Tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><mn>99</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">V</mi></mrow><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">A</mi><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">Z_{\text{cél}} = 99\,\mathrm{mV}/0{,}2\,\mathrm{A} \approx 0{,}5\,\mathrm{\Omega}</annotation></semantics></math>,
+a sáv 10 kHz–50 MHz. A kritérium <strong>szigorú</strong>: bármilyen
+áramalakra (akár egy éppen rezonáns frekvencián ismétlődőre is)
+garantál; egyetlen ugrásra gyakran kevesebb is elég lenne.</p>
+<h4 data-number="24.3.3.3" id="frekvenciasávok-ki-dolgozik-hol"><span
+class="header-section-number">24.3.3.3</span> Frekvenciasávok: ki
+dolgozik hol?</h4>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Frekvenciatartomány (nagyságrend)</th>
+<th>Ki tartja alacsonyan az impedanciát</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 – néhányszor 10 kHz</td>
+<td>a szabályzó (LDO, buck) visszacsatolása</td>
+</tr>
+<tr>
+<td>kb. 10 kHz – 1 MHz</td>
+<td><strong>bulk</strong> kondenzátor (µF-tól néhány száz µF-ig)</td>
+</tr>
+<tr>
+<td>kb. 1 – 100 MHz</td>
+<td>helyi MLCC-k (100 nF – 10 µF), kis hurokkal</td>
+</tr>
+<tr>
+<td>100 MHz fölött</td>
+<td>a tok és az IC belső kapacitása, a lap síkjai – a rajzon nem
+szabályozható</td>
+</tr>
+</tbody>
+</table>
+<p>A szabályzót itt egyszerű soros
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+modell helyettesíti (50 mΩ, 1 µH, mintamodell). Impedanciája
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><msup><mi>R</mi><mn>2</mn></msup><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mi>L</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{R^2 + (2\pi f L)^2}</annotation></semantics></math>,
+amely kb. 78 kHz-nél éri el a 0,5 Ω-ot: fölötte kondenzátor nélkül nem
+teljesül a cél. A valódi szabályzó viselkedése a szabályzóhuroktól és a
+kimeneti kondenzátortól függ (<a href="el056.html">Teljesítménymérleg,
+lineáris szabályzó és LDO</a>); mindig nézd meg az adatlap
+kondenzátor-követelményét.</p>
+<h4 data-number="24.3.3.4"
+id="valós-kondenzátorok-és-a-hurokinduktivitás"><span
+class="header-section-number">24.3.3.4</span> Valós kondenzátorok és a
+hurokinduktivitás</h4>
+<p>A soros
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>–ESR–ESL
+modellt, az önrezonanciát és a kapacitásvesztést az <a
+href="el025.html">A valós kondenzátor: ESR, ESL, önrezonancia,
+élettartam</a> alfejezet tárgyalja, ezeket nem ismételjük; itt csak az
+új tagot adjuk hozzá, a <strong>bekötés</strong> induktivitását:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mi>C</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>R</mi><mrow><mi>E</mi><mi>S</mi><mi>R</mi></mrow></msub><mo>+</mo><mi>j</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mi>L</mi><mo>−</mo><mstyle displaystyle="true"><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><mi>f</mi><mi>C</mi></mrow></mfrac></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mi>L</mi><mo>=</mo><msub><mi>L</mi><mrow><mi>E</mi><mi>S</mi><mi>L</mi></mrow></msub><mo>+</mo><msub><mi>L</mi><mtext mathvariant="normal">bekötés</mtext></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">Z_C(f) = R_{ESR} + j\left(2\pi f L - \dfrac{1}{2\pi f C}\right),\qquad L = L_{ESL} + L_{\text{bekötés}}.</annotation></semantics></math></p>
+<p>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+mindig a <strong>tényleges</strong> (DC-előfeszítés utáni) érték: a
+mintaadatok szerint a 22 µF-os X5R 3,3 V-on 13 µF, az 1 µF-os 0,7 µF, a
+100 nF-os 90 nF. (Ezek az <code>elkit.pdn</code> tápháló-modelljének
+mintaadatai. A <a href="el024.html">Kondenzátorfajták és
+dielektrikumok</a> alfejezetben használt <code>elkit.parts</code> görbe
+ugyanerre a 22 µF-ra 15,6 µF-ot ad; ez két külön mintamodell, valódi
+tervben a konkrét alkatrész adatlapja dönt, tartalékhoz pedig a kisebb
+értékkel érdemes számolni.)</p>
+<p>Magas frekvencián az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+az úr, és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+azonos kondenzátor párhuzamosan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>/</mi><mi>N</mi></mrow><annotation encoding="application/x-tex">L/N</annotation></semantics></math>-et
+ad. 50 MHz-en egy 100 nF-os ág
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi></mrow></mrow><annotation encoding="application/x-tex">L = 1\,\mathrm{nH}</annotation></semantics></math>)
+0,28 Ω, négy párhuzamosan 0,07 Ω.</p>
+<h4 data-number="24.3.3.5"
+id="antirezonancia-amikor-két-kondenzátor-rosszabb-mint-gondolnád"><span
+class="header-section-number">24.3.3.5</span> Antirezonancia: amikor két
+kondenzátor rosszabb, mint gondolnád</h4>
+<p>Két különböző ág között van egy frekvenciasáv, amelyben az egyik már
+induktív, a másik még kapacitív. Ekkor <strong>párhuzamos
+rezgőkört</strong> alkotnak (<a href="el037.html">Rezonancia, jóság és
+sávszűrők</a>), és az eredő impedancia <strong>csúcsot</strong> ad. Ez
+az <strong>antirezonancia</strong>. Közelítőleg ott van, ahol a két ág
+reaktanciája ellentett
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>X</mi><mn>1</mn></msub><mo>=</mo><mi>−</mi><msub><mi>X</mi><mn>2</mn></msub><mo>=</mo><mi>X</mi></mrow><annotation encoding="application/x-tex">X_1 = -X_2 = X</annotation></semantics></math>),
+a csúcs pedig</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><msub><mi>Z</mi><mtext mathvariant="normal">csúcs</mtext></msub><mo stretchy="false" form="prefix">|</mo><mo>≈</mo><mstyle displaystyle="true"><mfrac><msup><mi>X</mi><mn>2</mn></msup><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">|Z_{\text{csúcs}}| \approx \dfrac{X^2}{R_1 + R_2}.</annotation></semantics></math></p>
+<p>A veszteség (ESR) tehát <strong>csillapít</strong>: a nagyobb ESR
+alacsonyabb, szélesebb csúcsot ad. A „minél kisebb ESR, annál jobb” itt
+nem igaz.</p>
+<p>Ugyanez történik a <strong>szabályzó induktivitása és a bulk
+kondenzátor</strong> között. Ha az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+tápmodell és a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+kondenzátor soros veszteségeinek összege
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>,
+a csúcs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>≈</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msqrt><mrow><mi>L</mi><mi>C</mi></mrow></msqrt><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f \approx 1/(2\pi\sqrt{LC})</annotation></semantics></math>
+frekvencián</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><msub><mi>Z</mi><mtext mathvariant="normal">csúcs</mtext></msub><mo stretchy="false" form="prefix">|</mo><mo>≈</mo><mstyle displaystyle="true"><mfrac><mi>L</mi><mrow><mi>C</mi><mi>R</mi></mrow></mfrac></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">|Z_{\text{csúcs}}| \approx \dfrac{L}{C R}.</annotation></semantics></math></p>
+<p>A közelítés akkor jó, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>≪</mo><msqrt><mrow><mi>L</mi><mi>/</mi><mi>C</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">R \ll \sqrt{L/C}</annotation></semantics></math>.</p>
+<figure id="fig-el077-pdn-impedancia">
+<div class="fig-interactive"><iframe src="figures/html/el077-pdn-impedancia.html" title="Felül: csak 100 nF-okkal 48 Ω-os csúcs 265 kHz-en; 22 µF kerámiával 1,39 Ω csúcs 43 kHz-en; csillapított 22 µF-dal és polimer kondenzátorral a görbe a 0,5 Ω-os cél alatt marad. Alul: a polimer, az 1 µF, a 100 nF és a szabályzó ágai, valamint az eredő" loading="lazy" style="width:100%;border:0;height:600px"></iframe><noscript><img src="figures/img/el077-pdn-impedancia.png" style="width:90.0%"
+alt="Felül: csak 100 nF-okkal 48 Ω-os csúcs 265 kHz-en; 22 µF kerámiával 1,39 Ω csúcs 43 kHz-en; csillapított 22 µF-dal és polimer kondenzátorral a görbe a 0,5 Ω-os cél alatt marad. Alul: a polimer, az 1 µF, a 100 nF és a szabályzó ágai, valamint az eredő" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el077-pdn-impedancia.png" style="width:90.0%"
+alt="Felül: csak 100 nF-okkal 48 Ω-os csúcs 265 kHz-en; 22 µF kerámiával 1,39 Ω csúcs 43 kHz-en; csillapított 22 µF-dal és polimer kondenzátorral a görbe a 0,5 Ω-os cél alatt marad. Alul: a polimer, az 1 µF, a 100 nF és a szabályzó ágai, valamint az eredő" /></details></div>
+<figcaption>Tápháló-impedancia négy készlettel és a végső készlet
+ágai</figcaption>
+</figure>
+<p>A négy készlet tanulsága:</p>
+<ol type="1">
+<li><strong>Csak 4×100 nF:</strong> a szabályzó induktivitása és a 360
+nF rezonál, 265 kHz-en 48 Ω – a cél 97-szerese.</li>
+<li><strong>+ 22 µF kerámia:</strong> a csúcs 43 kHz-re kerül, de még
+1,39 Ω; a nagy, kis ESR-ű kerámia rosszul csillapított.</li>
+<li><strong>22 µF mellé 0,2 Ω soros veszteség</strong> (soros ellenállás
+vagy szándékosan nagyobb ESR), 1 µF-dal: 0,40 Ω, éppen megfelel. A túl
+nagy ellenállás már rontaná.</li>
+<li><strong>100 µF polimer + 1 µF + 4×100 nF:</strong> a legnagyobb
+érték 0,15 Ω – ez a <strong>végső készlet</strong>, tartalékkal.</li>
+</ol>
+<p>A „végső” itt a tápintegritás szempontját jelenti. A +3V3 sínt
+tápláló LDO (a fiktív XL3300, <a href="el065.html">Az adatlap
+olvasása</a>) a stabilitáshoz 1–47 µF tényleges kimeneti kapacitást
+enged meg (mintaadat), ezt a 100 µF-os készlet túllépi. A <a
+href="el081.html">Tervezési átvizsgálás és átadás a NYÁK-tervezésnek</a>
+éppen ezt találja meg, és a polimert 22 µF-osra (ESR kb. 60 mΩ) cseréli:
+a kapacitás tűréssel is (22·1,2 + az MLCC-k 12,4·1,2 µF ≈ 41 µF) a 47 µF
+alatt marad, és a célimpedancia még teljesül
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><mo stretchy="false" form="prefix">|</mo><mi>/</mi><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>89</mn></mrow><annotation encoding="application/x-tex">|Z|/Z_{\text{cél}} = 0{,}89</annotation></semantics></math>).
+Tanulság: az egyik blokk jó megoldása sértheti a szomszéd blokk
+korlátját.</p>
+<p><strong>Továbbvitt eredmény.</strong> A tápháló követelménye
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">|</mo><mo>≤</mo><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><mi mathvariant="normal">Δ</mi><msub><mi>U</mi><mrow><mi>m</mi><mi>e</mi><mi>g</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>e</mi><mi>d</mi><mi>e</mi><mi>t</mi><mi>t</mi></mrow></msub><mi>/</mi><mi mathvariant="normal">Δ</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">|Z(f)| \le Z_{\text{cél}} = \Delta U_{megengedett}/\Delta I</annotation></semantics></math>
+a sávban; a készletet a bulk (szabályzóval való antirezonancia,
+csillapítás), a helyi MLCC-k (darabszám az induktivitás miatt) és a
+közöttük lévő csúcsok vizsgálatával választjuk, a tényleges
+kapacitásokkal. Ezt a <a href="el079.html">Kapcsolási rajz konvenciói és
+a NYÁK-tervezőnek átadott kényszerek</a>, a <a
+href="el081.html">Tervezési átvizsgálás és átadás a
+NYÁK-tervezésnek</a>, az <a href="el082.html">1. záróprojekt: védett
+tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a> és a <a href="el083.html">2.
+záróprojekt: érzékelő-illesztő és mérőlánc</a> használja.</p>
+<h4 data-number="24.3.3.6" id="a-100-nf-minden-lábra-szabály"><span
+class="header-section-number">24.3.3.6</span> A „100 nF minden lábra”
+szabály</h4>
+<p>A szabály jó <strong>kiindulópont</strong>: a régebbi, nagyobb tokok
+idején a 100 nF körüli kerámia olcsó és nagyfrekvencián is jól
+használható érték volt, és a gyakorlat rögzült. Nem fizikai törvény. A
+mai kis tokokban egy 1 µF-os kondenzátor induktivitása alig nagyobb a
+100 nF-osénál, mégis tízszer annyi töltést tárol; a nagyfrekvenciás
+viselkedést a <strong>tok és a bekötés</strong> induktivitása adja, nem
+az érték. Követendő sorrend: (1) az IC adatlapja (értékek, darabszám,
+lábak); (2) a sín célimpedanciája; (3) a görbe ellenőrzése. Többféle
+érték keverése új antirezonanciákat is hozhat.</p>
+<h4 data-number="24.3.3.7" id="az-elhelyezés-a-hurok-a-lényeg"><span
+class="header-section-number">24.3.3.7</span> Az elhelyezés: a hurok a
+lényeg</h4>
+<figure id="fig-el077-hidegites-hurok">
+<img src="figures/img/el077-hidegites-hurok.png" style="width:95.0%"
+alt="Bal oldalon a kondenzátor közvetlenül a VDD és GND lábnál, 2,9 nH hurok és 72 mV esés; jobb oldalon távol, 31 nH hurok és 775 mV esés" />
+<figcaption>Hidegítő kondenzátor kis és nagy áramhurokkal</figcaption>
+</figure>
+<p>A gyors áram a kondenzátorból a VDD lábon be, a GND lábon ki, és
+vissza a kondenzátorba folyik. Ennek a <strong>huroknak</strong> a
+területe adja az induktivitást (<a href="el072.html">Földelési stratégiák és
+visszatérő áramutak</a>): <strong>a hurokterület a zaj
+antennája</strong>. Mintageometriával (huzalhurok becslése) 50 mA-es, 2
+ns-os ugrásnál a 2×1,5 mm-es hurok kb. 3 nH-t és 72 mV-ot, a 15×6 mm-es
+31 nH-t és 0,8 V-ot jelent. Ugyanaz a kondenzátor, más eredmény. Ezért
+elv: minden tápláb-párhoz a legrövidebb úton, saját, rövid
+GND-csatlakozással kerüljön a kondenzátor. A megvalósítás a
+NYÁK-tervezés dolga, a kapcsolási rajzon a <strong>követelményt</strong>
+rögzítjük.</p>
+<h4 data-number="24.3.3.8"
+id="ferrit-a-tápágban-sziget-és-rezonancia"><span
+class="header-section-number">24.3.3.8</span> Ferrit a tápágban: sziget
+és rezonancia</h4>
+<p>Zajra érzékeny analóg részt (referencia, érzékelő) gyakran
+ferritgyönggyel választanak le. A ferrit és a sziget kondenzátora
+rezgőkört alkot; ennek jelenségét, kiszámítását és csillapítását (a
+szűrő szemével) a <a href="el073.html">Zajszűrés: RC, LC, ferrit, közös
+módusú fojtó, árnyékolás</a> és a <a href="el037.html">Rezonancia, jóság
+és sávszűrők</a> a +3V3A analóg sínen már levezette, itt nem ismételjük.
+A tápintegritás szemével két dolog új: a sziget saját impedanciája a
+fogyasztók felől és a kondenzátorok elosztása.</p>
+<figure>
+<img src="assets/el077-diagram-2.png"
+alt="Ferrites analóg sziget csillapítással - R_d és C_d csillapítja az FB1–C1 rezgőkört; egyenáramon az ág nem fogyaszt" />
+<figcaption aria-hidden="true">Ferrites analóg sziget csillapítással -
+R_d és C_d csillapítja az FB1–C1 rezgőkört; egyenáramon az ág nem
+fogyaszt</figcaption>
+</figure>
+<p>A korábbi számítás (FB600 mintamodell 1,2 µH, 1 µF-os X7R tényleges
+0,95 µF) szerint csillapítás nélkül a sín zaja 149 kHz körül tízszeresre
+erősödik; az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>d</mi></msub><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_d = 1\,\mathrm{\Omega}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>d</mi></msub><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C_d = 10\,\mathrm{\mu F}</annotation></semantics></math>
+ág a csúcsot +0,6 dB-re fogja vissza, az 500 kHz-es kapcsolási
+frekvencián mindkét változat kb. 20 dB-t csillapít (a kondenzátor
+megválasztásáról: <a href="el027.html">Valós induktivitás és
+ferritgyöngy</a>).</p>
+<figure id="fig-el077-ferrit-sziget">
+<img src="figures/img/el077-ferrit-sziget.png" style="width:85.0%"
+alt="Csillapítás nélkül 149 kHz körül éles, 20 dB-es csúcs, utána meredek csillapítás; a csillapító ággal a csúcs 0,6 dB, 500 kHz felett a két görbe közel azonos" />
+<figcaption>Ferrites sziget átvitele csillapítás nélkül és
+csillapítva</figcaption>
+</figure>
+<p>A tápintegritás második kérdése a sziget <strong>saját
+impedanciája</strong> a fogyasztói felől: csillapítás nélkül a 10 kHz–50
+MHz sávban legfeljebb 9,2 Ω, csillapítva 0,91 Ω (lásd a kódot). Egy 5
+mA-es sziget-áramugrás mellett (mintaadat) a célimpedancia kb. 20 Ω,
+tehát ezt a csillapítatlan szűrő is teljesítené – mégis rossz, mert a
+<strong>sínről</strong> érkező zajt tízszeresre erősíti. Az átvitelt és
+az impedanciát külön kell ellenőrizni.</p>
+<p>A sziget azért is kellhet, mert a műveleti erősítő és a referencia
+<strong>tápfeszültség-elnyomása</strong> (PSRR, <a
+href="el051.html">Valós paraméterek: offset, zaj, sávszélesség, slew
+rate, stabilitás</a>) a frekvencia növekedtével romlik: a megahertzes
+tápzaj átjut a jelútra. Figyelj két dologra: ratiometrikus mérésnél az
+NTC-osztó és az ADC-referencia ugyanazon a (szigetelt) ágon legyen, és a
+ferrit DC-árama ne vigye telítésbe (<a href="el027.html">Valós
+induktivitás és ferritgyöngy</a>).</p>
+<p><strong>Továbbvitt eredmény.</strong> A kapcsolási rajzon rögzítendő
+hidegítési szabályok: (1) minden tápláb-pár kondenzátora a láb mellé
+rajzolva, megjegyzéssel („U1 VDD2 lábához, rövid hurok”); (2) érték,
+dielektrikum, névleges feszültség és a tényleges kapacitás; (3) bulk a
+szabályzó, illetve a belépési pont mellé, a csillapítás (ESR-tartomány
+vagy soros ellenállás) előírásával; (4) ferrit mögött helyi kondenzátor
+és csillapítás. A <a href="el079.html">Kapcsolási rajz konvenciói és a
+NYÁK-tervezőnek átadott kényszerek</a> ezt a kényszerlistába veszi, a <a
+href="el081.html">Tervezési átvizsgálás és átadás a NYÁK-tervezésnek</a>
+ellenőrzi.</p>
+<h3 data-number="24.3.4" id="kézi-számpélda-a-3v3-sín"><span
+class="header-section-number">24.3.4</span> Kézi számpélda: a +3V3
+sín</h3>
+<ol type="1">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mi>U</mi><mrow><mi>m</mi><mi>e</mi><mi>g</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>e</mi><mi>d</mi><mi>e</mi><mi>t</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>03</mn><mo>⋅</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>=</mo><mn>99</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">V</mi></mrow></mrow><annotation encoding="application/x-tex">\Delta U_{megengedett} = 0{,}03\cdot 3{,}3 = 99\,\mathrm{mV}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>I</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">A</mi></mrow><annotation encoding="application/x-tex">\Delta I = 0{,}2\,\mathrm{A}</annotation></semantics></math>,
+tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>495</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">Z_{\text{cél}} = 0{,}495\,\mathrm{\Omega}</annotation></semantics></math>.</li>
+<li>Sáv:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mn>7</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>50</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f_{max} = 0{,}35/7\,\mathrm{ns} = 50\,\mathrm{MHz}</annotation></semantics></math>.
+A magas végen a megengedett induktivitás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>≤</mo><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>495</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>14</mn><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi></mrow></mrow><annotation encoding="application/x-tex">L \le Z_{\text{cél}}/(2\pi f_{max}) = 0{,}495/(3{,}14\cdot 10^8) = 1{,}6\,\mathrm{nH}</annotation></semantics></math>.
+Egy 100 nF-os ág 1 nH-s: négy párhuzamosan 0,25 nH, bőven jó.</li>
+<li><strong>22 µF kerámiával</strong> (13 µF + 4×90 nF ≈ 13,4 µF;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>50</mn><mo>+</mo><mn>5</mn><mo>=</mo><mn>55</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R = 50 + 5 = 55\,\mathrm{m\Omega}</annotation></semantics></math>):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msqrt><mrow><mn>1</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">H</mi><mo>⋅</mo><mn>13</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">F</mi></mrow></msqrt><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>43</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f = 1/(2\pi\sqrt{1\,\mu\mathrm{H}\cdot 13{,}4\,\mu\mathrm{F}}) = 43\,\mathrm{kHz}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><mo stretchy="false" form="prefix">|</mo><mo>≈</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>13</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>055</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>36</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">|Z| \approx 10^{-6}/(13{,}4\cdot 10^{-6}\cdot 0{,}055) = 1{,}36\,\mathrm{\Omega}</annotation></semantics></math>
+– <strong>nem felel meg</strong> (a szimuláció 1,39 Ω-ot ad).</li>
+<li><strong>100 µF polimerrel</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>50</mn><mo>+</mo><mn>25</mn><mo>=</mo><mn>75</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R = 50 + 25 = 75\,\mathrm{m\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>≈</mo><mn>101</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">F</mi></mrow><annotation encoding="application/x-tex">C \approx 101\,\mu\mathrm{F}</annotation></semantics></math>):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>≈</mo><mn>16</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f \approx 16\,\mathrm{kHz}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><mo stretchy="false" form="prefix">|</mo><mo>≈</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>101</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>075</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>13</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">|Z| \approx 10^{-6}/(101\cdot 10^{-6}\cdot 0{,}075) = 0{,}13\,\mathrm{\Omega}</annotation></semantics></math>
+– megfelel (szimuláció: 0,15 Ω).</li>
+<li><strong>Kerámia-antirezonancia</strong> a 22 µF (13 µF, 1,8 nH, 5
+mΩ) és a 4×100 nF (360 nF, 0,25 nH, 7,5 mΩ) között, 5,94 MHz-en: a 4×100
+nF-os ág reaktanciája
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>2</mn><mi>π</mi><mi>f</mi><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi></mrow><mo>−</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>36</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">F</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">X = 2\pi f\cdot 0{,}25\,\mathrm{nH} - 1/(2\pi f\cdot 0{,}36\,\mu\mathrm{F})</annotation></semantics></math>,
+azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>009</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>074</mn><mo>=</mo><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>065</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">X = 0{,}009 - 0{,}074 = -0{,}065\,\mathrm{\Omega}</annotation></semantics></math>,
+a másik ágé
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>065</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">+0{,}065\,\mathrm{\Omega}</annotation></semantics></math>,
+így
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><mo stretchy="false" form="prefix">|</mo><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>065</mn><mn>2</mn></msup><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0125</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>34</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">|Z| \approx 0{,}065^2/0{,}0125 = 0{,}34\,\mathrm{\Omega}</annotation></semantics></math>.</li>
+</ol>
+<p>Józanész-ellenőrzés: a 20 µs körüli szabályzó-átvételhez 0,2 A és 99
+mV mellett kb. 40 µF-nyi töltés kellene – a 100 µF ezt bőven adja, a 13
+µF-os kerámia nem.</p>
+<h3 data-number="24.3.5" id="kód"><span
+class="header-section-number">24.3.5</span> Kód</h3>
+<p>A célimpedanciát és a három fontos készletet az
+<code>elkit.pdn</code> modullal számoljuk. A készleteket (a 100 µF, 22
+µF, 1 µF és 100 nF darabszámát) az <code>extra_elch23</code> modul
+<code>keszlet</code> függvénye adja:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> pdn</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch23 <span class="im">as</span> k</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>zt <span class="op">=</span> pdn.target_from_tolerance(<span class="fl">3.3</span>, k.TURES_3V3, k.DELTA_I)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>f <span class="op">=</span> pdn.log_frequencies(<span class="fl">1e3</span>, <span class="fl">5e8</span>, <span class="dv">300</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;Z_cél = </span><span class="sc">{</span>zt<span class="sc">:.3f}</span><span class="ss"> Ω, sáv: </span><span class="sc">{</span>k<span class="sc">.</span>F_PDN_MIN <span class="op">/</span> <span class="fl">1e3</span><span class="sc">:.0f}</span><span class="ss"> kHz – </span><span class="sc">{</span>k<span class="sc">.</span>F_PDN_MAX <span class="op">/</span> <span class="fl">1e6</span><span class="sc">:.0f}</span><span class="ss"> MHz&quot;</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, cfg <span class="kw">in</span> [(<span class="st">&quot;4x100n&quot;</span>, (<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">4</span>)), (<span class="st">&quot;22u+4x100n&quot;</span>, (<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">4</span>)),</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>                  (<span class="st">&quot;polimer+1u+4x100n&quot;</span>, (<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">4</span>))]:</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    br <span class="op">=</span> k.keszlet(<span class="op">*</span>cfg)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    ratio <span class="op">=</span> pdn.worst_ratio(br, zt, k.F_PDN_MIN, k.F_PDN_MAX, k.REG)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    peaks <span class="op">=</span> pdn.antiresonances(f, pdn.impedance(f, br, k.REG))</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    txt <span class="op">=</span> <span class="st">&quot;; &quot;</span>.join(<span class="ss">f&quot;</span><span class="sc">{</span>fp <span class="op">/</span> <span class="fl">1e3</span><span class="sc">:.0f}</span><span class="ss"> kHz </span><span class="sc">{</span>zp<span class="sc">:.2f}</span><span class="ss"> Ω&quot;</span> <span class="cf">for</span> fp, zp <span class="kw">in</span> peaks)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">:18s}</span><span class="ss"> max|Z|/Z_cél: </span><span class="sc">{</span>ratio<span class="sc">:5.2f}</span><span class="ss">; csúcs: </span><span class="sc">{</span>txt<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>Z_cél = 0.495 Ω, sáv: 10 kHz – 50 MHz
+4x100n             max|Z|/Z_cél: 86.06; csúcs: 265 kHz 48.27 Ω
+22u+4x100n         max|Z|/Z_cél:  2.80; csúcs: 43 kHz 1.39 Ω; 5935 kHz 0.34 Ω
+polimer+1u+4x100n  max|Z|/Z_cél:  0.31; csúcs: 15 kHz 0.15 Ω; 2268 kHz 0.12 Ω; 9397 kHz 0.07 Ω</code></pre>
+<p>Az első sorban a csúcs 48 Ω, vagyis a célimpedancia közel
+százszorosa; a <code>worst_ratio</code> ritkább rácson (100 pont/dekád)
+mintavételez, ezért ezt az éles csúcsot kissé alábecsüli (86 a 97
+helyett) – éles rezonanciánál sűrű rácsot használj. Az időtartományban a
+legnagyobb esés egy 0,2 A-es, 7 ns-os ugrásra:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, cfg <span class="kw">in</span> [(<span class="st">&quot;4x100n&quot;</span>, (<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">4</span>)), (<span class="st">&quot;22u+4x100n&quot;</span>, (<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">4</span>)),</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>                  (<span class="st">&quot;polimer+1u+4x100n&quot;</span>, (<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">4</span>))]:</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    t, du, i_agak, i_reg <span class="op">=</span> k.aramugras(k.keszlet(<span class="op">*</span>cfg))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    i <span class="op">=</span> du.argmin()</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">:18s}</span><span class="ss"> legnagyobb esés </span><span class="sc">{</span><span class="op">-</span>du[i] <span class="op">*</span> <span class="fl">1e3</span><span class="sc">:5.0f}</span><span class="ss"> mV, </span><span class="sc">{</span>t[i] <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:5.2f}</span><span class="ss"> µs-nál&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>4x100n             legnagyobb esés   334 mV,  0.95 µs-nál
+22u+4x100n         legnagyobb esés    56 mV,  6.02 µs-nál
+polimer+1u+4x100n  legnagyobb esés    20 mV, 15.91 µs-nál</code></pre>
+<p>A 22 µF-os készlet egy <strong>egyszeri</strong> ugrásra megfelel (56
+mV &lt; 99 mV), pedig az impedanciakritérium elutasítja. Nincs
+ellentmondás: ha a fogyasztó <strong>ismételten</strong>, éppen 43 kHz
+körül kapcsolja a 200 mA-t, a rezonancia felépül, és az ingadozás kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>39</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>127</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">A</mi><mo>≈</mo><mn>177</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">V</mi></mrow></mrow><annotation encoding="application/x-tex">1{,}39\,\mathrm{\Omega}\cdot 0{,}127\,\mathrm{A} \approx 177\,\mathrm{mV}</annotation></semantics></math>
+amplitúdójú lesz (a négyszög alapharmonikusával számolva). A
+célimpedancia az ilyen legrosszabb esetre tervez.</p>
+<p>A ferrites +3V3A sziget (átvitel a sín felől, ideális forrással, és
+impedancia a fogyasztó felől, a teljes +3V3 tápháló mögött):</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> parts</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>fb <span class="op">=</span> parts.ferrite(<span class="st">&quot;FB600&quot;</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>c1 <span class="op">=</span> parts.mlcc(<span class="st">&quot;1u_0603_X7R_25V&quot;</span>).capacitance(<span class="fl">3.3</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>cd <span class="op">=</span> parts.mlcc(<span class="st">&quot;10u_0805_X7R_16V&quot;</span>).capacitance(<span class="fl">3.3</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>local <span class="op">=</span> pdn.branch_impedance(f, pdn.Branch(<span class="st">&quot;C1&quot;</span>, c1, esr<span class="op">=</span><span class="fl">0.01</span>, esl<span class="op">=</span><span class="fl">0.7e-9</span>))</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>damp <span class="op">=</span> <span class="fl">1.0</span> <span class="op">+</span> pdn.branch_impedance(f, pdn.Branch(<span class="st">&quot;Cd&quot;</span>, cd, esr<span class="op">=</span><span class="fl">0.005</span>, esl<span class="op">=</span><span class="fl">0.8e-9</span>))</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>z_up <span class="op">=</span> fb.impedance(f) <span class="op">+</span> pdn.impedance(f, k.keszlet(), k.REG)        <span class="co"># ferrit + +3V3 sín</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>band <span class="op">=</span> (f <span class="op">&gt;=</span> k.F_PDN_MIN) <span class="op">&amp;</span> (f <span class="op">&lt;=</span> k.F_PDN_MAX)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, zc <span class="kw">in</span> [(<span class="st">&quot;csak 1 µF&quot;</span>, local),</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>                 (<span class="st">&quot;+ 1 Ω és 10 µF&quot;</span>, pdn.parallel_impedance(local, damp))]:</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    h <span class="op">=</span> np.<span class="bu">abs</span>(zc <span class="op">/</span> (zc <span class="op">+</span> fb.impedance(f)))</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> np.<span class="bu">abs</span>(pdn.parallel_impedance(zc, z_up))</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">:15s}</span><span class="ss"> átvitel max. </span><span class="sc">{</span><span class="dv">20</span> <span class="op">*</span> np<span class="sc">.</span>log10(h.<span class="bu">max</span>())<span class="sc">:5.1f}</span><span class="ss"> dB &quot;</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;(</span><span class="sc">{</span>f[h.argmax()] <span class="op">/</span> <span class="fl">1e3</span><span class="sc">:.0f}</span><span class="ss"> kHz), sziget |Z| max. </span><span class="sc">{</span>z[band]<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:4.2f}</span><span class="ss"> Ω&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>csak 1 µF       átvitel max.  20.0 dB (149 kHz), sziget |Z| max. 9.21 Ω
++ 1 Ω és 10 µF  átvitel max.   0.6 dB (72 kHz), sziget |Z| max. 0.91 Ω</code></pre>
+<h3 data-number="24.3.6" id="próbáld-ki"><span
+class="header-section-number">24.3.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>Impedancia-lap:</strong> nyomd meg a „4×100 nF”, majd a „+22
+µF” gombot. Hová vándorol a csúcs, és miért lefelé? Utána húzd fel a „22
+µF soros R” csúszkát 0-ról 1 Ω-ig: jósold meg, mi történik a csúccsal.
+Hol a legjobb? A kulcs:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mn>2</mn></msup><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">X^2/(R_1+R_2)</annotation></semantics></math>,
+de túl nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>-nél
+a kondenzátor „eltűnik” a hálózatból.</li>
+<li>A végső készletben növeld a <strong>bekötés induktivitását</strong>
+0,6 nH-ról 5 nH-ra, majd 10 nH-ra. Melyik frekvenciasáv romlik, és hány
+100 nF-os kell, hogy a célhoz viszonyított arány ismét 0,35 alatt
+legyen?</li>
+<li><strong>Áramanimáció:</strong> léptesd a végső készletet 1 ns-tól
+300 µs-ig, és figyeld, melyik ágon futnak a töltéspontok. Mikor veszi át
+a polimer, és mikor a szabályzó?</li>
+<li>Válts a „csak 4×100 nF” készletre: milyen frekvenciával leng a sín,
+és mi köze ennek az impedancialapon látott csúcshoz?</li>
+</ol>
+<h3 data-number="24.3.7" id="tipikus-hibák"><span
+class="header-section-number">24.3.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Tünet:</strong> időnként újraindul a vezérlő, ha a kimenetek
+kapcsolnak. <strong>Ok:</strong> a táplábakhoz nincs helyi kondenzátor,
+vagy hosszú a hurok. <strong>Javítás:</strong> minden VDD–GND párhoz
+kondenzátor, rövid bekötéssel, a rajzon előírva.</li>
+<li><strong>Tünet:</strong> a „több kondenzátor” után nagyobb a zaj egy
+adott frekvencián. <strong>Ok:</strong> antirezonancia a különböző
+értékek vagy a tápvezeték és a bulk között. <strong>Javítás:</strong>
+impedanciagörbét számolni, csillapítani (ESR), nem vakon darabszámot
+növelni.</li>
+<li><strong>Tünet:</strong> a ferrit beépítése után zajosabb az ADC.
+<strong>Ok:</strong> a ferrit–kondenzátor rezonancia (itt 50–150 kHz
+körül) erősíti a sín zavarait. <strong>Javítás:</strong> csillapító
+RC-ág, más ferrit, vagy ferrit nélküli közvetlen táplálás.</li>
+<li><strong>Tünet:</strong> a számítás szerint megfelelő készlet a
+valóságban kevés. <strong>Ok:</strong> névleges kapacitással számoltál,
+a DC-bias elvitte a felét. <strong>Javítás:</strong> tényleges kapacitás
+az adatlap görbéjéből.</li>
+<li><strong>Tünet:</strong> az LDO gerjed. <strong>Ok:</strong> a
+stabilitáshoz előírt ESR-tartományt vagy minimális kapacitást a
+hidegítőkészlet megváltoztatta. <strong>Javítás:</strong> az LDO
+adatlapjának kondenzátor-feltételeit a teljes készletre
+ellenőrizni.</li>
+</ul>
+<h3 data-number="24.3.8" id="önellenőrzés"><span
+class="header-section-number">24.3.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mit jelent a célimpedancia, és milyen két adatból számolod?</li>
+<li>Miért a helyi kis kondenzátor adja az első nanoszekundumokban az
+áramot, és nem a nagy?</li>
+<li>Mi az antirezonancia, és hogyan hat rá az ESR?</li>
+<li>Miért nem fizikai törvény a „100 nF minden lábra”?</li>
+<li>Mi dönti el egy hidegítő kondenzátor nagyfrekvenciás
+hatásosságát?</li>
+<li>Mi a ferrit + kondenzátor sziget kockázata?</li>
+</ol>
+<h3 data-number="24.3.9" id="feladatok"><span
+class="header-section-number">24.3.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Egy 5 V-os sínen 5% ingadozás engedett, a
+tranziens áram 0,5 A. Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><annotation encoding="application/x-tex">Z_{\text{cél}}</annotation></semantics></math>?
+Mely frekvencián éri el ezt egyetlen 2 nH-s induktivitás?</li>
+<li><strong>(A)</strong> 30 nH tápvezetéken 0,1 A-es ugrás 3 ns alatt.
+Mekkora az esés?</li>
+<li><strong>(B)</strong> 100 MHz-ig
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">Z_{\text{cél}} = 0{,}5\,\mathrm{\Omega}</annotation></semantics></math>
+(antirezonanciáktól most tekintsünk el). Hány párhuzamos MLCC kell, ha
+egy ág induktivitása 1 nH? Hány, ha a rossz bekötéssel 3 nH?</li>
+<li><strong>(B)</strong> Becsüld meg az 1 µF (0,7 µF, 1,05 nH, 12 mΩ) és
+a 4×100 nF (360 nF, 0,25 nH, 7,5 mΩ) közötti antirezonancia
+frekvenciáját és csúcsát.</li>
+<li><strong>(B)</strong> Egy szabályzó modellje 100 mΩ + 2 µH. Mellé 47
+µF polimert teszel (ESR 30 mΩ). Becsüld a csúcsot és a frekvenciáját.
+Megfelel-e 0,5 Ω-os célnak?</li>
+<li><strong>(C, kód)</strong> A +5V sínre
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">Z_{\text{cél}} = 0{,}5\,\mathrm{\Omega}</annotation></semantics></math>,
+10 kHz–50 MHz, ugyanaz a szabályzómodell) válassz készletet a
+<code>pdn.choose_decoupling</code> mohó algoritmusával. Mit ellenőriznél
+még, mielőtt a rajzra írod?</li>
+<li><strong>(C)</strong> Írd meg a kényszerlista tételeit a mikrovezérlő
+(U1, négy VDD-láb) és a +3V3A analóg sziget hidegítésére úgy, hogy a
+NYÁK-tervező félreérthetetlenül megvalósíthassa.</li>
+</ol>
+<h3 data-number="24.3.10" id="rövid-összefoglaló"><span
+class="header-section-number">24.3.10</span> Rövid összefoglaló</h3>
+<p>A gyors áramugrásokat a fogyasztó közelében tárolt töltés fedezi; a
+sorrendet az áramút induktivitása szabja meg: helyi MLCC, bulk, végül a
+szabályzó. A tápháló követelménye
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">|</mo><mo>≤</mo><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><mi mathvariant="normal">Δ</mi><mi>U</mi><mi>/</mi><mi mathvariant="normal">Δ</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">|Z(f)| \le Z_{\text{cél}} = \Delta U/\Delta I</annotation></semantics></math>
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><msub><mi>t</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">0{,}35/t_r</annotation></semantics></math>-ig
+terjedő sávban. A kondenzátor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>–ESR–ESL
+lánc a tényleges (DC-bias utáni) kapacitással; párhuzamos ágak között,
+illetve a szabályzó induktivitása és a bulk között antirezonancia
+keletkezik, amelyet a veszteség (ESR, soros ellenállás) csillapít. A
+„100 nF minden lábra” kiindulópont, nem törvény. Az elhelyezésnél a
+hurokterület a döntő. A ferrites sziget csillapítás nélkül rezonálhat. A
+kapcsolási rajzon az értéket, a helyet és a csillapítást is
+rögzítjük.</p>
+<h3 data-number="24.3.11" id="megoldások"><span
+class="header-section-number">24.3.11</span> Megoldások</h3>
+<h4 data-number="24.3.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">24.3.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>A megengedett legnagyobb tápháló-impedancia: a megengedett
+feszültségingadozás és a tranziens áram hányadosa.</li>
+<li>Mert a legkisebb a hurokinduktivitása, és az induktivitáson az áram
+nem ugorhat.</li>
+<li>Két ág (vagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>)
+párhuzamos rezonanciája, impedanciacsúccsal; nagyobb ESR
+csillapítja.</li>
+<li>Az érték helyett a tok és a bekötés induktivitása számít magas
+frekvencián; a szükséges darabszámot és értéket az IC adatlapja és a
+célimpedancia adja.</li>
+<li>Az ESL és a bekötés együttes (hurok-) induktivitása.</li>
+<li>A ferrit induktivitása és a kondenzátor rezonál, és a zajt
+erősítheti; csillapítás kell, és a ferrit egyenáramú telítésére is
+figyelni.</li>
+</ol>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">A</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">Z_{\text{cél}} = 0{,}25\,\mathrm{V}/0{,}5\,\mathrm{A} = 0{,}5\,\mathrm{\Omega}</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mi>Z</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>L</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>2</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>40</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f = Z/(2\pi L) = 0{,}5/(2\pi\cdot 2\cdot 10^{-9}) = 40\,\mathrm{MHz}</annotation></semantics></math>.</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>=</mo><mn>30</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi></mrow><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">A</mi><mi>/</mi><mn>3</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi></mrow><annotation encoding="application/x-tex">\Delta U = 30\,\mathrm{nH}\cdot 0{,}1\,\mathrm{A}/3\,\mathrm{ns} = 1\,\mathrm{V}</annotation></semantics></math>.</p>
+<p><strong>3.</strong> 1 nH: egy ág
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>π</mi><mo>⋅</mo><msup><mn>10</mn><mn>8</mn></msup><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>63</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">2\pi\cdot 10^8\cdot 10^{-9} = 0{,}63\,\mathrm{\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≥</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>63</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>26</mn></mrow><annotation encoding="application/x-tex">N \ge 0{,}63/0{,}5 = 1{,}26</annotation></semantics></math>,
+tehát <strong>2</strong>. 3 nH:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>88</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">1{,}88\,\mathrm{\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≥</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">N \ge 3{,}8</annotation></semantics></math>,
+tehát <strong>4</strong>. Háromszoros induktivitáshoz háromszoros
+darabszám kell; a felfelé kerekítés miatt itt 2-ről 4-re nő.</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>s</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>36</mn><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>06</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>238</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">F</mi></mrow><annotation encoding="application/x-tex">C_s = 0{,}7\cdot 0{,}36/1{,}06 = 0{,}238\,\mu\mathrm{F}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>s</mi></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>30</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi></mrow></mrow><annotation encoding="application/x-tex">L_s = 1{,}30\,\mathrm{nH}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msqrt><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>⋅</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>38</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>7</mn></mrow></msup></mrow></msqrt><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>9</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f = 1/(2\pi\sqrt{1{,}3\cdot 10^{-9}\cdot 2{,}38\cdot 10^{-7}}) = 9{,}1\,\mathrm{MHz}</annotation></semantics></math>.
+A 4×100 nF-os ág:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0143</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0486</mn><mo>=</mo><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>034</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">X = 0{,}0143 - 0{,}0486 = -0{,}034\,\mathrm{\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><mo stretchy="false" form="prefix">|</mo><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>034</mn><mn>2</mn></msup><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0195</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>060</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">|Z| \approx 0{,}034^2/0{,}0195 = 0{,}060\,\mathrm{\Omega}</annotation></semantics></math>.
+(A teljes készlet görbéjén ez a csúcs 9,4 MHz-nél 0,07 Ω.)</p>
+<p><strong>5.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msqrt><mrow><mn>2</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>⋅</mo><mn>47</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow></msqrt><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>16</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f = 1/(2\pi\sqrt{2\cdot 10^{-6}\cdot 47\cdot 10^{-6}}) = 16{,}4\,\mathrm{kHz}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><mo stretchy="false" form="prefix">|</mo><mo>≈</mo><mi>L</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mi>R</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>2</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>47</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>13</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>33</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">|Z| \approx L/(CR) = 2\cdot 10^{-6}/(47\cdot 10^{-6}\cdot 0{,}13) = 0{,}33\,\mathrm{\Omega}</annotation></semantics></math>:
+a becslés szerint megfelel. (A feltétel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>≪</mo><msqrt><mrow><mi>L</mi><mi>/</mi><mi>C</mi></mrow></msqrt><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>21</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R \ll \sqrt{L/C} = 0{,}21\,\mathrm{\Omega}</annotation></semantics></math>
+csak nagyjából teljesül, ezért szimulációval ellenőrizendő.)</p>
+<p><strong>6.</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>zt5 <span class="op">=</span> pdn.target_from_tolerance(<span class="fl">5.0</span>, <span class="fl">0.05</span>, <span class="fl">0.5</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>sel <span class="op">=</span> pdn.choose_decoupling(zt5, k.F_PDN_MIN, k.F_PDN_MAX, regulator<span class="op">=</span>k.REG)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(sel.table())</span></code></pre></div>
+<pre class="text"><code>kondenzátor            db   C/db (F)    SRF (MHz)
+1 uF 0402               1       7e-07        5.87
+100 uF polimer          1      0.0001       0.252
+max |Z|/Z_cél = 0.52 → megfelel</code></pre>
+<p>A mohó algoritmus csak az impedanciakritériumot nézi, és a
+legkevesebb alkatrész közelébe jut. Ellenőrizni kell még: az IC-k
+adatlapi hidegítési előírásait (táplábankénti kondenzátor akkor is, ha
+az impedanciagörbe nélküle jó), a tényleges kapacitást 5 V-on (a minta
+c_effective 3,3 V-ra vonatkozik), a feszültség- és hőmérsékleti
+tartalékot, a polimer hullámáramát, a bekötés valós induktivitását és a
+szabályzó stabilitási feltételeit.</p>
+<p><strong>7.</strong> Példa (a tápintegritási készletre; az LDO
+kapacitáskorlátja miatt a C1 az átvizsgálás után 22 µF): „C1 (100 µF
+polimer, ≥ 10 V, ESR 15–40 mΩ): a U2 LDO kimenetéhez. C2 (1 µF X7R,
+0402): U1 VDD1 mellé. C3–C6 (100 nF X7R, 0402): U1 VDD1…VDD4
+lábpáronként egy, a lábtól a legrövidebb úton, saját GND-átvezetéssel, a
+hurok nem megy át más vezetéken. FB1 (≥ 600 Ω @ 100 MHz, névleges áram ≥
+0,5 A) a +3V3 és +3V3A között; mögötte C7 (1 µF X7R) a referencia
+lábánál, és R1 (1 Ω) soros C8 (10 µF X7R) a sziget belépésénél.
+NTC-osztó és ADC-referencia a +3V3A-ról.” Az értékek és határok a
+számításból és az adatlapokból; a <a href="el079.html">Kapcsolási rajz
+konvenciói és a NYÁK-tervezőnek átadott kényszerek</a> adja a
+formát.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el076.html">← 24.2 Reflexió, lezárás és illesztés</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el078.html">25.1 Követelményektől a blokkdiagramig →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

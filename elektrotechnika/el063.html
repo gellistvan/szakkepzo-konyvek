@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>20.3 Oszcillátorok, kristályok és órajel – Elektronika és
+elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz6">VI. RÉSZ – Tápellátás és vegyes jelű áramkörök</a> › <a href="index.html#elch19">20 Vegyes jelű áramkörök</a></p>
+<div class="links"><a class="prev" rel="prev" href="el062.html">← 20.2 DAC, PWM, feszültségreferenciák és ratiometrikus mérés</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el064.html">20.4 Érzékelők illesztése és a jelút hibaköltségvetése →</a></div>
+</nav>
+<h2 data-number="20.3" id="el063"><span
+class="header-section-number">20.3</span> Oszcillátorok, kristályok és
+órajel</h2>
+<h3 data-number="20.3.1" id="motiváció"><span
+class="header-section-number">20.3.1</span> Motiváció</h3>
+<p>A szenzormodul mikrovezérlője minden lépését egy
+<strong>órajel</strong> (clock) ütemezi. Ha a soros porton küld adatot,
+a két fél órájának néhány ezrelék–százalék pontossággal egyeznie kell (a
+pontos határ az adatlapból: ellenőrizendő). Ha a modul időbélyeggel
+naplóz, napi néhány másodperc eltérés már zavaró. Egy egyszerű villogó
+vagy figyelmeztető hang viszont pontos frekvencia nélkül is
+megteszi.</p>
+<p>Honnan jön a periodikus jel? <strong>Oszcillátorból</strong>: olyan
+áramkörből, amely bemenő jel nélkül, a tápfeszültségből állandó
+frekvenciájú rezgést állít elő.</p>
+<p><strong>Tanulási célok.</strong> A fejezet végére meg tudsz tervezni
+egy Schmitt-triggeres RC-oszcillátort, meg tudod becsülni a tűrésből
+adódó frekvenciaszórást, kiszámolod egy Pierce-oszcillátor
+terhelőkondenzátorait, átszámolod a ppm-pontosságot időhibára, és érted,
+mi a jitter.</p>
+<h3 data-number="20.3.2" id="szemlélet"><span
+class="header-section-number">20.3.2</span> Szemlélet</h3>
+<p>Egy hintát akkor lehet mozgásban tartani, ha minden lengésben a
+megfelelő pillanatban lökünk rajta egy kicsit. Az oszcillátor ugyanezt
+csinálja: a kimenet egy részét <strong>visszavezeti</strong> a saját
+bemenetére úgy, hogy az a rezgést erősítse. Két elv van a
+gyakorlatban:</p>
+<ul>
+<li><strong>Relaxációs oszcillátor</strong>: egy kondenzátor tölt, amíg
+elér egy felső küszöböt; ekkor a kapcsolás átbillen, a kondenzátor kisül
+egy alsó küszöbig, és kezdődik elölről. Olyan, mint egy kád, amelyet egy
+automata felváltva tölt és ereszt, két jelzés között.</li>
+<li><strong>Rezonátoros oszcillátor</strong>: a frekvenciát egy nagyon
+éles rezonancia (kristály, kerámia rezonátor, LC-kör) szabja meg, az
+erősítő csak pótolja a veszteséget. Ez a hinta-analógia: a hinta saját
+üteme számít, a lökő csak energiát ad.</li>
+</ul>
+<figure id="fig-el063-relaxacios">
+<div class="fig-interactive"><iframe src="figures/html/el063-relaxacios.html" title="Négy képkocka a kapcsolásról áramnyíllal, alattuk a kondenzátor feszültsége a felső és alsó küszöb között ingázik" loading="lazy" style="width:100%;border:0;height:435px"></iframe><noscript><img src="figures/img/el063-relaxacios.png" style="width:100.0%"
+alt="Négy képkocka a kapcsolásról áramnyíllal, alattuk a kondenzátor feszültsége a felső és alsó küszöb között ingázik" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el063-relaxacios.png" style="width:100.0%"
+alt="Négy képkocka a kapcsolásról áramnyíllal, alattuk a kondenzátor feszültsége a felső és alsó küszöb között ingázik" /></details></div>
+<figcaption>Schmitt-triggeres RC-oszcillátor négy pillanata: az áram
+iránya és a kondenzátorfeszültség a két küszöb között</figcaption>
+</figure>
+<p><strong>Gondolkodj előre:</strong> mi történik a frekvenciával, ha a
+Schmitt-trigger <strong>hiszterézise</strong> (a két küszöb távolsága)
+kisebb lesz? Tippelj, mielőtt a képletet látod.</p>
+<h3 data-number="20.3.3" id="formalizmus"><span
+class="header-section-number">20.3.3</span> Formalizmus</h3>
+<h4 data-number="20.3.3.1"
+id="mikor-rezeg-egy-visszacsatolt-kapcsolás"><span
+class="header-section-number">20.3.3.1</span> Mikor rezeg egy
+visszacsatolt kapcsolás</h4>
+<p><strong>Definíció.</strong> A <strong>hurokerősítés</strong> (loop
+gain)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mi>ω</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">T(j\omega)</annotation></semantics></math>:
+a jel egyszer körbejár a visszacsatolt hurkon, és ennyiszeresére
+változik (nagyság és fázis, lásd <a href="el033.html">Komplex számok,
+fazor és impedancia</a>).</p>
+<p>A <strong>Barkhausen-feltétel</strong> szemléletesen: állandósult,
+szinuszos rezgés akkor maradhat fenn, ha egy kör után a jel ugyanolyan
+nagy és ugyanabban a fázisban ér vissza:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo stretchy="false" form="prefix">(</mo><mi>j</mi><msub><mi>ω</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">|</mo><mo>=</mo><mn>1</mn><mo>,</mo><mspace width="2.0em"></mspace><mrow><mi>arg</mi><mo>&#8289;</mo></mrow><mi>T</mi><mo stretchy="false" form="prefix">(</mo><mi>j</mi><msub><mi>ω</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mn>0</mn><mo>∘</mo></msup><mspace width="0.222em"></mspace><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">vagy</mtext><mspace width="0.222em"></mspace><msup><mn>360</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">|T(j\omega_0)| = 1, \qquad \arg T(j\omega_0) = 0^\circ \ (\text{vagy}\ 360^\circ)</annotation></semantics></math></p>
+<p>Az induláshoz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo stretchy="false" form="prefix">|</mo><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">|T| &gt; 1</annotation></semantics></math>
+kell (a zajból felépül a rezgés), majd a nemlinearitás (a táp korlátja)
+csökkenti az átlagos erősítést 1-re. A feltétel szükséges, de nem mindig
+elégséges: a frekvenciát az a pont adja, ahol a fázis teljesül. (A
+visszacsatolás stabilitásáról bővebben:
+advanced-books/adv-control-theory.)</p>
+<h4 data-number="20.3.3.2" id="schmitt-triggeres-rc-oszcillátor"><span
+class="header-section-number">20.3.3.2</span> Schmitt-triggeres
+RC-oszcillátor</h4>
+<p>Az <strong>invertáló Schmitt-trigger</strong> két küszöbbel kapcsol:
+ha a bemenete
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub><annotation encoding="application/x-tex">U_{T+}</annotation></semantics></math>
+fölé megy, a kimenet alacsony lesz, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>T</mi><mo>−</mo></mrow></msub><annotation encoding="application/x-tex">U_{T-}</annotation></semantics></math>
+alá, magas. Különbségük a <strong>hiszterézis</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>H</mi></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>−</mo></mrow></msub></mrow><annotation encoding="application/x-tex">U_H = U_{T+} - U_{T-}</annotation></semantics></math>
+(<a href="el052.html">Komparátor, hiszterézis és aktív szűrők</a>).</p>
+<figure>
+<img src="assets/el063-diagram-1.png"
+alt="RC-oszcillátor invertáló Schmitt-triggerrel - a kimenet R1-en át tölti és süti C1-et" />
+<figcaption aria-hidden="true">RC-oszcillátor invertáló
+Schmitt-triggerrel - a kimenet R1-en át tölti és süti C1-et</figcaption>
+</figure>
+<p>A kondenzátor exponenciálisan közelít a kimeneti feszültséghez. Az
+RC-válasz általános időképlete (<a href="el029.html">RC és RL
+töltés–kisütés, időállandó</a>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mi>τ</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mfrac><mrow><msub><mi>U</mi><mtext mathvariant="normal">vég</mtext></msub><mo>−</mo><msub><mi>U</mi><mtext mathvariant="normal">kezd</mtext></msub></mrow><mrow><msub><mi>U</mi><mtext mathvariant="normal">vég</mtext></msub><mo>−</mo><msub><mi>U</mi><mtext mathvariant="normal">cél</mtext></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">t = \tau\ln\frac{U_{\text{vég}} - U_{\text{kezd}}}{U_{\text{vég}} - U_{\text{cél}}}</annotation></semantics></math></p>
+<p>Töltéskor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">vég</mtext></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{\text{vég}} = U_{OH}</annotation></semantics></math>
+(magas kimenet),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">kezd</mtext></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>−</mo></mrow></msub></mrow><annotation encoding="application/x-tex">U_{\text{kezd}} = U_{T-}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub></mrow><annotation encoding="application/x-tex">U_{\text{cél}} = U_{T+}</annotation></semantics></math>;
+kisütéskor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">vég</mtext></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>L</mi></mrow></msub><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">U_{\text{vég}} = U_{OL} \approx 0</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>H</mi></msub><mo>=</mo><mi>R</mi><mi>C</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mfrac><mrow><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>−</mo></mrow></msub></mrow><mrow><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>t</mi><mi>L</mi></msub><mo>=</mo><mi>R</mi><mi>C</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mfrac><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub><msub><mi>U</mi><mrow><mi>T</mi><mo>−</mo></mrow></msub></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>f</mi><mo>=</mo><mfrac><mn>1</mn><mrow><msub><mi>t</mi><mi>H</mi></msub><mo>+</mo><msub><mi>t</mi><mi>L</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">t_H = RC\ln\frac{U_{OH} - U_{T-}}{U_{OH} - U_{T+}}, \qquad
+t_L = RC\ln\frac{U_{T+}}{U_{T-}}, \qquad f = \frac{1}{t_H + t_L}</annotation></semantics></math></p>
+<p>Szavakkal: a frekvencia fordítva arányos
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math>-vel,
+a küszöbök arányától logaritmikusan függ. Kisebb hiszterézis → rövidebb
+utak → <strong>nagyobb</strong> frekvencia. Ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{OH} = U_{be}</annotation></semantics></math>
+és a küszöbök pont
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">U_{be}/3</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">2U_{be}/3</annotation></semantics></math>,
+akkor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mn>2</mn><mi>R</mi><mi>C</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>2</mn><mo>≈</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>39</mn><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">T_p = 2RC\ln 2 \approx 1{,}39RC</annotation></semantics></math>,
+függetlenül a tápfeszültségtől. A képlet akkor érvényes, ha a kapu
+kimeneti ellenállása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>-hez
+képest kicsi, a bemenet árama elhanyagolható,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+jóval nagyobb a bemeneti kapacitásnál, és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+messze van a kapu határától.</p>
+<p><strong>555-típusú időzítő.</strong> Ez a régi, ma is gyártott IC
+belül két komparátort tartalmaz, a küszöbei a táp 1/3-a és 2/3-a, ezért
+a periódus a tápfeszültségtől független. Astabil kapcsolásban (ideális
+elemekkel)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>H</mi></msub><mo>=</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>2</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>A</mi></msub><mo>+</mo><msub><mi>R</mi><mi>B</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>C</mi></mrow><annotation encoding="application/x-tex">t_H = \ln 2\,(R_A + R_B)C</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>L</mi></msub><mo>=</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>2</mn><mspace width="0.167em"></mspace><msub><mi>R</mi><mi>B</mi></msub><mi>C</mi></mrow><annotation encoding="application/x-tex">t_L = \ln 2\,R_BC</annotation></semantics></math>,
+így a kitöltés mindig 50% fölött van.</p>
+<h4 data-number="20.3.3.3"
+id="pierce-oszcillátor-kvarckristállyal"><span
+class="header-section-number">20.3.3.3</span> Pierce-oszcillátor
+kvarckristállyal</h4>
+<p>A kvarckristály ekvivalens kapcsolása soros
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mi>m</mi></msub><annotation encoding="application/x-tex">L_m</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>m</mi></msub><annotation encoding="application/x-tex">C_m</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>m</mi></msub><annotation encoding="application/x-tex">R_m</annotation></semantics></math>
+ág, párhuzamosan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>0</mn></msub><annotation encoding="application/x-tex">C_0</annotation></semantics></math>
+(<a href="el028.html">Transzformátor, csatolt tekercsek és
+kristályok</a>). A soros rezonancia
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>s</mi></msub><annotation encoding="application/x-tex">f_s</annotation></semantics></math>
+és a párhuzamos
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>p</mi></msub><annotation encoding="application/x-tex">f_p</annotation></semantics></math>
+közötti keskeny sávban a kristály <strong>induktívan</strong>
+viselkedik, és jósága több tízezer, ezért a frekvencia nagyon
+stabil.</p>
+<p>A mikrovezérlők <strong>Pierce-oszcillátort</strong> használnak: egy
+invertáló erősítő, a kristály, két <strong>terhelőkondenzátor</strong>
+(load capacitor), egy visszacsatoló ellenállás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>F</mi></msub><annotation encoding="application/x-tex">R_F</annotation></semantics></math>
+(megaohmos, gyakran az IC-ben van; az invertert a lineáris tartományban
+tartja), és sokszor egy soros ellenállás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>.</p>
+<figure id="fig-el063-pierce">
+<div class="fig-interactive"><iframe src="figures/html/el063-pierce.html" title="Inverter, kristály, két terhelőkondenzátor és szaggatott vonallal a szórt kapacitás; alatta ppm-görbék három szórt kapacitásra" loading="lazy" style="width:100%;border:0;height:460px"></iframe><noscript><img src="figures/img/el063-pierce.png" style="width:92.0%"
+alt="Inverter, kristály, két terhelőkondenzátor és szaggatott vonallal a szórt kapacitás; alatta ppm-görbék három szórt kapacitásra" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el063-pierce.png" style="width:92.0%"
+alt="Inverter, kristály, két terhelőkondenzátor és szaggatott vonallal a szórt kapacitás; alatta ppm-görbék három szórt kapacitásra" /></details></div>
+<figcaption>Pierce-oszcillátor a szórt kapacitással, és a
+frekvenciaeltérés a terhelőkondenzátorok függvényében</figcaption>
+</figure>
+<p>Az inverter 180°-ot fordít, a kristály és a két kondenzátor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>-alakú
+hálózata a másik 180°-ot adja: teljesül a fázisfeltétel.</p>
+<p><strong>Definíció.</strong> A kristály
+<strong>terhelőkapacitása</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>L</mi></msub><annotation encoding="application/x-tex">C_L</annotation></semantics></math>
+az a kapacitás, amelyet az oszcillátor „mutat” a kristálynak, és
+amellyel a gyártó a névleges frekvenciát hitelesíti.</p>
+<p>A kristály szemszögéből a két kondenzátor a földön át
+<strong>sorba</strong> kapcsolódik, és ezekhez jön a vezetékek, lábak és
+bemenetek <strong>szórt kapacitása</strong> (stray capacitance)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mtext mathvariant="normal">szórt</mtext></msub><annotation encoding="application/x-tex">C_{\text{szórt}}</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>L</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>C</mi><mn>1</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>+</mo><msub><mi>C</mi><mn>2</mn></msub></mrow></mfrac><mo>+</mo><msub><mi>C</mi><mtext mathvariant="normal">szórt</mtext></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>C</mi><mn>2</mn></msub><mo>=</mo><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>C</mi><mi>L</mi></msub><mo>−</mo><msub><mi>C</mi><mtext mathvariant="normal">szórt</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_L = \frac{C_1C_2}{C_1 + C_2} + C_{\text{szórt}}, \qquad C_1 = C_2 =
+2\left(C_L - C_{\text{szórt}}\right)</annotation></semantics></math></p>
+<p>(A második alak az egyforma kondenzátorok esete.)</p>
+<p>A szórt kapacitás a NYÁK-on múlik; a tervben jellemzően néhány pF-ot
+veszünk fel (feltevés), és a gyártói alkalmazási jegyzet módszerével
+ellenőrizzük. Ha a tényleges
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>L</mi></msub><annotation encoding="application/x-tex">C_L</annotation></semantics></math>
+eltér, a frekvencia elhúzódik:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>L</mi></msub><mo>=</mo><msub><mi>f</mi><mi>s</mi></msub><msqrt><mrow><mn>1</mn><mo>+</mo><msub><mi>C</mi><mi>m</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mn>0</mn></msub><mo>+</mo><msub><mi>C</mi><mi>L</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">f_L = f_s\sqrt{1 + C_m/(C_0 + C_L)}</annotation></semantics></math>.
+Kisebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>L</mi></msub><annotation encoding="application/x-tex">C_L</annotation></semantics></math>
+→ magasabb frekvencia.</p>
+<p><strong>Meghajtási szint</strong> (drive level): a kristályban
+disszipált teljesítmény; ha túl nagy, a kristály gyorsan öregszik vagy
+károsodik. Szinuszos feszültségre a szokásos becslés (ellenőrizendő:
+gyártói alkalmazási jegyzet)</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>≈</mo><mfrac><mrow><msub><mi>R</mi><mi>m</mi></msub><msup><mrow><mo stretchy="true" form="prefix">[</mo><mi>π</mi><mi>f</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mi>L</mi></msub><mo>+</mo><msub><mi>C</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>U</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow><mn>2</mn></msup></mrow><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">P_D \approx \frac{R_m\left[\pi f\,(C_L + C_0)\,U_{pp}\right]^2}{2}</annotation></semantics></math></p>
+<p>ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>m</mi></msub><annotation encoding="application/x-tex">R_m</annotation></semantics></math>
+a soros veszteségi ellenállás (adatlapon ESR). Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+ezt csökkenti; kiindulási hüvelykujjszabály
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>S</mi></msub><mo>≈</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_S \approx 1/(2\pi fC_2)</annotation></semantics></math>
+(ellenőrizendő: gyártói alkalmazási jegyzet).</p>
+<p><strong>Indulási tartalék.</strong> Az inverter a kristály felől
+nézve <strong>negatív ellenállásnak</strong> látszik: energiát ad be.
+Akkor indul biztosan, ha ennek nagysága többszöröse az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>m</mi></msub><annotation encoding="application/x-tex">R_m</annotation></semantics></math>
+veszteségnek. Ezzel egyenértékű a <strong>meredekség</strong>
+(transzkonduktancia,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>m</mi></msub><annotation encoding="application/x-tex">g_m</annotation></semantics></math>:
+a kimeneti áram változása a bemeneti feszültségre) kritikus értéke
+(ellenőrizendő: gyártói oszcillátortervezési jegyzet):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mrow><mi>m</mi><mo>,</mo><mtext mathvariant="normal">krit</mtext></mrow></msub><mo>=</mo><mn>4</mn><msub><mi>R</mi><mi>m</mi></msub><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mn>0</mn></msub><mo>+</mo><msub><mi>C</mi><mi>L</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">tartalék</mtext><mo>=</mo><mfrac><msub><mi>g</mi><mi>m</mi></msub><msub><mi>g</mi><mrow><mi>m</mi><mo>,</mo><mtext mathvariant="normal">krit</mtext></mrow></msub></mfrac><mo>≥</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">g_{m,\text{krit}} = 4R_m\,(2\pi f)^2\,(C_0 + C_L)^2, \qquad
+\text{tartalék} = \frac{g_m}{g_{m,\text{krit}}} \ge 5</annotation></semantics></math></p>
+<p>(Az ötszörös tartalék hüvelykujjszabály.) Mértékegység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">F</mi><mi>/</mi><mi mathvariant="normal">s</mi><mo>=</mo><mi mathvariant="normal">S</mi></mrow><annotation encoding="application/x-tex">\mathrm{F}/\mathrm{s} = \mathrm{S}</annotation></semantics></math>,
+ezért
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Ω</mi><mo>⋅</mo><msup><mi mathvariant="normal">S</mi><mn>2</mn></msup><mo>=</mo><mi mathvariant="normal">S</mi></mrow><annotation encoding="application/x-tex">\Omega\cdot\mathrm{S}^2 = \mathrm{S}</annotation></semantics></math>.
+A nagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>L</mi></msub><annotation encoding="application/x-tex">C_L</annotation></semantics></math>
+és a nagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>m</mi></msub><annotation encoding="application/x-tex">R_m</annotation></semantics></math>
+<strong>rontja</strong> az indulást. A 32,768 kHz-es
+<strong>órakvarc</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>32768</mn><mo>=</mo><msup><mn>2</mn><mn>15</mn></msup></mrow><annotation encoding="application/x-tex">32768 = 2^{15}</annotation></semantics></math>,
+így 15 felezéssel pontosan 1 Hz) nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>m</mi></msub><annotation encoding="application/x-tex">R_m</annotation></semantics></math>-je
+és az alacsony fogyasztású oszcillátor kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>m</mi></msub><annotation encoding="application/x-tex">g_m</annotation></semantics></math>-je
+miatt különösen érzékeny.</p>
+<h4 data-number="20.3.3.4" id="pontosság-hőfokfüggés-öregedés"><span
+class="header-section-number">20.3.3.4</span> Pontosság, hőfokfüggés,
+öregedés</h4>
+<p><strong>Definíció.</strong> A <strong>ppm</strong> (parts per
+million) milliomodrész:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">eltérés</mtext><mo>=</mo><msup><mn>10</mn><mn>6</mn></msup><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>f</mi><mi>/</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">\text{eltérés} = 10^6\,\Delta f/f</annotation></semantics></math>
+ppm.</p>
+<p>Az időhiba
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>=</mo><mtext mathvariant="normal">ppm</mtext><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>⋅</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t = \text{ppm}\cdot10^{-6}\cdot t</annotation></semantics></math>.
+Egy nap 86 400 s, tehát 1 ppm napi 86 ms. Összetevők (mintaadatok egy
+kristályra): kezdeti ±20 ppm, hőfokfüggés ±30 ppm, öregedés ±3 ppm/év.
+Összehasonlításul egy beépített RC-oszcillátor ±1%-a (adatlapfüggő) 10
+000 ppm. Köztük van a <strong>kerámia rezonátor</strong> (jellemzően
+néhány ezer ppm, adatlapfüggő). A <strong>MEMS-oszcillátor</strong> és a
+kész <strong>oszcillátormodul</strong> tápból digitális órajelet ad,
+külső kondenzátorok nélkül.</p>
+<p>Az órakvarc hőfokfüggése parabola:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>f</mi><mi>/</mi><mi>f</mi><mo>≈</mo><mi>−</mi><mi>k</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>−</mo><msub><mi>T</mi><mn>0</mn></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\Delta f/f \approx -k\,(T - T_0)^2</annotation></semantics></math></p>
+<p>Tipikus értékek:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>034</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">/</mi><msup><mi mathvariant="normal">K</mi><mn mathvariant="normal">2</mn></msup></mrow></mrow><annotation encoding="application/x-tex">k \approx 0{,}034\,\mathrm{ppm/K^2}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mn>0</mn></msub><mo>≈</mo><mn>25</mn></mrow><annotation encoding="application/x-tex">T_0 \approx 25</annotation></semantics></math>
+°C (adatlapfüggő).</p>
+<figure id="fig-el063-pontossag">
+<img src="figures/img/el063-pontossag.png" style="width:95.0%"
+alt="Bal oldalon lefelé nyíló parabola ppm-ben, jobb oldalon meredek és lapos jelél zajsávval és időablakkal" />
+<figcaption>Órakvarc hőfokparabolája és a jitter eredete: ugyanaz a zaj
+lassú élnél nagyobb időbizonytalanság</figcaption>
+</figure>
+<h4 data-number="20.3.3.5" id="jitter-és-órajel-eloszlás"><span
+class="header-section-number">20.3.3.5</span> Jitter és
+órajel-eloszlás</h4>
+<p><strong>Definíció.</strong> <strong>Jitter</strong>: az órajel
+éleinek véletlen időbeli ingadozása a helyükhöz képest. A
+frekvenciatartományban ugyanez a <strong>fáziszaj</strong>.</p>
+<p>A fő ok: zaj a kapcsolási küszöbnél. Ha a küszöbön a jel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}u/\mathrm{d}t</annotation></semantics></math>
+meredekséggel halad át, és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>z</mi></msub><annotation encoding="application/x-tex">u_z</annotation></semantics></math>
+effektív értékű zaj ül rajta, az átlépés ideje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>t</mi></msub><mo>≈</mo><msub><mi>u</mi><mi>z</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">|</mo><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">\sigma_t \approx u_z/|\mathrm{d}u/\mathrm{d}t|</annotation></semantics></math>-vel
+bizonytalan. <strong>A gyors él kevesebb jittert ad</strong> – de több
+zavart sugároz (<a href="el070.html">Az EMC alapjai: forrás, csatolás,
+vevő</a>). Ha egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mrow><mi>j</mi><mi>e</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">f_{jel}</annotation></semantics></math>
+frekvenciájú jelet ilyen órával mintavételezünk, a jel–zaj viszony
+legfeljebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">N</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><mi>−</mi><mn>20</mn><mrow><mi>lg</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mrow><mi>j</mi><mi>e</mi><mi>l</mi></mrow></msub><msub><mi>σ</mi><mi>t</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SNR} = -20\lg(2\pi f_{jel}\sigma_t)</annotation></semantics></math>
+(<a href="el061.html">Mintavétel, kvantálás és ADC</a>).</p>
+<p>Az órajel-eloszlás szabályai (elvként): rövid vezeték, egy forrás–egy
+terhelés (több terheléshez órajel-puffer), soros lezáró ellenállás a
+forrásnál, ha a vezeték „hosszú” a felfutási időhöz képest (<a
+href="el076.html">Reflexió, lezárás és illesztés</a>), és hidegítés
+közvetlenül az oszcillátor tápján. A kristály a rajzon kényszert kap: a
+lehető legközelebb az IC-hez, rövid hurokkal, zajos jelektől távol, és a
+rajzon rögzítve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>L</mi></msub><annotation encoding="application/x-tex">C_L</annotation></semantics></math>,
+a legnagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>m</mi></msub><annotation encoding="application/x-tex">R_m</annotation></semantics></math>
+és a meghajtási korlát (<a href="el079.html">Kapcsolási rajz konvenciói
+és a NYÁK-tervezőnek átadott kényszerek</a>).</p>
+<p><strong>Továbbvitt eredmény.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>L</mi></msub><mo>=</mo><msub><mi>C</mi><mn>1</mn></msub><msub><mi>C</mi><mn>2</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mn>1</mn></msub><mo>+</mo><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><msub><mi>C</mi><mtext mathvariant="normal">szórt</mtext></msub></mrow><annotation encoding="application/x-tex">C_L = C_1C_2/(C_1 + C_2) + C_{\text{szórt}}</annotation></semantics></math>;
+a ppm-pontosság közvetlenül időhibává számolható; a jitter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>t</mi></msub><mo>≈</mo><msub><mi>u</mi><mi>z</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">|</mo><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">\sigma_t \approx u_z/|\mathrm{d}u/\mathrm{d}t|</annotation></semantics></math>,
+ezért az órajel élei egyszerre időzítési és EMC-kérdés.</p>
+<h3 data-number="20.3.4" id="kézi-számpélda"><span
+class="header-section-number">20.3.4</span> Kézi számpélda</h3>
+<p><strong>1. Schmitt-oszcillátor 1 kHz-re.</strong> Mintaadat 3,3 V-on:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">U_{T+} = 1{,}9</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>T</mi><mo>−</mo></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">U_{T-} = 1{,}2</annotation></semantics></math>
+V.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mfrac><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow></mfrac><mo>=</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>405</mn><mo>,</mo><mspace width="2.0em"></mspace><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mfrac><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow></mfrac><mo>=</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>583</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>460</mn></mrow><annotation encoding="application/x-tex">\ln\frac{3{,}3 - 1{,}2}{3{,}3 - 1{,}9} = \ln 1{,}5 = 0{,}405, \qquad
+\ln\frac{1{,}9}{1{,}2} = \ln 1{,}583 = 0{,}460</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mi>R</mi><mi>C</mi><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>865</mn></mrow><annotation encoding="application/x-tex">T_p = RC\cdot0{,}865</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">f = 1</annotation></semantics></math>
+kHz-hez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>156</mn></mrow><annotation encoding="application/x-tex">RC = 1{,}156</annotation></semantics></math>
+ms.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">C = 100</annotation></semantics></math>
+nF-dal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>11</mn><mtext mathvariant="normal">,</mtext><mn>56</mn></mrow><annotation encoding="application/x-tex">R = 11{,}56</annotation></semantics></math>
+kΩ → E96: <strong>11,5 kΩ</strong>; ekkor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>H</mi></msub><mo>=</mo><mn>466</mn></mrow><annotation encoding="application/x-tex">t_H = 466</annotation></semantics></math>
+µs,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>L</mi></msub><mo>=</mo><mn>528</mn></mrow><annotation encoding="application/x-tex">t_L = 528</annotation></semantics></math>
+µs,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>1005</mn></mrow><annotation encoding="application/x-tex">f = 1005</annotation></semantics></math>
+Hz, kitöltés 47%. Józanész:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math>
+kb. 1 ms, a frekvencia kb. 1 kHz nagyságrend.</p>
+<p>Tűrés: ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mi>…</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">U_{T+} = 1{,}7 \dots 2{,}1</annotation></semantics></math>
+V és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>H</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>…</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">U_H = 0{,}5 \dots 0{,}9</annotation></semantics></math>
+V (mintaadat),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+±1%,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+±5%, a legrosszabb eset kb. 680–1510 Hz. A hiszterézis a domináns tag;
+pontos frekvenciára ez a kapcsolás nem alkalmas.</p>
+<p><strong>2. Pierce 8 MHz-re.</strong> A <a
+href="el028.html">Transzformátor, csatolt tekercsek és kristályok</a>
+mintakristálya:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>L</mi></msub><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">C_L = 18</annotation></semantics></math>
+pF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>0</mn></msub><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">C_0 = 4</annotation></semantics></math>
+pF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>m</mi></msub><mo>=</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">R_m = 40</annotation></semantics></math>
+Ω, a feltételezett szórt kapacitás 3 pF.</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>C</mi><mn>2</mn></msub><mo>=</mo><mn>2</mn><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>18</mn><mo>−</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">C_1 = C_2 = 2\cdot(18 - 3) = 30</annotation></semantics></math>
+pF, ez E24-es érték,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>L</mi></msub><mo>=</mo><mn>15</mn><mo>+</mo><mn>3</mn><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">C_L = 15 + 3 = 18</annotation></semantics></math>
+pF, a névleges frekvencia. (A „példarajzról átvett” 22 pF-dal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>L</mi></msub><mo>=</mo><mn>14</mn></mrow><annotation encoding="application/x-tex">C_L = 14</annotation></semantics></math>
+pF lenne, kb. +76 ppm hiba; ezt <a href="el028.html">Transzformátor,
+csatolt tekercsek és kristályok</a> is kiszámolta.)</li>
+<li>Meghajtás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">U_{pp} = 3{,}3</annotation></semantics></math>
+V-tal: a szögletes zárójel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo>⋅</mo><mn>8</mn><mo>⋅</mo><msup><mn>10</mn><mn>6</mn></msup><mo>⋅</mo><mn>22</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup><mo>⋅</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>82</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\pi\cdot8\cdot10^6\cdot22\cdot10^{-12}\cdot3{,}3 = 1{,}82\cdot10^{-3}</annotation></semantics></math>
+A, ebből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>≈</mo><mn>40</mn><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>82</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mi>/</mi><mn>2</mn><mo>=</mo><mn>67</mn></mrow><annotation encoding="application/x-tex">P_D \approx 40\cdot(1{,}82\cdot10^{-3})^2/2 = 67</annotation></semantics></math>
+µW (mintakorlát 100 µW: rendben).</li>
+<li>Indulás:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ω</mi><mo>=</mo><mn>2</mn><mi>π</mi><mi>f</mi><mo>=</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>03</mn><mo>⋅</mo><msup><mn>10</mn><mn>7</mn></msup></mrow><annotation encoding="application/x-tex">\omega = 2\pi f = 5{,}03\cdot10^7</annotation></semantics></math>
+1/s,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mrow><mi>m</mi><mo>,</mo><mtext mathvariant="normal">krit</mtext></mrow></msub><mo>=</mo><mn>4</mn><mo>⋅</mo><mn>40</mn><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>03</mn><mo>⋅</mo><msup><mn>10</mn><mn>7</mn></msup><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>22</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>196</mn></mrow><annotation encoding="application/x-tex">g_{m,\text{krit}} = 4\cdot40\cdot(5{,}03\cdot10^7)^2\cdot(22\cdot10^{-12})^2 = 0{,}196</annotation></semantics></math>
+mA/V. Ha az oszcillátor garantált
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>m</mi></msub><annotation encoding="application/x-tex">g_m</annotation></semantics></math>-je
+1 mA/V (mintaadat), a tartalék 5,1-szeres: rendben.</li>
+</ul>
+<p><strong>3. Időhiba.</strong> Órakvarc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>20</mn></mrow><annotation encoding="application/x-tex">-20</annotation></semantics></math>
+°C-on:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>034</mn><mo>⋅</mo><msup><mn>45</mn><mn>2</mn></msup><mo>=</mo><mi>−</mi><mn>69</mn></mrow><annotation encoding="application/x-tex">-0{,}034\cdot45^2 = -69</annotation></semantics></math>
+ppm; mivel 1 ppm napi 0,0864 s, ez naponta
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>0</mn></mrow><annotation encoding="application/x-tex">-6{,}0</annotation></semantics></math>
+s. A beépített ±1%-os RC napi 864 s, vagyis több mint 14 perc.</p>
+<h3 data-number="20.3.5" id="kód"><span
+class="header-section-number">20.3.5</span> Kód</h3>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> budget <span class="im">as</span> bg, eseries, parts, rules</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> rules.schmitt_oscillator(<span class="fl">11.5e3</span>, <span class="fl">100e-9</span>, <span class="fl">3.3</span>, <span class="fl">1.9</span>, <span class="fl">1.2</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;R pontosan: </span><span class="sc">{</span><span class="fl">1e-3</span> <span class="op">/</span> <span class="fl">100e-9</span> <span class="op">/</span> <span class="fl">0.865</span><span class="sc">:.0f}</span><span class="ss"> Ω, E96: &quot;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;</span><span class="sc">{</span>eseries<span class="sc">.</span>nearest(<span class="fl">1e-3</span> <span class="op">/</span> <span class="fl">100e-9</span> <span class="op">/</span> <span class="fl">0.865</span>, <span class="st">&#39;E96&#39;</span>)<span class="sc">:.0f}</span><span class="ss"> Ω&quot;</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;f = </span><span class="sc">{</span>d[<span class="st">&#39;f&#39;</span>]<span class="sc">:.0f}</span><span class="ss"> Hz, kitöltés </span><span class="sc">{</span>d[<span class="st">&#39;duty&#39;</span>]<span class="sc">:.1%}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> f_osc(r, c, tp, h):</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    tm <span class="op">=</span> tp <span class="op">-</span> h</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span> <span class="op">/</span> (r <span class="op">*</span> c <span class="op">*</span> (np.log((<span class="fl">3.3</span> <span class="op">-</span> tm) <span class="op">/</span> (<span class="fl">3.3</span> <span class="op">-</span> tp)) <span class="op">+</span> np.log(tp <span class="op">/</span> tm)))</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> [bg.Param(<span class="st">&quot;r&quot;</span>, <span class="fl">11.5e3</span>, <span class="fl">0.01</span>), bg.Param(<span class="st">&quot;c&quot;</span>, <span class="fl">100e-9</span>, <span class="fl">0.05</span>),</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>     bg.Param(<span class="st">&quot;tp&quot;</span>, <span class="fl">1.9</span>, <span class="fl">0.2</span>, relative<span class="op">=</span><span class="va">False</span>), bg.Param(<span class="st">&quot;h&quot;</span>, <span class="fl">0.7</span>, <span class="fl">0.2</span>, relative<span class="op">=</span><span class="va">False</span>)]</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>a <span class="op">=</span> bg.analyze(f_osc, p, n<span class="op">=</span><span class="dv">20_000</span>, seed<span class="op">=</span><span class="dv">63</span>, levels<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;WCA: </span><span class="sc">{</span>a<span class="sc">.</span>wca<span class="sc">.</span>minimum<span class="sc">:.0f}</span><span class="ss"> … </span><span class="sc">{</span>a<span class="sc">.</span>wca<span class="sc">.</span>maximum<span class="sc">:.0f}</span><span class="ss"> Hz, ±5,5%-on belül: &quot;</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;</span><span class="sc">{</span>a<span class="sc">.</span>mc<span class="sc">.</span>within(<span class="dv">950</span>, <span class="dv">1060</span>)<span class="sc">:.0%}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;RSS-részarány:&quot;</span>, {k: <span class="ss">f&quot;</span><span class="sc">{</span>v<span class="sc">:.1%}</span><span class="ss">&quot;</span> <span class="cf">for</span> k, v <span class="kw">in</span> a.rss.shares().items()})</span></code></pre></div>
+<pre class="text"><code>R pontosan: 11561 Ω, E96: 11500 Ω
+f = 1005 Hz, kitöltés 46.9%
+WCA: 683 … 1514 Hz, ±5,5%-on belül: 18%
+RSS-részarány: {&#39;r&#39;: &#39;0.1%&#39;, &#39;c&#39;: &#39;2.6%&#39;, &#39;tp&#39;: &#39;0.3%&#39;, &#39;h&#39;: &#39;97.0%&#39;}</code></pre>
+<p>A Monte Carlo (mag: 63, független egyenletes eloszlások – ez
+modellfeltevés, egy valódi IC küszöbei összefüggenek) azt mutatja, hogy
+a darabok nagy része kívül esik a ±5,5%-os sávon. Most a kristály:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> parts.crystal(<span class="st">&quot;Y8M&quot;</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>c1 <span class="op">=</span> eseries.nearest(parts.load_capacitors(x.cl_nom, <span class="fl">3e-12</span>), <span class="st">&quot;E24&quot;</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>cl <span class="op">=</span> parts.load_capacitance(c1, c1, <span class="fl">3e-12</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>cl22 <span class="op">=</span> parts.load_capacitance(<span class="fl">22e-12</span>, <span class="fl">22e-12</span>, <span class="fl">3e-12</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;C1 = C2 = </span><span class="sc">{</span>c1 <span class="op">*</span> <span class="fl">1e12</span><span class="sc">:.0f}</span><span class="ss"> pF, C_L = </span><span class="sc">{</span>cl <span class="op">*</span> <span class="fl">1e12</span><span class="sc">:.1f}</span><span class="ss"> pF; &quot;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;22 pF-dal </span><span class="sc">{</span>x<span class="sc">.</span>pull_ppm(cl22)<span class="sc">:+.1f}</span><span class="ss"> ppm&quot;</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>p_d <span class="op">=</span> rules.crystal_drive_level(<span class="fl">3.3</span>, x.f_nom, cl, x.c0, x.rm)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;meghajtás </span><span class="sc">{</span>p_d <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:.0f}</span><span class="ss"> µW, g_m,krit </span><span class="sc">{</span>x<span class="sc">.</span>gm_critical(cl) <span class="op">*</span> <span class="fl">1e3</span><span class="sc">:.2f}</span><span class="ss"> mA/V, &quot;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;tartalék </span><span class="sc">{</span><span class="fl">1e-3</span> <span class="op">/</span> x<span class="sc">.</span>gm_critical(cl)<span class="sc">:.1f}</span><span class="ss">x&quot;</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> (<span class="op">-</span><span class="dv">20</span>, <span class="dv">25</span>, <span class="dv">60</span>):</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    ppm <span class="op">=</span> <span class="op">-</span><span class="fl">0.034</span> <span class="op">*</span> (t <span class="op">-</span> <span class="dv">25</span>) <span class="op">**</span> <span class="dv">2</span> <span class="op">+</span> <span class="fl">0.0</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;órakvarc </span><span class="sc">{</span>t<span class="sc">:4d}</span><span class="ss"> °C: </span><span class="sc">{</span>ppm<span class="sc">:6.1f}</span><span class="ss"> ppm, </span><span class="sc">{</span>rules<span class="sc">.</span>ppm_to_seconds(ppm)<span class="sc">:5.2f}</span><span class="ss"> s/nap&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>C1 = C2 = 30 pF, C_L = 18.0 pF; 22 pF-dal +75.7 ppm
+meghajtás 67 µW, g_m,krit 0.20 mA/V, tartalék 5.1x
+órakvarc  -20 °C:  -68.9 ppm, -5.95 s/nap
+órakvarc   25 °C:    0.0 ppm,  0.00 s/nap
+órakvarc   60 °C:  -41.7 ppm, -3.60 s/nap</code></pre>
+<h3 data-number="20.3.6" id="próbáld-ki"><span
+class="header-section-number">20.3.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>Küszöbök.</strong> A relaxációs lapon csökkentsd a
+hiszterézist 0,7 V-ról 0,2 V-ra, majd növeld 1,2 V-ra. Mit tesz a
+frekvenciával, és hogyan változik a kondenzátor görbéje? (Kulcs:
+hosszabb vagy rövidebb út.)</li>
+<li><strong>Kitöltés.</strong> Mozgasd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub><annotation encoding="application/x-tex">U_{T+}</annotation></semantics></math>-t
+úgy, hogy a két küszöb a táp fele körül szimmetrikus legyen. Mikor lesz
+50% a kitöltés?</li>
+<li><strong>Terhelőkondenzátor.</strong> A Pierce-lapon hagyd a 30
+pF-ot, majd változtasd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mtext mathvariant="normal">szórt</mtext></msub><annotation encoding="application/x-tex">C_{\text{szórt}}</annotation></semantics></math>-t
+2 és 5 pF között: mekkora ppm-különbséget okoz a szórt kapacitás
+bizonytalansága?</li>
+<li><strong>Órakvarc.</strong> Válaszd a 32,768 kHz-es kristályt, és
+nézd meg a meghajtási szintet és a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>m</mi></msub><annotation encoding="application/x-tex">g_m</annotation></semantics></math>
+tartalékot nagy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>47</mn><annotation encoding="application/x-tex">47</annotation></semantics></math>
+pF) kondenzátorokkal. Mi romlik el?</li>
+</ol>
+<h3 data-number="20.3.7" id="tipikus-hibák"><span
+class="header-section-number">20.3.7</span> Tipikus hibák</h3>
+<ol type="1">
+<li><strong>Tünet:</strong> a kristályoszcillátor hidegen nem indul.
+<strong>Ok:</strong> túl nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>L</mi></msub><annotation encoding="application/x-tex">C_L</annotation></semantics></math>
+vagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>,
+kevés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>m</mi></msub><annotation encoding="application/x-tex">g_m</annotation></semantics></math>
+tartalék. <strong>Javítás:</strong> a kristály és a kondenzátorok az
+oszcillátor képességeihez, tartalék ellenőrzése a legrosszabb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>m</mi></msub><annotation encoding="application/x-tex">R_m</annotation></semantics></math>-mel.</li>
+<li><strong>Tünet:</strong> az órajel tartósan kb. ±50–100 ppm hibás.
+<strong>Ok:</strong> a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>
+„ahogy a példarajzon volt”,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>L</mi></msub><annotation encoding="application/x-tex">C_L</annotation></semantics></math>
+és szórt kapacitás figyelmen kívül. <strong>Javítás:</strong> számolás,
+1%-os C0G kondenzátorok (<a href="el024.html">Kondenzátorfajták és
+dielektrikumok</a>).</li>
+<li><strong>Tünet:</strong> a „100 nF-os, 1 kHz-es” RC-oszcillátor
+darabonként 20–40%-ot szór. <strong>Ok:</strong> a Schmitt küszöbei és
+hiszterézise tág tűrésűek. <strong>Javítás:</strong> pontosság nélkül
+jó; egyébként kristály, MEMS vagy szoftveres időzítő.</li>
+<li><strong>Tünet:</strong> a soros kommunikáció melegben hibázik a
+beépített RC-órával. <strong>Ok:</strong> az oszcillátor hőfokfüggése.
+<strong>Javítás:</strong> kristály vagy kalibrálás,
+hőmérséklet-tartományra ellenőrzött hibakeret.</li>
+<li><strong>Tünet:</strong> mérőszondával megérintve az oszcillátor
+megáll vagy elhangolódik. <strong>Ok:</strong> a szonda kapacitása (több
+pF) a terhelőkapacitáshoz adódik (<a href="el018.html">Az oszcilloszkóp
+és a szonda</a>). <strong>Javítás:</strong> a kimeneti órajel-lábon
+mérni, nem a kristályon.</li>
+</ol>
+<h3 data-number="20.3.8" id="önellenőrzés"><span
+class="header-section-number">20.3.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mit jelent, hogy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo stretchy="false" form="prefix">|</mo><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">|T| = 1</annotation></semantics></math>
+állandósult rezgésnél, és miért kell induláskor nagyobb?</li>
+<li>Hogyan változik az RC-oszcillátor frekvenciája, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>-t
+megkétszerezed?</li>
+<li>Melyik két kapcsolásra jellemző, hogy a periódus független a
+tápfeszültségtől, és miért?</li>
+<li>Miért van szükség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mtext mathvariant="normal">szórt</mtext></msub><annotation encoding="application/x-tex">C_{\text{szórt}}</annotation></semantics></math>
+becslésére?</li>
+<li>Hány másodperc napi hibát jelent ±20 ppm?</li>
+<li>Miért ad egy lassú élű órajel nagyobb jittert?</li>
+</ol>
+<h3 data-number="20.3.9" id="feladatok"><span
+class="header-section-number">20.3.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Schmitt-oszcillátor:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>47</mn></mrow><annotation encoding="application/x-tex">R = 47</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">C = 1</annotation></semantics></math>
+µF, küszöbök 1,9 V és 1,2 V, 3,3 V táp. Mekkora a frekvencia?</li>
+<li><strong>(A)</strong> Egy óra kristálya +35 ppm-mel jár. Mennyit siet
+30 nap alatt?</li>
+<li><strong>(B)</strong> 16 MHz-es mintakristály:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>L</mi></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">C_L = 10</annotation></semantics></math>
+pF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>0</mn></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">C_0 = 3</annotation></semantics></math>
+pF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>m</mi></msub><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">R_m = 50</annotation></semantics></math>
+Ω,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mtext mathvariant="normal">szórt</mtext></msub><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">C_{\text{szórt}} = 4</annotation></semantics></math>
+pF. Válassz E24-es
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1 = C_2</annotation></semantics></math>-t,
+számold ki a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mrow><mi>m</mi><mo>,</mo><mtext mathvariant="normal">krit</mtext></mrow></msub><annotation encoding="application/x-tex">g_{m,\text{krit}}</annotation></semantics></math>-et
+és a meghajtási szintet
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">U_{pp} = 3{,}3</annotation></semantics></math>
+V-nál.</li>
+<li><strong>(B)</strong> 555-típusú astabil:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">C = 100</annotation></semantics></math>
+nF, cél 2 kHz, kitöltés kb. 60%. Válassz E24-es
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>A</mi></msub><annotation encoding="application/x-tex">R_A</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>B</mi></msub><annotation encoding="application/x-tex">R_B</annotation></semantics></math>
+értékeket, és add meg a tényleges frekvenciát.</li>
+<li><strong>(C, kód)</strong> Monte Carlóval (mag 64) becsüld meg a 3.
+feladat frekvencia-eltérésének eloszlását, ha a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>
+±1%,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mtext mathvariant="normal">szórt</mtext></msub><annotation encoding="application/x-tex">C_{\text{szórt}}</annotation></semantics></math>
+2–6 pF között egyenletes. Mekkora a legrosszabb eltérés ppm-ben?</li>
+<li><strong>(C)</strong> Az ADC-t 100 kHz-es jelre használnád, 12 biten.
+Mekkora lehet legfeljebb az órajel jittere, hogy az SNR 74 dB maradjon?
+Hasonlítsd össze a Schmitt-oszcillátor példájával
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>z</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">u_z = 1</annotation></semantics></math>
+mV).</li>
+</ol>
+<h3 data-number="20.3.10" id="rövid-összefoglaló"><span
+class="header-section-number">20.3.10</span> Rövid összefoglaló</h3>
+<p>Az oszcillátor visszacsatolással tartja fenn a rezgést; indulásnál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo stretchy="false" form="prefix">|</mo><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">|T| &gt; 1</annotation></semantics></math>,
+állandósultan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo stretchy="false" form="prefix">|</mo><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">|T| = 1</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>0</mn><mo>∘</mo></msup><annotation encoding="application/x-tex">0^\circ</annotation></semantics></math>
+eredő fázis. A Schmitt-triggeres RC-oszcillátor periódusa
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi><mo stretchy="false" form="prefix">[</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>−</mo></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>O</mi><mi>H</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>T</mi><mo>+</mo></mrow></msub><mi>/</mi><msub><mi>U</mi><mrow><mi>T</mi><mo>−</mo></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">RC[\ln((U_{OH}-U_{T-})/(U_{OH}-U_{T+})) + \ln(U_{T+}/U_{T-})]</annotation></semantics></math>;
+olcsó, de a küszöbök miatt pontatlan. A Pierce-oszcillátor kristállyal
+pontos;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>L</mi></msub><mo>=</mo><msub><mi>C</mi><mn>1</mn></msub><msub><mi>C</mi><mn>2</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mn>1</mn></msub><mo>+</mo><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><msub><mi>C</mi><mtext mathvariant="normal">szórt</mtext></msub></mrow><annotation encoding="application/x-tex">C_L = C_1C_2/(C_1+C_2) + C_{\text{szórt}}</annotation></semantics></math>,
+ellenőrizni kell a meghajtási szintet és a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>m</mi></msub><annotation encoding="application/x-tex">g_m</annotation></semantics></math>
+indulási tartalékot is. A pontosságot ppm-ben adjuk meg: 1 ppm napi 86
+ms időhiba, az órakvarc hőfokfüggése pedig parabola, hidegen és melegen
+is késik. A beépített RC-oszcillátor nagyságrendekkel pontatlanabb a
+kristálynál. A jitter az élek véletlen időingadozása, közelítőleg
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>z</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">|</mo><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">u_z/|\mathrm{d}u/\mathrm{d}t|</annotation></semantics></math>,
+ezért az órajel élei egyszerre időzítési és EMC-kérdés. A
+terhelőkapacitás-számítást, a ppm-szemléletet és a jittert a rajz
+kényszerlistája, a tervezési átvizsgálás és a jelintegritás fejezetei
+használják.</p>
+<h3 data-number="20.3.11" id="megoldások"><span
+class="header-section-number">20.3.11</span> Megoldások</h3>
+<h4 data-number="20.3.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">20.3.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>Egy körbejárás után a jel ugyanakkora, így sem nem nő, sem nem hal
+el. Induláskor a kis zajt kell felerősíteni, ehhez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo stretchy="false" form="prefix">|</mo><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">|T| &gt; 1</annotation></semantics></math>.</li>
+<li>A felére csökken.</li>
+<li>A Schmitt-oszcillátornál, ha a küszöbök a tápfeszültséggel
+arányosak, és az 555-nél: a logaritmus argumentuma csak
+feszültségarány.</li>
+<li>Mert hozzáadódik
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>L</mi></msub><annotation encoding="application/x-tex">C_L</annotation></semantics></math>-hez;
+néhány pF eltérés tíz-száz ppm frekvenciahibát okoz, és a rajzon nem
+látszik.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>⋅</mo><mn>86</mn><mspace width="0.167em"></mspace><mn>400</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">20\cdot10^{-6}\cdot86\,400 = 1{,}7</annotation></semantics></math>
+s.</li>
+<li>A küszöbátlépés ideje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>z</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u_z/(\mathrm{d}u/\mathrm{d}t)</annotation></semantics></math>-vel
+bizonytalan; kis meredekségnél ugyanaz a zaj nagyobb időeltérést
+okoz.</li>
+</ol>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mn>47</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow><mo>⋅</mo><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">F</mi></mrow><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>865</mn><mo>=</mo><mn>40</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">T_p = 47\,\mathrm{k\Omega}\cdot1\,\mathrm{\mu F}\cdot0{,}865 = 40{,}7</annotation></semantics></math>
+ms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>24</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">f = 24{,}6</annotation></semantics></math>
+Hz.</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>35</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mo>⋅</mo><mn>30</mn><mo>⋅</mo><mn>86</mn><mspace width="0.167em"></mspace><mn>400</mn><mo>=</mo><mn>90</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">35\cdot10^{-6}\cdot30\cdot86\,400 = 90{,}7</annotation></semantics></math>
+s.</p>
+<p><strong>3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>C</mi><mn>2</mn></msub><mo>=</mo><mn>2</mn><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mo>−</mo><mn>4</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">C_1 = C_2 = 2\cdot(10 - 4) = 12</annotation></semantics></math>
+pF (E24, pontos),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>L</mi></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">C_L = 10</annotation></semantics></math>
+pF.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mrow><mi>m</mi><mo>,</mo><mtext mathvariant="normal">krit</mtext></mrow></msub><mo>=</mo><mn>4</mn><mo>⋅</mo><mn>50</mn><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>16</mn><mo>⋅</mo><msup><mn>10</mn><mn>6</mn></msup><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>13</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>34</mn></mrow><annotation encoding="application/x-tex">g_{m,\text{krit}} = 4\cdot50\cdot(2\pi\cdot16\cdot10^6)^2\cdot(13\cdot10^{-12})^2 = 0{,}34</annotation></semantics></math>
+mA/V.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mi>L</mi></msub><mo>+</mo><msub><mi>C</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo><mi>π</mi><mo>⋅</mo><mn>16</mn><mo>⋅</mo><msup><mn>10</mn><mn>6</mn></msup><mo>⋅</mo><mn>13</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup><mo>⋅</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>16</mn></mrow><annotation encoding="application/x-tex">\pi f(C_L + C_0)U_{pp} = \pi\cdot16\cdot10^6\cdot13\cdot10^{-12}\cdot3{,}3 = 2{,}16</annotation></semantics></math>
+mA,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>D</mi></msub><mo>=</mo><mn>50</mn><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>16</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mi>/</mi><mn>2</mn><mo>=</mo><mn>116</mn></mrow><annotation encoding="application/x-tex">P_D = 50\cdot(2{,}16\cdot10^{-3})^2/2 = 116</annotation></semantics></math>
+µW. Ha a gyártó legfeljebb 100 µW-ot enged (adatlap), soros
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+kell, vagy kisebb amplitúdójú oszcillátor; az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+csökkenti a tartalékot, ezt is ellenőrizni kell.</p>
+<p><strong>4.</strong> A periódus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">T_p = 500</annotation></semantics></math>
+µs, és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>2</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>A</mi></msub><mo>+</mo><mn>2</mn><msub><mi>R</mi><mi>B</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>C</mi></mrow><annotation encoding="application/x-tex">T_p = \ln 2\,(R_A + 2R_B)C</annotation></semantics></math>,
+tehát</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>A</mi></msub><mo>+</mo><mn>2</mn><msub><mi>R</mi><mi>B</mi></msub><mo>=</mo><mfrac><mrow><mn>500</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>693</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>7</mn></mrow></msup></mrow></mfrac><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>21</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R_A + 2R_B = \frac{500\cdot10^{-6}}{0{,}693\cdot10^{-7}}\,\Omega = 7{,}21\,\mathrm{k\Omega}</annotation></semantics></math></p>
+<p>A kitöltés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>A</mi></msub><mo>+</mo><msub><mi>R</mi><mi>B</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>A</mi></msub><mo>+</mo><mn>2</mn><msub><mi>R</mi><mi>B</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">(R_A + R_B)/(R_A + 2R_B) = 0{,}6</annotation></semantics></math>,
+ebből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>B</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo>⋅</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>21</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>89</mn></mrow><annotation encoding="application/x-tex">R_B = 0{,}4\cdot7{,}21 = 2{,}89</annotation></semantics></math>
+kΩ és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>A</mi></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>44</mn></mrow><annotation encoding="application/x-tex">R_A = 1{,}44</annotation></semantics></math>
+kΩ. E24:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>B</mi></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">R_B = 3</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>A</mi></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">R_A = 1{,}3</annotation></semantics></math>
+kΩ:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>A</mi></msub><mo>+</mo><mn>2</mn><msub><mi>R</mi><mi>B</mi></msub><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">R_A + 2R_B = 7{,}3</annotation></semantics></math>
+kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>693</mn><mo>⋅</mo><mn>7300</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>7</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>98</mn></mrow><annotation encoding="application/x-tex">f = 1/(0{,}693\cdot7300\cdot10^{-7}) = 1{,}98</annotation></semantics></math>
+kHz, kitöltés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>=</mo><mn>59</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">4{,}3/7{,}3 = 59\%</annotation></semantics></math>.</p>
+<p><strong>5.</strong> Egy lehetséges megoldás:
+<code>parts.crystal("Y16M")</code>, majd
+<code>bg.analyze(lambda c1, c2, cs: x.pull_ppm(parts.load_capacitance(c1, c2, cs)), …)</code>,
+ahol a paraméterek <code>bg.Param("c1", 12e-12, 0.01)</code>,
+<code>bg.Param("c2", 12e-12, 0.01)</code> és
+<code>bg.Param("cs", 4e-12, 2e-12, relative=False)</code> (a
+<code>monte_carlo</code> skalárfüggvényt is elfogad, vagy a függvényt
+NumPy-tömbökre írd meg, <code>np.sqrt</code>-tal). A domináns tag a
+szórt kapacitás
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>L</mi></msub><annotation encoding="application/x-tex">C_L</annotation></semantics></math>
+8–12 pF között); a legrosszabb eset kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>42</mn></mrow><annotation encoding="application/x-tex">-42</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>58</mn></mrow><annotation encoding="application/x-tex">+58</annotation></semantics></math>
+ppm, a Monte Carlo 95%-os sávja kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>39</mn><mi>…</mi><mo>+</mo><mn>52</mn></mrow><annotation encoding="application/x-tex">-39 \dots +52</annotation></semantics></math>
+ppm. Ezt a kristály saját ±20 ppm-es tűrésével együtt kell
+értékelni.</p>
+<p><strong>6.</strong> A feltétel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>π</mi><mi>f</mi><msub><mi>σ</mi><mi>t</mi></msub><mo>≤</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>74</mn><mi>/</mi><mn>20</mn></mrow></msup><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">2\pi f\sigma_t \le 10^{-74/20} = 2{,}0\cdot10^{-4}</annotation></semantics></math>,
+ebből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">f = 100</annotation></semantics></math>
+kHz-nél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>t</mi></msub><mo>≤</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>32</mn></mrow><annotation encoding="application/x-tex">\sigma_t \le 0{,}32</annotation></semantics></math>
+ns. A Schmitt-példában a küszöbnél a meredekség kb. 1,4 V / 1,15 ms,
+azaz 1,2 kV/s; 1 mV zajjal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>t</mi></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">\sigma_t \approx 0{,}8</annotation></semantics></math>
+µs – több mint 2000-szer túl nagy. Kristályos órajel meredek éllel és
+tiszta tápon kell.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el062.html">← 20.2 DAC, PWM, feszültségreferenciák és ratiometrikus mérés</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el064.html">20.4 Érzékelők illesztése és a jelút hibaköltségvetése →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

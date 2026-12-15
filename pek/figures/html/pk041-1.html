@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sóoldat-kalkulátor: töménység, térfogat, dagasztóvíz</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(120px,190px) 1fr minmax(70px,120px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%}select,button{font:inherit;padding:2px 8px}
+#st{margin:8px 0;min-height:4em}.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif;fill:var(--fg)}
+table{border-collapse:collapse}td,th{border:1px solid var(--grid);padding:2px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+.small{font-size:12px;color:var(--muted)}</style></head><body>
+<div class="row"><label for="m">liszt (kg)</label><input id="m" type="range" min="10" max="200" step="1" value="50" aria-label="liszt (kg)"><output id="m_o" for="m"></output></div><div class="row"><label for="s">só a lisztre vetítve (%)</label><input id="s" type="range" min="1" max="3" step="0.1" value="2" aria-label="só a lisztre vetítve (%)"><output id="s_o" for="s"></output></div><div class="row"><label for="w">az oldat töménysége (m/m %)</label><input id="w" type="range" min="5" max="26" step="1" value="20" aria-label="az oldat töménysége (m/m %)"><output id="w_o" for="w"></output></div><div class="row"><label for="ta">TA</label><input id="ta" type="range" min="140" max="180" step="1" value="160" aria-label="TA"><output id="ta_o" for="ta"></output></div><div class="row"><label for="rho">fokoló-leolvasás (kg/l, 20 °C)</label><input id="rho" type="range" min="1.03" max="1.2" step="0.001" value="1.148" aria-label="fokoló-leolvasás (kg/l, 20 °C)"><output id="rho_o" for="rho"></output></div><div id="st" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 140" role="img" aria-label="Oszlopok: a só, a sóoldat vize és a tiszta dagasztóvíz tömege."></svg>
+<p class="small">Tanulási adatok 20 °C-on (ellenőrizendő: analitikai táblázat); a sűrűség–töménység táblázat lineárisan interpolált. A fokolós leolvasást hőmérséklet-korrekcióval kell értékelni.</p>
+<script>function draw(){S.innerHTML="";
+const D=[[0, 0.998], [5, 1.034], [10, 1.071], [15, 1.109], [20, 1.148], [25, 1.189], [26, 1.197]];
+function dens(w){for(let i=1;i<D.length;i++){if(w<=D[i][0]){const a=D[i-1],b=D[i];return a[1]+(b[1]-a[1])*(w-a[0])/(b[0]-a[0]);}}return D[D.length-1][1];}
+function conc(r){for(let i=1;i<D.length;i++){if(r<=D[i][1]){const a=D[i-1],b=D[i];return a[0]+(b[0]-a[0])*(r-a[1])/(b[1]-a[1]);}}return 26;}
+const m=V("m"),s=V("s"),w=V("w"),ta=V("ta"),r=V("rho");
+document.getElementById("m_o").textContent=m+" kg";document.getElementById("s_o").textContent=fmt(s,1)+" %";document.getElementById("w_o").textContent=w+" %";document.getElementById("ta_o").textContent=ta;document.getElementById("rho_o").textContent=fmt(r,3);
+const ms=m*s/100, mo=ms/(w/100), rho=dens(w), Vo=mo/rho, vo=mo-ms, vt=m*(ta/100-1), vd=vt-vo;
+const wr=conc(r);
+let sat=w>=26?' <span class="bad">(26 % a telítettség határa: oldatlan só maradhat)</span>':"";
+ST.innerHTML="Só: <b>"+fmt(ms,2)+" kg</b>; sóoldat: <b>"+fmt(mo,2)+" kg</b> ("+fmt(Vo,2)+" l, ρ = "+fmt(rho,3)+" kg/l)"+sat+
+"<br>Az oldat vize: "+fmt(vo,2)+" kg; a tészta összes vize: "+fmt(vt,1)+" kg → <b>tiszta dagasztóvíz: "+fmt(vd,2)+" kg</b>"+
+'<br><span class="bad">Ha a sóoldat vizét nem vonod le: '+fmt(vt,1)+' kg víz + '+fmt(vo,2)+' kg oldatvíz = '+fmt(vt+vo,1)+' kg (túl lágy tészta).</span>'+
+"<br>Fokoló: "+fmt(r,3)+" kg/l → kb. <b>"+fmt(wr,1)+" m/m %</b>"+(wr>=25.5?' <span class="bad">– közel telített</span>':"")+
+'<br>Tömeg ≠ térfogat: 20 kg só + 80 l víz = 100 kg, de csak kb. '+fmt(100/dens(20),1)+' l oldat.';
+bars([["só",ms,"--hl2"],["oldatvíz",vo,"--hl"],["tiszta dagasztóvíz",vd,"--ok"]],20,10,420,120,Math.max(vt,1),"kg");
+}</script>
+<script>
+const NS="http://www.w3.org/2000/svg",S=document.getElementById("v"),ST=document.getElementById("st");
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(t,a,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;S.appendChild(e);return e;}
+function fmt(x,d){return x.toLocaleString("hu-HU",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function V(id){return parseFloat(document.getElementById(id).value);}
+function bars(items,x0,y0,w,h,maxv,unit,d){ // horizontal bars: [label,value,colorvar]
+  const bh=h/items.length;items.forEach((it,i)=>{const bw=Math.max(1,it[1]/maxv*w);
+  el("rect",{x:x0,y:y0+i*bh+4,width:bw,height:bh-10,fill:css(it[2]||"--hl"),"fill-opacity":0.55,stroke:css("--line")});
+  el("text",{x:x0+4,y:y0+i*bh+bh/2+3,"font-size":12},it[0]+": "+fmt(it[1],d===undefined?2:d)+" "+unit);});}
+document.querySelectorAll("input,select").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script><script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body></html>

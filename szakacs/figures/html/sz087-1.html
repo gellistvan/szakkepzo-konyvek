@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hideg leves lehűlése</title>
+<title>A derítés időrendje</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,18 +18,15 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="t0">Kezdőhőmérséklet</label><input id="t0" type="range" min="60" max="100" step="1" value="90" aria-label="Kezdőhőmérséklet"><output id="t0_o" for="t0"></output></div>
-<div class="row"><label for="d">Rétegvastagság / edénymélység</label><input id="d" type="range" min="2" max="30" step="1" value="5" aria-label="Rétegvastagság / edénymélység"><output id="d_o" for="d"></output></div>
-<div class="row"><label for="mode">Hűtési mód</label><select id="mode" aria-label="Hűtési mód"><option value="jeg">jeges vízfürdő, keverve</option><option value="gn" selected>lapos GN-edény hűtőben</option><option value="pult">fazék a konyhapulton – hibás</option></select></div>
-<div class="row"><label for="own">Saját környezeti hőmérséklet</label><input id="own" type="checkbox" aria-label="Saját környezeti hőmérséklet"></div>
-<div class="row"><label for="tk">Környezeti hőmérséklet</label><input id="tk" type="range" min="-2" max="30" step="1" value="4" aria-label="Környezeti hőmérséklet"><output id="tk_o" for="tk"></output></div>
+<div class="row"><label for="t">Idő</label><input id="t" type="range" min="0" max="60" step="1" value="0" aria-label="Idő"><output id="t_o" for="t"></output></div>
+<div class="row"><label for="mode">Forralás</label><select id="mode" aria-label="Forralás"><option value="0" selected>gyöngyöző (helyes)</option><option value="1">erős forrás (hibás)</option></select></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 640 345" role="img" aria-label="Három lehűlési görbe a két ellenőrzőponttal (2 óra – 20 °C, 6 óra – 5 °C): a jeges vízfürdő bőven, a hűtőben lapos edény épp a határon teljesít, a pulton hagyott fazék nyolc óra alatt sem hűl le."></svg>
-<p class="small">Szemléltető Newton-modell, nem mérés: τ a módhoz tartozó referencia-rétegvastagsággal arányosan skálázva (jeges vízfürdő 15 cm, GN-edény 5 cm, fazék 20 cm). A határok tanulási értékek (ellenőrizendő: NÉBIH-útmutató / HACCP-terv). Az üzemben a maghőmérővel mért érték dönt.</p>
+<svg id="v" viewBox="0 0 650 320" role="img" aria-label="Animáció a derítő sapka kialakulásáról és a hőmérséklet–idő görbéről."></svg>
+<p class="small">Szemléltető értékek, nem mérés (ellenőrizendő: HACCP-terv, technológiai lap): indulás kb. 40 °C, a sapka kb. 65–70 °C-nál áll össze, gyöngyözés kb. 90–95 °C, 30–45 percig. Húzd az idő csúszkát (vagy kapcsold át a forralás módját).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"t0":"°C", "d":"cm", "tk":"°C"};
+const UN={"t":"perc"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -41,24 +38,52 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const M={"jeg": ["jeges vízfürdő, keverve", 2.0, 25.0, 15.0], "gn": ["lapos GN-edény hűtőben", 4.0, 70.0, 5.0], "pult": ["fazék a konyhapulton – hibás", 24.0, 240.0, 20.0]};
-const m=M[v.mode], Tk=v.own?v.tk:m[1], tau=m[2]*v.d/m[3];
-const tt=Tc=>Tc<=Tk||v.t0<=Tc?(v.t0<=Tc?0:Infinity):tau*Math.log((v.t0-Tk)/(Tc-Tk));
-const fg=css("--fg")||"#111",mu="#8a8a8a",X=t=>60+t*(560/480),Y=c=>300-c*(270/95);
-el("rect",{x:60,y:Y(60),width:560,height:Y(5)-Y(60),fill:"rgba(138,138,138,.12)"});
-el("path",{d:`M${X(120)},${Y(95)} L${X(120)},${Y(20)} L${X(360)},${Y(20)} L${X(360)},${Y(5)} L${X(480)},${Y(5)} L${X(480)},${Y(95)} Z`,fill:"rgba(138,138,138,.28)",stroke:fg,"stroke-width":1});
-el("circle",{cx:X(120),cy:Y(20),r:6,fill:"#fff",stroke:fg,"stroke-width":2});
-el("rect",{x:X(360)-6,y:Y(5)-6,width:12,height:12,fill:"#fff",stroke:fg,"stroke-width":2});
-[0,5,10,20,40,60,80].forEach(c=>{el("line",{x1:60,x2:620,y1:Y(c),y2:Y(c),stroke:mu,"stroke-width":.4});el("text",{x:52,y:Y(c)+4,"text-anchor":"end","font-size":12,fill:fg},c);});
-for(let h=0;h<=8;h++)el("text",{x:X(h*60),y:318,"text-anchor":"middle","font-size":12,fill:fg},h*60);
-el("text",{x:340,y:336,"text-anchor":"middle","font-size":12,fill:fg},"idő a főzés végétől (perc)");
-let d="";for(let i=0;i<=480;i+=2){const c=Tk+(v.t0-Tk)*Math.exp(-i/tau);d+=(i?"L":"M")+X(i)+","+Y(Math.max(0,Math.min(95,c)));}
-el("path",{d:d,fill:"none",stroke:fg,"stroke-width":2.6});
-const a60=tt(60),a20=tt(20),a5=tt(5);
-const inz=isFinite(a5)?a5-a60:Infinity, ok20=a20<=120, ok5=a5<=360, ok=ok20&&ok5;
-const f=x=>isFinite(x)?fmt(x,0)+" perc":"soha (a környezet melegebb)";
-status(`<b>${ok?"MEGFELEL":"NEM FELEL MEG"}</b> a tanulási szabálynak (a főzés végétől 2 órán belül 20 °C alá, további 4 órán belül 5 °C alá; ellenőrizendő: NÉBIH-útmutató / HACCP-terv) – ${m[0]}, ${fmt(v.d,0)} cm réteg, környezet ${fmt(Tk,0)} °C, τ ≈ ${fmt(tau,0)} perc.<br>`+
- `○ 20 °C alá: ${f(a20)} (határ 120 perc) ${ok20?"✓":"✗"}; □ 5 °C alá: ${f(a5)} (határ összesen 360 perc) ${ok5?"✓":"✗"}; a veszélyes zónában (kb. 5–60 °C): ${isFinite(inz)?fmt(inz,0)+" perc":"tartósan"}.`);
+const G=[[0, 40], [15, 67], [20, 90], [55, 93], [60, 93]],B=[[0, 40], [15, 67], [20, 90], [25, 100], [60, 100]],bad=v.mode===1,pts=bad?B:G;
+const T=t=>{for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(t>=a[0]&&t<=b[0])return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}return pts[pts.length-1][1];};
+const t=v.t, Tc=T(t), fg=css("--fg")||"#111";
+const D=[[0.236, 0.103], [0.396, 0.155], [0.067, 0.402], [0.918, 0.8], [0.765, 0.222], [0.537, 0.277], [0.173, 0.106], [0.214, 0.927], [0.829, 0.807], [0.8, 0.193], [0.31, 0.627], [0.732, 0.855], [0.88, 0.087], [0.606, 0.672], [0.506, 0.178], [0.474, 0.089], [0.935, 0.865], [0.548, 0.3], [0.909, 0.572], [0.882, 0.848], [0.508, 0.414], [0.599, 0.431], [0.161, 0.305], [0.813, 0.043], [0.046, 0.626], [0.28, 0.535], [0.471, 0.343], [0.997, 0.196], [0.413, 0.203], [0.633, 0.276]];
+// fazék
+const px=40,py=60,pw=250,ph=210;
+el("rect",{x:px,y:py,width:pw,height:ph,fill:"none",stroke:fg,"stroke-width":3,rx:6});
+const gather=Math.max(0,Math.min(1,(t-0)/15)), clear=bad?0:Math.max(0,Math.min(1,(t-15)/25));
+const broken=bad&&t>=22, filt=t>=55&&!bad;
+const turb=bad?(t>=22?0.55:0.35*(1-gather*0.5)+0.1):0.4*(1-clear)+(gather<1?0.1:0);
+el("rect",{x:px+3,y:py+3,width:pw-6,height:ph-6,fill:"rgba(150,120,70,"+turb.toFixed(2)+")"});
+if(!bad||t<22){
+  D.forEach((d,i)=>{const x=px+15+d[0]*(pw-30);const top=py+22+(i%5)*3;const dis=py+30+d[1]*(ph-60);
+    const g=bad?Math.min(gather,1):gather;el("circle",{cx:x,cy:dis+(top-dis)*g,r:3,fill:fg});});
+  if(gather>=0.55)el("ellipse",{cx:px+pw/2,cy:py+24,rx:pw/2-18,ry:11,fill:"#aaa",stroke:fg,"stroke-width":2});
+}else{
+  D.forEach((d,i)=>{const x=px+15+d[0]*(pw-30);const y=py+30+((d[1]*(ph-60)+i*37+t*9)%(ph-60));el("circle",{cx:x,cy:y,r:3,fill:fg});});
+  for(let k=0;k<4;k++)el("ellipse",{cx:px+55+k*45,cy:py+30+(k%2)*8,rx:16,ry:6,fill:"#aaa",stroke:fg,transform:"rotate("+(k*23-30)+" "+(px+55+k*45)+" "+(py+30)+")"});
+}
+if(filt){el("ellipse",{cx:px+pw/2,cy:py+24,rx:12,ry:5,fill:"#fff",stroke:fg});el("path",{d:"M"+(px+pw/2)+","+(py+40)+" L"+(px+pw/2)+","+(py+130),stroke:fg,"stroke-width":2,"marker-end":"none"});}
+el("rect",{x:px+3,y:py+ph-24,width:pw-6,height:21,fill:"rgba(90,90,90,.45)"});
+// forrás: buborékok
+const nb=bad&&t>=15?9:(t>=15?3:0);
+for(let k=0;k<nb;k++){const bx=px+30+((k*53+t*6)%(pw-60)),by=py+ph-30-((k*37+t*(bad?16:5))%(ph-60));el("circle",{cx:bx,cy:by,r:bad?7:3,fill:"none",stroke:fg});}
+// grafikon
+const gx=330,gy=60,gw=300,gh=210,X=m=>gx+m*gw/60,Y=c=>gy+gh-(c-35)*gh/(105-35);
+el("line",{x1:gx,x2:gx+gw,y1:gy+gh,y2:gy+gh,stroke:fg});el("line",{x1:gx,x2:gx,y1:gy,y2:gy+gh,stroke:fg});
+el("rect",{x:gx,y:Y(95),width:gw,height:Y(90)-Y(95),fill:"rgba(120,120,120,.25)"});
+el("line",{x1:gx,x2:gx+gw,y1:Y(75),y2:Y(75),stroke:fg,"stroke-dasharray":"4 3"});
+el("text",{x:gx+4,y:Y(75)-4,"font-size":11,fill:fg},"75 °C");
+[40,60,80,100].forEach(c=>el("text",{x:gx-4,y:Y(c)+4,"text-anchor":"end","font-size":11,fill:fg},c));
+[0,15,30,45,60].forEach(m=>el("text",{x:X(m),y:gy+gh+15,"text-anchor":"middle","font-size":11,fill:fg},m));
+el("text",{x:gx+gw/2,y:gy+gh+31,"text-anchor":"middle","font-size":11,fill:fg},"idő (perc)");
+let d="";for(let m=0;m<=60;m++)d+=(m?"L":"M")+X(m)+","+Y(T(m));
+el("path",{d:d,fill:"none",stroke:fg,"stroke-width":2,"stroke-dasharray":bad?"7 4":""});
+let dd="";for(let m=0;m<=t;m++)dd+=(m?"L":"M")+X(m)+","+Y(T(m));
+el("path",{d:dd,fill:"none",stroke:bad?"#b71c1c":"#2e7d32","stroke-width":4});
+el("circle",{cx:X(t),cy:Y(Tc),r:6,fill:bad?"#b71c1c":"#2e7d32",stroke:fg});
+el("text",{x:20,y:25,"font-size":14,"font-weight":"bold",fill:fg},fmt(t,0)+". perc – "+fmt(Tc,0)+" °C");
+let msg;
+if(t<15)msg="<b>Melegítés keverés közben.</b> A derítőmassza fehérjéi (hús, tojásfehérje) a hőmérséklet emelkedésével kezdenek összeállni, és magukhoz kötik a zavarosságot okozó részecskéket.";
+else if(t<22)msg="<b>A sapka kb. 65–70 °C körül áll össze.</b> Mérsékeld a lángot, és többé ne kavarj.";
+else if(bad)msg="<b class='bad'>Erős forrás: a sapka szétesik, a lé zavaros marad.</b> A heves buborékolás a fehérjét visszakeveri a lébe; ezt a hibát a gyöngyöző forralás elkerüli.";
+else if(!filt)msg="<b class='ok'>Gyöngyöző forralás (kb. 90–95 °C).</b> A sapka szűrőként működik, a lé tisztul; 30–45 percig főzzük, a leves legalább 75 °C-os.";
+else msg="<b>Szűrés:</b> lyukat vágunk a sapkán, és alulról óvatosan merjük ki a tiszta levet; a sapkát nem nyomkodjuk.";
+status(msg);
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

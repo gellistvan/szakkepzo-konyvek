@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bruttó bértől a nettóig</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="g">bruttó bér</label><input id="g" type="range" min="250000" max="600000" step="5000" value="350000" aria-label="bruttó bér"><output id="g_o" for="g"></output></div>
+<div class="row"><label for="u25">25 év alatti kedvezmény (SZJA 0)</label><input id="u25" type="checkbox" aria-label="25 év alatti kedvezmény (SZJA 0)"></div>
+<div class="row"><label for="tb">TB-járulék (tanulási példa)</label><input id="tb" type="range" min="0" max="25" step="0.5" value="18.5" aria-label="TB-járulék (tanulási példa)"><output id="tb_o" for="tb"></output></div>
+<div class="row"><label for="sz">SZJA (tanulási példa)</label><input id="sz" type="range" min="0" max="30" step="0.5" value="15" aria-label="SZJA (tanulási példa)"><output id="sz_o" for="sz"></output></div>
+<div class="row"><label for="so">szociális hozzájárulási adó (tanulási példa)</label><input id="so" type="range" min="0" max="25" step="0.5" value="13" aria-label="szociális hozzájárulási adó (tanulási példa)"><output id="so_o" for="so"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 660 260" role="img" aria-label="Vízesés-diagram: a bruttó bérből levonják a TB-járulékot, az SZJA-alap a járulékkal csökkentett bruttó, ebből az SZJA-előleg levonása után marad a nettó; mellette a munkáltatói bérköltség."></svg>
+<p class="small">Példaország tanulási kulcsai (nem hatályos adatok, ellenőrizendő: NAV). SZJA-alap = bruttó − TB-járulék. Próba: 350 000 Ft, kedvezmény nélkül → nettó 242 462 Ft; kedvezménnyel 285 250 Ft.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"g":"Ft", "tb":"%", "sz":"%", "so":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const g=v.g, tbr=v.tb, szr=v.sz, sor=v.so, u=v.u25;
+const tb=g*tbr/100, base=g-tb, szja=u?0:base*szr/100, net=g-tb-szja, sh=g*sor/100, cost=g+sh;
+status('Nettó bér: <b>'+fmt(net,0)+' Ft</b> (a bruttó <b>'+fmt(net/g*100,1)+' %</b>-a); járulék: '+fmt(tb,0)+' Ft; SZJA-alap: '+fmt(base,0)+
+  ' Ft; SZJA-előleg: '+fmt(szja,0)+' Ft'+(u?' (25 év alatti kedvezmény)':'')+'.<br>A munkáltató teljes bérköltsége: <b>'+fmt(cost,0)+' Ft</b> (szocho: '+fmt(sh,0)+' Ft).');
+const fg=css("--fg")||"#000";
+el("defs",{}).innerHTML='<pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="'+fg+'" stroke-width="1.2"/></pattern>';
+const H=200, base0=232, sc=H/cost, bw=62, gap=28, x0=30;
+function bar(i,top,h,kind,txt,lab){
+  const x=x0+i*(bw+gap);
+  el("rect",{x:x,y:base0-top*sc,width:bw,height:Math.max(h*sc,1),fill:kind==="solid"?"#aaa":(kind==="hatch"?"url(#h)":"none"),stroke:fg,"stroke-dasharray":kind==="base"?"4 3":"0"});
+  el("text",{x:x+bw/2,y:base0-top*sc-5,"text-anchor":"middle","font-size":11},txt);
+  el("text",{x:x+bw/2,y:base0+15,"text-anchor":"middle","font-size":11},lab);
+}
+bar(0,g,g,"solid",fmt(g,0),"bruttó");
+bar(1,g,tb,"hatch","−"+fmt(tb,0),"járulék");
+bar(2,base,base,"base",fmt(base,0),"SZJA-alap");
+bar(3,base,szja,"hatch","−"+fmt(szja,0),"SZJA");
+bar(4,net,net,"solid",fmt(net,0),"nettó");
+{const x=x0+5*(bw+gap);
+ el("rect",{x:x,y:base0-g*sc,width:bw,height:g*sc,fill:"#aaa",stroke:fg});
+ el("rect",{x:x,y:base0-cost*sc,width:bw,height:Math.max(sh*sc,1),fill:"url(#h)",stroke:fg});
+ el("text",{x:x+bw/2,y:base0-cost*sc-5,"text-anchor":"middle","font-size":11},fmt(cost,0));
+ el("text",{x:x+bw/2,y:base0+15,"text-anchor":"middle","font-size":11},"bérköltség");}
+el("line",{x1:20,y1:base0,x2:640,y2:base0,stroke:fg});
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

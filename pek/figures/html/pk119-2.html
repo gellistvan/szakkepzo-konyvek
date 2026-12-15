@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A kuglóf receptje kovászra és tésztára osztva</title><style>
+:root{--fg:#1a1a1a;--bg:#fff;--mut:#666;--a:#2a6f97;--g:#2e7d32;--r:#c62828;--bd:#bbb}
+@media(prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--mut:#aaa;--a:#6bb6e0;--g:#7bd07f;--r:#ff7b72;--bd:#555}}
+body{font:15px/1.4 system-ui,sans-serif;color:var(--fg);background:var(--bg);margin:0;padding:10px}
+h1{font-size:1.05rem;margin:.2em 0}.note{color:var(--mut);font-size:.85rem}
+label{display:block;font-size:.85rem;margin:.35em 0 0}input[type=range]{width:100%}
+.row{display:flex;gap:14px;flex-wrap:wrap}.col{flex:1 1 260px}
+table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border-bottom:1px solid var(--bd);padding:2px 5px;text-align:right}
+th:first-child,td:first-child{text-align:left}.warn{color:var(--r);font-weight:600}.ok{color:var(--g);font-weight:600}
+button{font:inherit;padding:3px 10px}svg{max-width:100%}
+</style></head><body><h1>A kuglóf receptje kovászra és tésztára osztva</h1><div class="note">Szemléltető kalkulátor: a recept (lisztre %: liszt 100, tej 42, cukor 22, vaj 30, tojás 20, só 1,2, élesztő 4; összesen 219,2%) két sávra oszlik, az összeg nem változik.</div>
+<div class="row"><div class="col">
+<label>Darabszám: <b id="vn"></b> <input id="n" type="range" min="1" max="50" value="10"></label>
+<label>Késztömeg: <b id="vm"></b> g <input id="m" type="range" min="300" max="1000" step="10" value="600"></label>
+<label>Veszteség: <b id="vv"></b> % <input id="v" type="range" min="8" max="16" step="0.5" value="12"></label>
+<label>K (kovászliszt a teljes lisztből): <b id="vK"></b> % <input id="K" type="range" min="20" max="60" value="40"></label>
+<label>Kovász-TA: <b id="vta"></b> <input id="ta" type="range" min="150" max="200" value="170"></label>
+<label>Kovászcukor: <b id="vcs"></b> % <input id="cs" type="range" min="0" max="8" step="0.5" value="4"></label>
+<label>Kovászvaj: <b id="vva"></b> % <input id="va" type="range" min="0" max="8" step="0.5" value="4"></label>
+<label>Kovászélesztő: <b id="vel"></b> % <input id="el" type="range" min="1" max="4" step="0.5" value="2"></label>
+</div><div class="col"><svg id="svg" viewBox="0 0 340 230"></svg><div id="sum"></div><div id="warn"></div></div></div>
+<script>
+const REC={'liszt':100,'tej':42,'cukor':22,'vaj':30,'tojás':20,'só':1.2,'élesztő':4},SUM=219.2;
+const $=id=>document.getElementById(id);const f=(x,d)=>x.toFixed(d).replace('.',',');
+['n','m','v','K','ta','cs','va','el'].forEach(i=>$(i).oninput=upd);
+function upd(){const g=i=>+$(i).value;
+$('vn').textContent=g('n');$('vm').textContent=g('m');$('vv').textContent=f(g('v'),1);$('vK').textContent=g('K');$('vta').textContent=g('ta');$('vcs').textContent=f(g('cs'),1);$('vva').textContent=f(g('va'),1);$('vel').textContent=f(g('el'),1);
+const mf=g('m')/1000/(1-g('v')/100),mt=g('n')*mf,L=mt/(SUM/100);
+const k={'liszt':g('K')/100*L};k['tej']=k['liszt']*(g('ta')-100)/100;k['cukor']=g('cs')/100*L;k['vaj']=g('va')/100*L;k['élesztő']=g('el')/100*L;k['tojás']=0;k['só']=0;
+const tot={};for(const m in REC)tot[m]=REC[m]/100*L;
+let h='',y=14,mx=L*1.05,W=210,warn=[];
+for(const m in REC){const a=Math.min(k[m],tot[m]),b=tot[m]-a;if(k[m]>tot[m]+1e-9)warn.push(m);
+h+='<text x="0" y="'+(y+10)+'" font-size="11" fill="currentColor">'+m+'</text>';
+h+='<rect x="52" y="'+y+'" width="'+(a/mx*W)+'" height="16" fill="#9e9e9e" stroke="currentColor"/>';
+h+='<rect x="'+(52+a/mx*W)+'" y="'+y+'" width="'+(b/mx*W)+'" height="16" fill="none" stroke="currentColor"/>';
+h+='<text x="'+(56+tot[m]/mx*W)+'" y="'+(y+12)+'" font-size="10" fill="currentColor">'+f(tot[m],3)+'</text>';y+=26;}
+h+='<rect x="52" y="214" width="10" height="10" fill="#9e9e9e" stroke="currentColor"/><text x="66" y="223" font-size="10" fill="currentColor">kovászba</text><rect x="130" y="214" width="10" height="10" fill="none" stroke="currentColor"/><text x="144" y="223" font-size="10" fill="currentColor">tésztába</text>';
+$('svg').innerHTML=h;let s=0;for(const m in tot)s+=tot[m];
+const kov=g('K')/100*L*(1+(g('ta')-100)/100)+(g('cs')+g('va')+g('el'))/100*L;
+$('sum').innerHTML='Tészta összesen: <b>'+f(mt,3)+' kg</b> (= '+f(s/L*100,1)+'% a lisztre vetítve, ellenőrzés: 219,2%)<br>Liszt: '+f(L,3)+' kg &nbsp; Kész kovász: '+f(kov,3)+' kg';
+$('warn').innerHTML=warn.length?'<span class="warn">Figyelem: a kovászba több került, mint a recept '+warn.join(', ')+' mennyisége; a tésztába negatív érték kerülne.</span>':'';}
+upd();
+</script><script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body></html>

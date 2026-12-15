@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dagasztóvíz-hőmérséklet és jégszükséglet</title>
+<title>Bepárlási kalkulátor: dzsem és kandírozás</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,19 +18,18 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="pre">Kidolgozott példa</label><select id="pre" aria-label="Kidolgozott példa"><option value="x" selected>saját értékek</option><option value="p1">1. példa (26 °C-os tészta)</option><option value="p2">2. példa (18 °C-os tészta)</option></select></div>
-<div class="row"><label for="tt">Kívánt tésztahő</label><input id="tt" type="range" min="16" max="30" step="1" value="26" aria-label="Kívánt tésztahő"><output id="tt_o" for="tt"></output></div>
-<div class="row"><label for="tl">Liszt</label><input id="tl" type="range" min="10" max="30" step="1" value="20" aria-label="Liszt"><output id="tl_o" for="tl"></output></div>
-<div class="row"><label for="th">Helyiség</label><input id="th" type="range" min="15" max="35" step="1" value="22" aria-label="Helyiség"><output id="th_o" for="th"></output></div>
-<div class="row"><label for="ts">Súrlódás</label><input id="ts" type="range" min="5" max="15" step="1" value="10" aria-label="Súrlódás"><output id="ts_o" for="ts"></output></div>
-<div class="row"><label for="m">Folyadék tömege</label><input id="m" type="range" min="100" max="2000" step="50" value="500" aria-label="Folyadék tömege"><output id="m_o" for="m"></output></div>
+<div class="row"><label for="nezet">Nézet</label><select id="nezet" aria-label="Nézet"><option value="dzsem" selected>dzsemfőzés (szárazanyag-mérleg)</option><option value="kand">kandírozás szirupfokozatai</option></select></div>
+<div class="row"><label for="mg">Gyümölcspép</label><input id="mg" type="range" min="0.5" max="5" step="0.1" value="2.0" aria-label="Gyümölcspép"><output id="mg_o" for="mg"></output></div>
+<div class="row"><label for="p">Pép szárazanyaga</label><input id="p" type="range" min="5" max="25" step="1" value="12" aria-label="Pép szárazanyaga"><output id="p_o" for="p"></output></div>
+<div class="row"><label for="mc">Cukor</label><input id="mc" type="range" min="0" max="4" step="0.1" value="1.2" aria-label="Cukor"><output id="mc_o" for="mc"></output></div>
+<div class="row"><label for="cel">Cél-Brix (szárazanyag)</label><input id="cel" type="range" min="50" max="75" step="1" value="65" aria-label="Cél-Brix (szárazanyag)"><output id="cel_o" for="cel"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 260" role="img" aria-label="Kalkulátor: a kívánt tésztahőmérsékletből, a liszt, a helyiség hőmérsékletéből és a súrlódási hőből számolt dagasztóvíz-hőmérséklet, negatív eredménynél a szükséges jég becsült tömege"></svg>
-<p class="small">A fejezet közelítő 3×-szabálya (cu088); a jégbecslés olvadáshővel (334 kJ/kg) és c = 4,19 kJ/(kg·°C) számol, feltételezve, hogy a jég és a többi víz 0 °C-os. Tanulási közelítés, az üzemi képlet az irányadó (ellenőrizendő).</p>
+<svg id="v" viewBox="0 0 560 290" role="img" aria-label="A dzsemfőzés szárazanyag-mérlege: a szárazanyag változatlan, a víz egy része elpárolog."></svg>
+<p class="small">A cu088 képletei és példái. A Brix-célértékek tájékoztatók (ellenőrizendő: termékcsoportra vonatkozó előírás); a kandírozás lépcsői a fejezet szerint.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"tt":"°C", "tl":"°C", "th":"°C", "ts":"°C", "m":"g"};
+const UN={"mg":"kg", "p":"%", "mc":"kg", "cel":"%"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -42,22 +41,33 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-if(v.pre!=="x"){const P={p1:[26,20,22,10],p2:[18,22,25,12]}[v.pre];["tt","tl","th","ts"].forEach((k,i)=>{document.getElementById(k).value=P[i];});
- document.getElementById("pre").value="x";return draw();}
-const tv=3*v.tt-(v.tl+v.th+v.ts), C=4.19, L=334;
-const bars=[["3 × tésztahő",3*v.tt],["liszt",v.tl],["helyiség",v.th],["súrlódás",v.ts],["víz",tv]];
-const Y=t=>170-t*1.6;
-el("line",{x1:30,y1:Y(0),x2:540,y2:Y(0),stroke:css("--line"),"stroke-width":1.5});
-el("text",{x:540,y:Y(0)-4,"font-size":11,"text-anchor":"end"},"0 °C");
-bars.forEach((b,i)=>{const x=40+i*100,t=b[1];
- el("rect",{x:x,y:Math.min(Y(t),Y(0)),width:70,height:Math.abs(Y(t)-Y(0)),fill:i==4?(t<0?css("--bad"):css("--hl")):"none",opacity:i==4?0.6:1,stroke:css("--line"),"stroke-width":1.5});
- el("text",{x:x+35,y:(t>=0?Y(t)-5:Y(t)+15),"font-size":12,"text-anchor":"middle"},fmt(t,0)+" °C");
- el("text",{x:x+35,y:250,"font-size":12,"text-anchor":"middle"},b[0]);});
-let h="Képlet: t<sub>víz</sub> ≈ 3·"+v.tt+" − ("+v.tl+" + "+v.th+" + "+v.ts+") = <b>"+fmt(tv,0)+" °C</b>. ";
-if(tv<0){const mj=v.m*C*(-tv)/L;
- h+=(mj<v.m)?"<span class='bad'>Tiszta vízzel nem érhető el.</span> Becsült jég: <b>"+fmt(mj,0)+" g</b> a "+fmt(v.m,0)+" g folyadékból (a többi jeges, 0 °C-os víz), vagy a liszt/edény előhűtése.":
-  "<span class='bad'>Jéggel sem érhető el</span>: hűtsd elő a lisztet és az edényt, vagy válassz magasabb tésztahőt.";}
-else if(tv<2) h+="<span class='bad'>0–2 °C: jeges víz kell</span> (tiszta csapvízzel nem érhető el).";status(h);
+const dry=v.mg*v.p/100+v.mc, before=v.mg+v.mc, kesz=dry/(v.cel/100), viz=before-kesz;
+if(v.nezet=="kand"){
+  const S=[[30,40,"1. szirup","12–24 óra, 20–25 °C"],[50,55,"2. szirup","12–24 óra"],[70,75,"3. szirup","lassan melegítve, majd hűlni hagyjuk"]];
+  const X=i=>90+i*150, Y=b=>260-b*2.6;
+  el("line",{x1:60,y1:260,x2:540,y2:260,stroke:css("--line")}); el("line",{x1:60,y1:20,x2:60,y2:260,stroke:css("--line")});
+  [0,20,40,60,80].forEach(b=>el("text",{x:54,y:Y(b)+4,"font-size":11,"text-anchor":"end"},b));
+  S.forEach((s,i)=>{el("rect",{x:X(i),y:Y(s[1]),width:110,height:260-Y(s[1]),fill:css("--hl"),"fill-opacity":0.25+0.2*i,stroke:css("--line")});
+    el("rect",{x:X(i),y:Y(s[1]),width:110,height:Y(s[0])-Y(s[1]),fill:css("--hl2"),"fill-opacity":0.6});
+    el("text",{x:X(i)+55,y:Y(s[1])-8,"font-size":13,"text-anchor":"middle","font-weight":"bold"},s[0]+"–"+s[1]+" Brix");
+    el("text",{x:X(i)+55,y:278,"font-size":12,"text-anchor":"middle"},s[2]);});
+  el("text",{x:20,y:140,"font-size":12,transform:"rotate(-90 20 140)","text-anchor":"middle"},"Brix");
+  status("<b>Kandírozás:</b> 30–40 → 50–55 → 70–75 Brix, lépésenként 12–24 óra (a fejezet szerint); a töménységet refraktométerrel ellenőrizzük. A hirtelen magas cukorkoncentráció összehúzza a sejteket – ezért fokozatosan emeljük. Végül szárítás rácson 40–50 °C-on. (Tájékoztató értékek, ellenőrizendő.)");
+} else {
+  const Ymax=Math.max(before,1)*1.15, H=230, Y=m=>255-m/Ymax*H;
+  function bar(x,parts){let y=0;parts.forEach(p=>{el("rect",{x:x,y:Y(y+p[0]),width:120,height:Y(y)-Y(y+p[0]),fill:p[1],"fill-opacity":p[2],stroke:css("--line"),"stroke-dasharray":p[4]||""});
+     if(p[0]/Ymax>0.1) el("text",{x:x+60,y:(Y(y)+Y(y+p[0]))/2+4,"font-size":12,"text-anchor":"middle"},p[3]+": "+fmt(p[0],3)+" kg"); y+=p[0];});}
+  const fd=v.mg*v.p/100;
+  bar(110,[[fd,css("--hl"),0.5,"gyümölcs sz.a."],[v.mc,css("--hl2"),0.5,"cukor"],[Math.max(kesz-dry,0),css("--grid"),0.8,"víz"],[Math.max(viz,0),css("--bg"),1,"elpárolog","6 4"]]);
+  bar(330,[[fd,css("--hl"),0.5,"gyümölcs sz.a."],[v.mc,css("--hl2"),0.5,"cukor"],[Math.max(kesz-dry,0),css("--grid"),0.8,"víz"]]);
+  el("text",{x:170,y:275,"font-size":13,"text-anchor":"middle"},"főzés előtt: "+fmt(before,3)+" kg");
+  el("text",{x:390,y:275,"font-size":13,"text-anchor":"middle"},"kész: "+fmt(kesz,3)+" kg");
+  el("line",{x1:100,y1:Y(dry),x2:470,y2:Y(dry),stroke:css("--line"),"stroke-dasharray":"2 3"});
+  el("text",{x:476,y:Y(dry)+4,"font-size":12},"sz.a. "+fmt(dry,3)+" kg");
+  const ok=viz>=0;
+  status(ok?("<b>Kész dzsem: "+fmt(kesz,3)+" kg; elpárologtatandó víz: "+fmt(viz,3)+" kg.</b> m<sub>száraz</sub> = "+fmt(v.mg,2)+"·"+fmt(v.p/100,2)+" + "+fmt(v.mc,2)+" = "+fmt(dry,3)+" kg; m<sub>kész</sub> = "+fmt(dry,3)+" / "+fmt(v.cel/100,2)+" = "+fmt(kesz,3)+" kg; m<sub>víz</sub> = "+fmt(before,2)+" − "+fmt(kesz,3)+" = "+fmt(viz,3)+" kg. (Ellenőrzés: 1. számítás 2,215 / 0,985 kg; 3. feladat 2,773 / 1,227 kg.)")
+     :"<span class='bad'>A kiindulási keverék szárazanyag-tartalma már a cél fölött van</span> – a cél-Brixhez víz kellene, bepárlás nem.");
+}
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

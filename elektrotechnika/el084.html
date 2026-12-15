@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>26.3 3. záróprojekt: MOSFET-es meghajtó induktív terheléshez –
+Elektronika és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz8">VIII. RÉSZ – A tervezési folyamat és záróprojektek</a> › <a href="index.html#elch25">26 Záróprojektek és vizsgafeladatsor</a></p>
+<div class="links"><a class="prev" rel="prev" href="el083.html">← 26.2 2. záróprojekt: érzékelő-illesztő és mérőlánc</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el085.html">26.4 Vegyes vizsgafeladatsor →</a></div>
+</nav>
+<h2 data-number="26.3" id="el084"><span
+class="header-section-number">26.3</span> 3. záróprojekt: MOSFET-es
+meghajtó induktív terheléshez</h2>
+<p>Ebben a projektben a szenzormodul teljesítménykapcsolóját tervezzük
+meg a J4 csatlakozóra: egy mikrovezérlő PWM-jelével
+(impulzusszélesség-moduláció: állandó frekvencia, változó kitöltés)
+vezérelt, védett MOSFET-meghajtót egy szolenoidhoz vagy kis egyenáramú
+motorhoz. A végén:</p>
+<ul>
+<li>megindokolod a topológiát, a MOSFET-et, a gate-meghajtást és a
+fogást számítással;</li>
+<li>kiszámolod a veszteséget és a záróréteg-hőmérsékletet a legrosszabb
+sarokban, és ellenőrzöd a határértékeket;</li>
+<li>hardveres túláramvédelmet tervezel, a rövidzár-áramot időlánccal
+igazolod;</li>
+<li>a meghajtó EMC- és elrendezési követelményeit kényszerlistába írod,
+és átvizsgálod a tervet.</li>
+</ul>
+<p>Építünk <a href="el043.html">A BJT mint kapcsoló</a>, a <a
+href="el046.html">MOSFET kapcsolóként: low-side és high-side</a>, a <a
+href="el047.html">Kapcsolási folyamat: gate-töltés, Miller-plató és
+meghajtás</a>, a <a href="el048.html">Biztonságos működési tartomány,
+lavina és induktív terhelés</a>, a <a href="el055.html">Mikrovezérlő
+GPIO illesztése terhelésekhez</a>, a <a href="el067.html">Hőtervezés és
+vezetőmelegedés</a>, a <a href="el072.html">Földelési stratégiák és
+visszatérő áramutak</a> és a VIII. rész folyamat-alfejezeteinek
+eredményeire. A tápellátást az <a href="el082.html">1. záróprojekt:
+védett tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a> adja: +12V (védett),
++5V és +3V3 sín. Az alkatrészjelölők projektenként saját listát alkotnak
+(itt C4 vagy D4 nem azonos az 1. projekt azonos jelű elemével). Minden
+alkatrészadat <strong>mintaadat</strong>.</p>
+<h3 data-number="26.3.1" id="motiváció"><span
+class="header-section-number">26.3.1</span> Motiváció</h3>
+<p>A szolenoid 12 Ω-os, 20 mH-s tekercs: a mikrovezérlő lába 8 mA-t ad,
+a tekercs 1 A-t kér. Egy MOSFET és egy dióda látszólag elég. A projekt
+azt mutatja meg, mi történik, ha a terhelés vezetéke zárlatos, ha reset
+alatt felhúzás kerül a vezérlőlábra, vagy ha a MOSFET küszöbe a tűrés
+felső szélén van – és hogyan derül ki ez még a rajzasztalon.</p>
+<h3 data-number="26.3.2" id="szemlélet"><span
+class="header-section-number">26.3.2</span> Szemlélet</h3>
+<p>A meghajtó két hurok. Az első a <strong>teljesítményhurok</strong>:
+energia a +12V-ról a tekercsbe, majd kikapcsoláskor a tekercs árama a
+szabadonfutó diódán kering tovább, mert az induktivitás árama nem
+ugorhat. A második a <strong>védelmi hurok</strong>: a sönt méri az
+áramot, egy komparátor figyeli, és ha az túl nagy, egy retesz letiltja a
+meghajtót – firmware nélkül, mikroszekundumok alatt.</p>
+<figure>
+<img src="assets/el084-diagram-1.png"
+alt="A meghajtó blokkvázlata - felül a teljesítmény- és mérőút, alul a védelmi visszacsatolás" />
+<figcaption aria-hidden="true">A meghajtó blokkvázlata - felül a
+teljesítmény- és mérőút, alul a védelmi visszacsatolás</figcaption>
+</figure>
+<h3 data-number="26.3.3" id="követelmények-és-topológia"><span
+class="header-section-number">26.3.3</span> Követelmények és
+topológia</h3>
+<p>A szenzormodul listájából ide tartozik a K-02 (12 V-os induktív
+terhelés 20 kHz-es PWM-mel, 0…100 %, 9…16 V, legfeljebb 2 A), a K-06 (30
+V-os tesztimpulzus), a K-11 (−20…60 °C, 25 K záróréteg-tartalék) és a
+K-04 (bemeneti áram a biztosíték határa alatt). Az <a
+href="el078.html">Követelményektől a blokkdiagramig</a> módján három
+projektkövetelmény jön hozzá:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Jel</th>
+<th>Követelmény</th>
+<th>Mérhető feltétel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K-19</td>
+<td>hardveres túláramvédelem</td>
+<td>2,2…3,0 A között billen firmware nélkül, és reteszelve marad</td>
+</tr>
+<tr>
+<td>K-20</td>
+<td>zárlat a J4 két kivezetése között</td>
+<td>a MOSFET árama a 16 A-es impulzushatár (mintaadat) alatt marad</td>
+</tr>
+<tr>
+<td>K-21</td>
+<td>reset és tápfutás</td>
+<td>a terhelés kikapcsolva; a meghajtó bemenete legfeljebb 0,8 V</td>
+</tr>
+</tbody>
+</table>
+<p>A legrosszabb terhelés: 16 V-on, −20 °C-on a réztekercs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0039</mn><mo>⋅</mo><mn>45</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>9</mn><mtext mathvariant="normal">,</mtext><mn>89</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">12\,(1 - 0{,}0039\cdot 45) = 9{,}89\ \Omega</annotation></semantics></math>,
+az áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mi>/</mi><mn>9</mn><mtext mathvariant="normal">,</mtext><mn>89</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>62</mn></mrow><annotation encoding="application/x-tex">16/9{,}89 = 1{,}62</annotation></semantics></math>
+A. A J4 névleges árama 2 A, ezért a meghajtót 2 A-re méretezzük. A
+bemeneti mérleg (K-04) viszont ennél kevesebbet enged: ezt az ütközést
+az átvizsgálás tárja fel, és a végén a K-02 módosul (D-07).</p>
+<p><strong>Low-side vagy high-side?</strong> A <a
+href="el046.html">MOSFET kapcsolóként: low-side és high-side</a>
+táblázata alapján:</p>
+<ul>
+<li><strong>high-side n-MOSFET bootstrappel:</strong> a 100 %-os
+kitöltést nem tartja (a kondenzátor kimerül), a K-02 kizárja;</li>
+<li><strong>high-side p-MOSFET:</strong> az ellenállásos gate-kör 10 µs
+nagyságrendű átmenete 20 kHz-en elfogadhatatlan, meghajtó IC kellene
+hozzá;</li>
+<li><strong>low-side n-MOSFET:</strong> egyszerű, olcsó, 0…100 % gond
+nélkül. Két hátránya van. (a) A J4 terhelő felőli (LOAD_J4, a Q1 drain
+felőli) vezetékének zárlata a földre a terhelést tartósan bekapcsolva
+tartja: normál terhelőáram folyik, a 2,37 A-es védelem nem billen, Q1
+pedig nem tud kikapcsolni; ezt a kockázatot a kezelési leírásban
+elfogadottként rögzítjük (megszüntetéséhez high-side kapcsoló vagy
+terhelésfigyelés kellene, ami itt nincs a követelmények között). (b) A
+J4.1 (+ vezeték) föld felé zárlata viszont nem folyik át Q1-en, csak F1
+szakíthatja meg; ezt a 6. megállapításban visszük tovább.</li>
+</ul>
+<p>A <strong>sönt</strong> a D-03 döntés szerint a terhelés pozitív
+ágában van, a szabadonfutó dióda katódja pedig a sönt
+<strong>előtt</strong>, a +12V-on. Így (1) a sönt a kikapcsolt
+szakaszban is méri a tekercsáramot, (2) a sönt két kivezetése a PWM
+élein is a +12V közelében marad, tehát az erősítőt nem éri 20 kHz-es
+közös módusú ugrás, és (3) – ahogy mindjárt látjuk – a sönt és a kábel
+kimarad a gyorsan váltó hurokból.</p>
+<h3 data-number="26.3.4" id="a-teljesítményfokozat"><span
+class="header-section-number">26.3.4</span> A teljesítményfokozat</h3>
+<figure>
+<img src="assets/el084-diagram-2.png"
+alt="A meghajtó teljesítményfokozata - D4 katódja a sönt előtt; C4–C6 a D4 és a Q1 source mellett; R10–C8 snubberhely (DNP)" />
+<figcaption aria-hidden="true">A meghajtó teljesítményfokozata - D4
+katódja a sönt előtt; C4–C6 a D4 és a Q1 source mellett; R10–C8
+snubberhely (DNP)</figcaption>
+</figure>
+<figure id="fig-el084-meghajto-kapcsolasi-rajz">
+<img src="figures/img/el084-meghajto-kapcsolasi-rajz.png"
+style="width:66.0%"
+alt="Három kapcsolási rajz áramutakkal: bekapcsolva az áram a kondenzátoroktól a söntön, a terhelésen, az L1 fojtón és a Q1-en a földre folyik; kikapcsolva a D4 diódán és a söntön kering; zárlatnál a terhelést megkerülve csak a fojtó és a vezetékek korlátozzák" />
+<figcaption>A teljesítményfokozat három áramútja: bekapcsolt szakasz,
+szabadonfutás a D4-en és a söntön, valamint zárlat a J4 két kivezetése
+között (mintaértékek)</figcaption>
+</figure>
+<p>Az ábrán kövesd a 2. útvonalat: a tekercs árama a D4-en visszajut a
++12V-ra, <strong>a sönt elé</strong>, és a söntön át folytatódik. Ami a
+két szakasz között hirtelen vált, az csak a Q1 és a D4 ága a mögöttük
+lévő C5/C6-tal: ez a <strong>forró hurok</strong> (Q1 – D4 –
+kondenzátorok – PGND). A sönt, a J4 kábele és az L1 árama mindkét
+szakaszban ugyanaz, majdnem egyenáram. Ez lesz a legfontosabb
+elrendezési kényszer.</p>
+<h3 data-number="26.3.5"
+id="gate-meghajtás-logikai-kimenet-vagy-meghajtó-ic"><span
+class="header-section-number">26.3.5</span> Gate-meghajtás: logikai
+kimenet vagy meghajtó IC</h3>
+<p>A modul D-04 döntése (<a href="el078.html">Követelményektől a
+blokkdiagramig</a>) még a GPIO-ról vagy 3,3 V-os logikáról, 100 Ω-mal
+hajtotta volna a gate-et. A garantált
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+2,5 V-on rendben van, de a kapcsolási idő a Miller-platótól függ, és a
+„garantált értékre tervezz” elv a küszöbre is vonatkozik: a legnagyobb
+küszöbű MN1-nél
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">U_{GS(th)}</annotation></semantics></math>
+= 1,4 V) a plató 2 A-nél kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo>+</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><msqrt><mn>2</mn></msqrt><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>81</mn></mrow><annotation encoding="application/x-tex">1{,}4 + 1{,}0\sqrt{2} = 2{,}81</annotation></semantics></math>
+V. A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo>=</mo><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><mi>R</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">t_{pl} = Q_{gd}R/(U_{dr} - U_{pl})</annotation></semantics></math>
+nevezőjében ez dönt.</p>
+<p>Legrosszabb pont: 2 A állandó áram, 16 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 99 %, 20 kHz, 60 °C.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>3,3 V-os logika</th>
+<th>5 V-os meghajtó (U4)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">U_{dr}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mtext mathvariant="normal">össz</mtext></msub><annotation encoding="application/x-tex">R_{\text{össz}}</annotation></semantics></math></td>
+<td>3,13 V; 125 Ω</td>
+<td>4,85 V; 103 Ω</td>
+</tr>
+<tr>
+<td>plató ideje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>p</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">t_{pl}</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">C</mi></mrow><mo>⋅</mo><mn>125</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>32</mn><mo>=</mo><mn>977</mn></mrow><annotation encoding="application/x-tex">2{,}5\,\mathrm{nC}\cdot 125/0{,}32 = 977</annotation></semantics></math>
+ns</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">C</mi></mrow><mo>⋅</mo><mn>103</mn><mi>/</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>04</mn><mo>=</mo><mn>126</mn></mrow><annotation encoding="application/x-tex">2{,}5\,\mathrm{nC}\cdot 103/2{,}04 = 126</annotation></semantics></math>
+ns</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>+</mo><msub><mi>t</mi><mi>f</mi></msub></mrow><annotation encoding="application/x-tex">t_r + t_f</annotation></semantics></math></td>
+<td>1,28 µs</td>
+<td>297 ns</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>=</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>U</mi><mi>I</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>t</mi><mi>r</mi></msub><mo>+</mo><msub><mi>t</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>f</mi></mrow><annotation encoding="application/x-tex">P_{sw} = \tfrac12 UI(t_r + t_f)f</annotation></semantics></math></td>
+<td>408 mW</td>
+<td>95 mW</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>v</mi><mi>e</mi><mi>z</mi></mrow></msub><annotation encoding="application/x-tex">P_{vez}</annotation></semantics></math></td>
+<td>327 mW (50 mΩ)</td>
+<td>185 mW (35 mΩ)</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>60</mn><mo>+</mo><mi>P</mi><mo>⋅</mo><mn>125</mn></mrow><annotation encoding="application/x-tex">T_J = 60 + P\cdot 125</annotation></semantics></math></td>
+<td><strong>152 °C</strong></td>
+<td><strong>95 °C</strong></td>
+</tr>
+</tbody>
+</table>
+<p>A vezetési tagban a hőfokfüggés a számított
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>-hez
+tartozik (a kód iterál). A 3,3 V-os változat már tipikus küszöbbel is
+127 °C, tehát <strong>nem felel meg</strong> a 125 °C-os határnak. A
+döntés (<strong>D-04 módosítása</strong>): 5 V-os meghajtó IC (U4),
+engedélyező (EN) bemenettel, amelyet a védelem tilt le. A 100 Ω-os soros
+ellenállás marad.</p>
+<figure id="fig-el084-gate-valtozatok">
+<img src="figures/img/el084-gate-valtozatok.png" style="width:88.0%"
+alt="Felül halmozott oszlopok: 3,3 voltos meghajtással 127 és 152 Celsius-fok, 5 voltossal 96 és 95 fok; alul a hőmérséklet a gate-ellenállással lineárisan nő, a du/dt csökken; 100 ohmnál 95 fok és 126 volt per mikroszekundum" />
+<figcaption>Gate-meghajtási változatok vesztesége és
+záróréteg-hőmérséklete, és a soros ellenállás hatása a legnagyobb
+küszöbű mintaeszközzel</figcaption>
+</figure>
+<p>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+görbéje a csereüzlet: 22 Ω-mal 85 °C és 520 V/µs, 100 Ω-mal 95 °C és 126
+V/µs, 470 Ω-mal 142 °C. A lassabb él kevesebb zavart ad, de melegít; 100
+Ω a kompromisszum, és méréssel finomítható (<a
+href="el060.html">Hatásfok, veszteségek, alkatrészválasztás és
+kapcsolóüzemű zaj</a>). A meghajtó csúcsárama
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>15</mn><mi>/</mi><mn>103</mn><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">5{,}15/103 = 50</annotation></semantics></math>
+mA, a meghajtás teljesítménye
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mi>g</mi></msub><msub><mi>U</mi><mrow><mi>d</mi><mi>r</mi></mrow></msub><mi>f</mi><mo>≈</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">Q_gU_{dr}f \approx 1</annotation></semantics></math>
+mW.</p>
+<p><strong>Drain-csúcs.</strong> A 30 V-os impulzus idején
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mo>+</mo><msub><mi>U</mi><mi>F</mi></msub><mo>+</mo><msub><mi>L</mi><mi>h</mi></msub><mspace width="0.167em"></mspace><mi>I</mi><mi>/</mi><msub><mi>t</mi><mtext mathvariant="normal">es</mtext></msub><mo>=</mo><mn>30</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>+</mo><mn>20</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi></mrow><mo>⋅</mo><mn>2</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">A</mi><mi>/</mi><mn>68</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>31</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">30 + U_F + L_{h}\,I/t_{\text{es}} = 30 + 0{,}5 + 20\,\mathrm{nH}\cdot 2\,\mathrm{A}/68\,\mathrm{ns} = 31{,}1</annotation></semantics></math>
+V, a 80 %-os 32 V alatt (a 20 nH-s forró hurok és a 68 ns-os áramesés
+becslés). Az 1. záróprojekt védőlánca mögött a sín ennél az impulzusnál
+csak kb. 21 V, a 30 V-os ellenőrzés tehát óvatos tartalék.</p>
+<p><strong>SOA.</strong> A kapcsolási átmenetben a MOSFET egyszerre
+visel feszültséget és áramot, de csak kb. 0,15 µs-ig. A legrövidebb
+mintagörbe 100 µs-os; még ez is 3,9 A-t enged 16 V-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>C</mi></msub><annotation encoding="application/x-tex">T_C</annotation></semantics></math>
+= 60 °C-nál (100 °C-nál 2,2 A-t), tehát a 2 A rendben van. A 30 V-os
+impulzus alatti kapcsolást a 100 µs-os görbe nem fedi le; a rövidebb
+impulzusokra vonatkozó adatot a kiválasztott típus adatlapjából kell
+igazolni (NY-07).</p>
+<h3 data-number="26.3.6" id="fogás-dióda-zener-tvs-vagy-szinkron"><span
+class="header-section-number">26.3.6</span> Fogás: dióda, Zener, TVS
+vagy szinkron?</h3>
+<p><a href="el048.html">Biztonságos működési tartomány, lavina és
+induktív terhelés</a> óta tudjuk, hogy a magasabb fogófeszültség
+gyorsabban üríti a tekercset. PWM-ben ez hátrány. <strong>Gondolkodj
+előre:</strong> 12 V-ról,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 50 %-nál mekkora a szolenoid árama, ha a kikapcsolt szakaszban a
+fogóág 15,5 V ellenfeszültséget ad?</p>
+<p>Közel nulla: a bekapcsolt fél periódusban 12 V növeli, a másikban
+15,5 V csökkenti az áramot, ezért minden periódusban visszaesik nullára
+(átlag 7 mA a diódás 476 mA helyett).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 90 %-nál az áram megmarad, de a Zenerrel 1,2 W, a 36 V-os TVS-sel 2,5
+W hő keletkezik. A <strong>PWM-es üzemhez szabadonfutó dióda</strong>
+kell.</p>
+<figure id="fig-el084-pwm-szimulacio">
+<div class="fig-interactive"><iframe src="figures/html/el084-pwm-szimulacio.html" title="Négy grafikon: diódával az áram a kitöltéssel arányos és alig hullámzik; Zenerrel 57, TVS-sel 67 százalék alatt szinte nincs áram, felette a fogóban 1,7, illetve 3 watt is hővé válik; a szinkron megoldás vesztesége a legkisebb" loading="lazy" style="width:100%;border:0;height:730px"></iframe><noscript><img src="figures/img/el084-pwm-szimulacio.png" style="width:95.0%"
+alt="Négy grafikon: diódával az áram a kitöltéssel arányos és alig hullámzik; Zenerrel 57, TVS-sel 67 százalék alatt szinte nincs áram, felette a fogóban 1,7, illetve 3 watt is hővé válik; a szinkron megoldás vesztesége a legkisebb" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el084-pwm-szimulacio.png" style="width:95.0%"
+alt="Négy grafikon: diódával az áram a kitöltéssel arányos és alig hullámzik; Zenerrel 57, TVS-sel 67 százalék alatt szinte nincs áram, felette a fogóban 1,7, illetve 3 watt is hővé válik; a szinkron megoldás vesztesége a legkisebb" /></details></div>
+<figcaption>PWM-es szolenoid: áram, drain-feszültség, átlagáram és a
+fogóág vesztesége négyféle fogással (számított, mintaadat)</figcaption>
+</figure>
+<p>A <strong>szinkron</strong> (aktív) szabadonfutás – a dióda helyett
+egy felső MOSFET –
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 50 %-nál a fogóveszteséget 119 mW-ról 5 mW-ra csökkentené, de
+bootstrap-meghajtó, holtidő és keresztvezetés elleni reteszelés kell
+hozzá. A nyereség nem indokolja: marad a dióda.</p>
+<p><strong>D4 mérete.</strong> A J4 2 A-es névleges terhelése motor is
+lehet, amelynek árama kis kitöltésnél is megmarad. Legrosszabb eset
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 5 %:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msub><mi>U</mi><mi>F</mi></msub><mi>I</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><mn>2</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>95</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>95</mn></mrow><annotation encoding="application/x-tex">P = U_F I (1 - D) = 0{,}5\cdot 2\cdot 0{,}95 = 0{,}95</annotation></semantics></math>
+W,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>95</mn><mo>⋅</mo><mn>50</mn><mo>=</mo><mn>108</mn></mrow><annotation encoding="application/x-tex">T_J = 60 + 0{,}95\cdot 50 = 108</annotation></semantics></math>
+°C. A <a href="el079.html">Kapcsolási rajz konvenciói és a
+NYÁK-tervezőnek átadott kényszerek</a> rajzán szereplő 2 A-es DS1
+átlagárama itt 1,9 A lenne, a 70 %-os derating (1,4 A) fölött; D4 ezért
+3 A-es Schottky. Ez akkor is indokolt, ha a J4 folyamatos árama végül
+1,62 A-re korlátozódik (D-07, lásd az átvizsgálást): akkor 1,54 A lenne
+az átlag, még mindig 1,4 A fölött. A végső lekapcsoláskor a szolenoid
+árama a 0,5 V-os Schottky D4-gyel kb. 5,3 ms alatt fogy el
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>0</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>L</mi><mi>/</mi><mi>R</mi><mo stretchy="false" form="postfix">)</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>I</mi><mn>0</mn></msub><mi>R</mi><mi>/</mi><msub><mi>U</mi><mi>F</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>66</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow><mo>⋅</mo><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>12</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">t_0 = (L/R)\ln(1 + I_0R/U_F) = 1{,}66\ \mathrm{ms}\cdot\ln(1 + 12/0{,}5)</annotation></semantics></math>;
+a kisebb nyitófeszültség lassabban üríti a tekercset, a 0,7 V-os
+diódával 4,8 ms jönne ki, lásd az <a href="el048.html">induktív
+lekapcsolást</a>); ha a feladat gyorsabbat kérne, a Zener ágat egy külön
+kapcsolóval kellene a PWM alatt áthidalni – ilyen követelmény nincs.</p>
+<h3 data-number="26.3.7" id="áramérzékelés-komparátor-retesz"><span
+class="header-section-number">26.3.7</span> Áramérzékelés, komparátor,
+retesz</h3>
+<p>A sönt 2 A-nél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mn>2</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>05</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">2^2\cdot 0{,}05 = 0{,}2</annotation></semantics></math>
+W-ot ad le, az 1 W-os alkatrész 20 %-a. Az U2 magas oldali árammérő
+erősítő
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>
+= 20, tehát 1 V/A, 400 kHz sávszélesség, mintaadat) kimenete (AMP_OUT;
+ugyanaz a fokozat, mint a 2. záróprojekt árammérő erősítője) két helyre
+megy: a <a href="el083.html">2. záróprojekt: érzékelő-illesztő és
+mérőlánc</a> antialiasing szűrőjén át az ADC-be, és <strong>szűrő
+előtt</strong> az U3 komparátorra. A szűrő ugrásválasza kb. 200 µs:
+ennyi idő alatt a zárlati áram fojtóval is megközelítené a hurok
+ellenállása által megengedett, kb. 80 A-es értéket.</p>
+<figure>
+<img src="assets/el084-diagram-3.png"
+alt="Áramérzékelés és komparátor - U2 a söntfeszültséget erősíti; U3 a referenciaosztóval veti össze" />
+<figcaption aria-hidden="true">Áramérzékelés és komparátor - U2 a
+söntfeszültséget erősíti; U3 a referenciaosztóval veti
+össze</figcaption>
+</figure>
+<p>A referencia
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext mathvariant="normal">ref</mtext></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>⋅</mo><mn>31</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mi>/</mi><mn>41</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>51</mn></mrow><annotation encoding="application/x-tex">U_{\text{ref}} = 3{,}3\cdot 31{,}6/41{,}6 = 2{,}51</annotation></semantics></math>
+V, a billenési áram tehát 2,51 A. A tűrés a <strong>billenési
+pontra</strong> vonatkozik: a <a href="el066.html">Derating,
+tűrésanalízis és megbízhatóság</a> módszerével a 3V3 sín ±2 %-a, a sönt,
+az erősítő offsetje és erősítése, a közös módus és a komparátor ±5 mV-os
+offsetje együtt legrosszabb esetben 2,37…2,64 A (RSS: ±64 mA). A
+domináns tag a 3,3 V-os sín (a négyzetes összeg 62 %-a). A K-19 2,2…3,0
+A-es ablaka teljesül, és a 2 A-es üzemi maximum alatt a védelem nem
+billen; a 2. záróprojekt pontos referenciája szűkíthetné a sávot, de
+nincs rá szükség, és a védelem így nem függ a mérőlánctól. Az R7–C7 (100
+ns) a kapcsolási tüskéket veszi le. Az erősítőnek nagy áramugrásra
+legfeljebb 1 µs alatt el kell érnie a billenési szintet (a 2.
+záróprojekt <strong>ML-04</strong> követelménye): ez a típusválasztás
+feltétele.</p>
+<p>Ha a komparátor csak „addig tiltana, amíg az áram nagy”, a meghajtó a
+küszöb körül gyorsan ki-be kapcsolna, és a zárlat tartós fűtést
+jelentene. Ezért <strong>reteszelő</strong> (latch) kell: olyan
+tárolóelem, amely a billenést megőrzi, amíg a mikrovezérlő nem törli.
+Két, keresztbe kötött NOR-kapu (a kimenetük csak akkor magas, ha egyik
+bemenet sem az) pontosan ezt tudja:</p>
+<figure>
+<img src="assets/el084-diagram-4.png"
+alt="SR-retesz és a gate-meghajtó vezérlése - OC állítja, FAULT_CLR törli; U5B kimenete (DRV_EN) engedélyezi U4-et" />
+<figcaption aria-hidden="true">SR-retesz és a gate-meghajtó vezérlése -
+OC állítja, FAULT_CLR törli; U5B kimenete (DRV_EN) engedélyezi
+U4-et</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>OC (S)</th>
+<th>FAULT_CLR (R)</th>
+<th>DRV_EN</th>
+<th>FAULT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>megtartja</td>
+<td>megtartja</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>Az utolsó sor biztonságos (tiltott), de a FAULT ilyenkor nem jelez: a
+firmware csak rövid törlőimpulzust adjon. <strong>Reset és tápfutás
+(K-21):</strong> R4 a meghajtó bemenetét a belső felhúzóval (legalább 25
+kΩ) szemben is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>⋅</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mi>/</mi><mn>29</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>52</mn></mrow><annotation encoding="application/x-tex">3{,}3\cdot 4{,}7/29{,}7 = 0{,}52</annotation></semantics></math>
+V-on tartja, R9 +3V3 nélkül is tiltja a meghajtót, R2 pedig tápolatlan
+meghajtónál is lehúzza a gate-et.</p>
+<h3 data-number="26.3.8" id="zárlat-a-j4-en-az-időlánc"><span
+class="header-section-number">26.3.8</span> Zárlat a J4-en: az
+időlánc</h3>
+<p>A komparátor átbillenése és az áram megszakadása között idő telik el:
+erősítő 1 µs, RC 100 ns, komparátor 100 ns, retesz 20 ns, meghajtó 30
+ns, MOSFET-kikapcsolás 215 ns – együtt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>d</mi></msub><annotation encoding="application/x-tex">t_d</annotation></semantics></math>
+= 1,46 µs (mintaadatok). Ez alatt az áramot csak a zárlati hurok
+induktivitása fékezi:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>i</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi><mo>≈</mo><mi>U</mi><mi>/</mi><mi>L</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}i/\mathrm{d}t \approx U/L</annotation></semantics></math>.
+A J4-nél keletkező zárlat 0,2 µH-s vezetéke 80 A/µs-ot ad; a szimuláció
+szerint 62 A a csúcs, az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mrow><mi>D</mi><mi>M</mi></mrow></msub><annotation encoding="application/x-tex">I_{DM}</annotation></semantics></math>
+= 16 A négyszerese. A megoldás a J4 ágba tett <strong>L1 = 4,7
+µH</strong> fojtó:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mtext mathvariant="normal">csúcs</mtext></msub><mo>≲</mo><msub><mi>I</mi><mtext mathvariant="normal">bill,max</mtext></msub><mo>+</mo><mfrac><mi>U</mi><mi>L</mi></mfrac><mspace width="0.167em"></mspace><msub><mi>t</mi><mi>d</mi></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>64</mn><mo>+</mo><mfrac><mn>16</mn><mrow><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">H</mi></mrow></mfrac><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>46</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">A</mi></mrow><annotation encoding="application/x-tex">I_{\text{csúcs}} \lesssim I_{\text{bill,max}} + \frac{U}{L}\,t_d = 2{,}64 + \frac{16}{4{,}9\,\mu\mathrm{H}}\cdot 1{,}46\,\mu\mathrm{s} = 7{,}4\ \mathrm{A}</annotation></semantics></math></p>
+<p>Szavakban: a csúcs a billenési szint plusz annyi, amennyit az áram a
+késleltetés alatt még nőni tud. Az exponenciális modell 7,1 A-t ad: K-20
+teljesül. A fojtó csak akkor véd, ha <strong>nem telítődik</strong>:
+követelmény
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mtext mathvariant="normal">telítés</mtext></msub><mo>≥</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">I_{\text{telítés}} \ge 12</annotation></semantics></math>
+A, effektív áram legalább 2,9 A, DCR 20 mΩ (80 mW). A fojtó a kábel 150
+pF körüli kapacitásával 6 MHz-es rezgőkört alkot, ezt a párhuzamos 180 Ω
+csillapítja
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mi>R</mi><mi>/</mi><msqrt><mrow><mi>L</mi><mi>/</mi><mi>C</mi></mrow></msqrt><mo>≈</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">Q = R/\sqrt{L/C} \approx 1</annotation></semantics></math>).
+Megszakításkor a fojtó 125 µJ energiája a D4-en a +12V-ra jut, a MOSFET
+záróréteg-emelkedése a legfeljebb 7 A-es impulzusra néhány kelvin.</p>
+<figure id="fig-el084-rovidzar">
+<img src="figures/img/el084-rovidzar.png" style="width:88.0%"
+alt="Logaritmikus áramgrafikon: fojtó nélkül az áram 62 amperig fut, fojtóval 7 amper a csúcs 2,3 mikroszekundumnál; alul vízszintes idősáv, amelyben az erősítő 1 mikroszekundumos késleltetése a legnagyobb" />
+<figcaption>Zárlat a J4-en: az áram a fojtó nélkül és vele, az
+impulzushatárral, a billenési szinttel és a lekapcsolás
+időláncával</figcaption>
+</figure>
+<h3 data-number="26.3.9" id="hidegítés-emc-és-kényszerek"><span
+class="header-section-number">26.3.9</span> Hidegítés, EMC és
+kényszerek</h3>
+<p>A forró hurok kondenzátora szállítja a váltakozó áramot. Legrosszabb
+esetben
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 0,5, 2 A) az effektív érték
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><msqrt><mrow><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo stretchy="false" form="postfix">)</mo></mrow></msqrt><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">I\sqrt{D(1-D)} = 1</annotation></semantics></math>
+A; a C4 1,5 A-es hullámárama mellett ez 70 % alatt van. A C4–C6 (kb. 110
+µF) az <a href="el082.html">1. záróprojekt: védett tápegység 12 V-ról 5
+V-ra és 3,3 V-ra</a> lágyindítóját is terheli. Az ottani 636 µF-os
+modell ezt már tartalmazza: a lágyindító kapcsoló SOA-ját és melegedését
+ezzel együtt igazoltuk, és emiatt lett a gate-ellenállása 150 kΩ
+(TP-D4). Ha a meghajtó kondenzátorai nőnek, ezt a számítást meg kell
+ismételni.</p>
+<p>A hullámosság
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mi>C</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>I</mi><mo>⋅</mo><mi>E</mi><mi>S</mi><mi>R</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>23</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>16</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>39</mn></mrow><annotation encoding="application/x-tex">I D(1-D)/(fC) + I\cdot ESR = 0{,}23 + 0{,}16 = 0{,}39</annotation></semantics></math>
+V
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+= 107 µF a C5 tényleges értékével). A drain-csomópont
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>o</mi><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">C_{oss}</annotation></semantics></math>
++ D4 ≈ 240 pF) és a 20 nH-s hurok 73 MHz-en, 9 Ω hullámimpedanciával
+rezonál. A 68 ns-os él ennél jóval lassabb, ezért alig gerjeszti; a
+rajzon a 10 Ω + 680 pF-os snubber (RC-csillapító tag, <a
+href="el048.html">Biztonságos működési tartomány, lavina és induktív
+terhelés</a>) beültetetlen (DNP) hely, amelyet mérés alapján töltenek
+fel.</p>
+<p>A LOAD vezeték áthallása a <a href="el071.html">Csatolási
+mechanizmusok és áthallás</a> becslésével: 2 pF csatoláson, 126 V/µs
+mellett egy szűretlen 5 kΩ-os csomópontra
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi><mo>≈</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">R C\,\mathrm{d}u/\mathrm{d}t \approx 1{,}3</annotation></semantics></math>
+V jut; a 100 nF-os NTC-szűrővel a kapacitív osztó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow><mi>/</mi><mn>100</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">F</mi></mrow><mo>⋅</mo><mn>16</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>32</mn></mrow><annotation encoding="application/x-tex">2\,\mathrm{pF}/100\,\mathrm{nF}\cdot 16\,\mathrm{V} = 0{,}32</annotation></semantics></math>
+mV. Ezért a LOAD kerüli a mérővezetékeket, és minden érzékeny bemenet
+szűrt.</p>
+<h3 data-number="26.3.10" id="kód"><span
+class="header-section-number">26.3.10</span> Kód</h3>
+<p>A számítások az <code>elkit.extra_elch25b</code> modulban vannak (a
+gyökérből futtatva):</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch25b <span class="im">as</span> m</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> o <span class="kw">in</span> m.gate_options():</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>o<span class="sc">.</span>name<span class="sc">:&lt;26}</span><span class="ss"> t_r+t_f = </span><span class="sc">{</span>(o.t_r <span class="op">+</span> o.t_f) <span class="op">*</span> <span class="fl">1e9</span><span class="sc">:5.0f}</span><span class="ss"> ns  &quot;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;P = </span><span class="sc">{</span>o<span class="sc">.</span>p_total <span class="op">*</span> <span class="dv">1000</span><span class="sc">:3.0f}</span><span class="ss"> mW  T_J = </span><span class="sc">{</span>o<span class="sc">.</span>t_j<span class="sc">:3.0f}</span><span class="ss"> °C&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>3,3 V-os logika, U_th tip  t_r+t_f =   748 ns  P = 540 mW  T_J = 127 °C
+5 V-os meghajtó, U_th tip  t_r+t_f =   316 ns  P = 287 mW  T_J =  96 °C
+3,3 V-os logika, U_th max  t_r+t_f =  1275 ns  P = 735 mW  T_J = 152 °C
+5 V-os meghajtó, U_th max  t_r+t_f =   297 ns  P = 280 mW  T_J =  95 °C</code></pre>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> md <span class="kw">in</span> m.CLAMP_MODES:</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    a, b <span class="op">=</span> m.pwm_steady(<span class="fl">0.5</span>, mode<span class="op">=</span>md), m.pwm_steady(<span class="fl">0.9</span>, mode<span class="op">=</span>md)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>md<span class="sc">:&lt;12}</span><span class="ss"> D=0.5: </span><span class="sc">{</span>a<span class="sc">.</span>i_avg <span class="op">*</span> <span class="dv">1000</span><span class="sc">:4.0f}</span><span class="ss"> mA | D=0.9: </span><span class="sc">{</span>b<span class="sc">.</span>i_avg <span class="op">*</span> <span class="dv">1000</span><span class="sc">:4.0f}</span><span class="ss"> mA, &quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;fogó </span><span class="sc">{</span>b<span class="sc">.</span>p_clamp<span class="sc">:4.2f}</span><span class="ss"> W&quot;</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>w, r <span class="op">=</span> m.trip_budget()</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;billenés: </span><span class="sc">{</span>w<span class="sc">.</span>minimum<span class="sc">:.2f}</span><span class="ss"> … </span><span class="sc">{</span>w<span class="sc">.</span>maximum<span class="sc">:.2f}</span><span class="ss"> A (RSS ±</span><span class="sc">{</span>r<span class="sc">.</span>half_width <span class="op">*</span> <span class="dv">1000</span><span class="sc">:.0f}</span><span class="ss"> mA)&quot;</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> L <span class="kw">in</span> (m.L_F, <span class="fl">0.0</span>):</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    sc <span class="op">=</span> m.short_circuit(L)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;L1 = </span><span class="sc">{</span>L <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:3.1f}</span><span class="ss"> µH: csúcs </span><span class="sc">{</span>sc<span class="sc">.</span>i_peak<span class="sc">:5.1f}</span><span class="ss"> A, </span><span class="sc">{</span>sc<span class="sc">.</span>t_off <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:4.2f}</span><span class="ss"> µs-nál&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>dióda        D=0.5:  476 mA | D=0.9:  888 mA, fogó 0.04 W
+dióda+zener  D=0.5:    7 mA | D=0.9:  764 mA, fogó 1.18 W
+tvs          D=0.5:    6 mA | D=0.9:  694 mA, fogó 2.50 W
+szinkron     D=0.5:  495 mA | D=0.9:  892 mA, fogó 0.00 W
+billenés: 2.37 … 2.64 A (RSS ±64 mA)
+L1 = 4.7 µH: csúcs   7.1 A, 2.29 µs-nál
+L1 = 0.0 µH: csúcs  62.1 A, 1.50 µs-nál</code></pre>
+<h3 data-number="26.3.11"
+id="kézi-számpélda-a-legfontosabb-számok-kézzel"><span
+class="header-section-number">26.3.11</span> Kézi számpélda: a
+legfontosabb számok kézzel</h3>
+<ol type="1">
+<li><strong>Billenés alsó határa</strong> (egyszerűsítve, csak a három
+legnagyobb tag):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mtext mathvariant="normal">ref</mtext></msub><annotation encoding="application/x-tex">U_{\text{ref}}</annotation></semantics></math>
+−2 %, sönt +1,2 %, erősítő-offset +0,7 mV:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>457</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mi>/</mi><mn>20</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>50</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">Ω</mi></mrow><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>41</mn></mrow><annotation encoding="application/x-tex">(2{,}457\,\mathrm{V}/20 - 0{,}7\,\mathrm{mV})/50{,}6\,\mathrm{m\Omega} = 2{,}41</annotation></semantics></math>
+A. A többi tag viszi le 2,37 A-re.</li>
+<li><strong>Átlagáram</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 50 %-nál:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>i</mi><mo accent="true">‾</mo></mover><mo>≈</mo><mo stretchy="false" form="prefix">(</mo><mi>D</mi><mi>U</mi><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo stretchy="false" form="postfix">)</mo><msub><mi>U</mi><mi>F</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>+</mo><msub><mi>R</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>L</mi><mn>1</mn></mrow></msub><mo>+</mo><mi>D</mi><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>6</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>09</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>476</mn></mrow><annotation encoding="application/x-tex">\bar i \approx (D U - (1-D)U_F)/(R + R_{sh} + R_{L1} + D R_{DS}) = (6 - 0{,}25)/12{,}09 = 0{,}476</annotation></semantics></math>
+A.</li>
+<li><strong>Hullámosság:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>I</mi><mo>≈</mo><mi>U</mi><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>L</mi><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>12</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>02</mn><mo>⋅</mo><mn>20</mn><mspace width="0.167em"></mspace><mn>000</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\Delta I \approx U D(1-D)/(Lf) = 12\cdot 0{,}25/(0{,}02\cdot 20\,000) = 7{,}5</annotation></semantics></math>
+mA: 20 kHz-en a szolenoid árama gyakorlatilag egyenletes.</li>
+<li><strong>Bemeneti ág (K-04):</strong> a 16 V-os, hideg sarok a
+szolenoiddal 1,85 A. Ha J4-en 2 A folyik:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>85</mn><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>62</mn><mo>+</mo><mn>2</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>23</mn></mrow><annotation encoding="application/x-tex">1{,}85 - 1{,}62 + 2 = 2{,}23</annotation></semantics></math>
+A – több, mint a biztosíték 75 %-os határa (1,875 A) és a 2 A-es adapter
+névleges árama. <strong>A K-02 és a K-04 ütközik.</strong> A két
+követelményből legfeljebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>875</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>846</mn><mo>−</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>617</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>646</mn></mrow><annotation encoding="application/x-tex">1{,}875 - (1{,}846 - 1{,}617) = 1{,}646</annotation></semantics></math>
+A jut a J4-re.</li>
+</ol>
+<h3 data-number="26.3.12" id="szimuláció-átvizsgálás-átadás"><span
+class="header-section-number">26.3.12</span> Szimuláció, átvizsgálás,
+átadás</h3>
+<p>A jegyzőkönyv sorai és az átvizsgálás megállapításai:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch24 <span class="im">as</span> x, review</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(x.format_records(m.records()))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.format_findings(m.findings()))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>ok, why <span class="op">=</span> x.handover(m.findings(), review.HANDOVER, m.QUESTIONS)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;átadható:&quot;</span>, ok, why)</span></code></pre></div>
+<pre class="text"><code>jel     mennyiség                           érték  határ       eredmény köv.
+SIM-41  szolenoidáram, 16 V, -20 °C         1.6 A  ≤ 1.62 A    rendben  K-02
+SZM-49  bemeneti áram, J4 = 1,62 A         1.85 A  ≤ 1.88 A    rendben  K-04
+SZM-50  bemeneti áram, 60 °C, szolenoid    1.39 A  ≤ 1.59 A    rendben  K-04
+SZM-41  drain-csúcs 30 V-os impulzusnál    31.1 V  ≤ 32 V      rendben  K-02,K-06
+SZM-42  MOSFET záróréteg, legrosszabb       95 °C  ≤ 125 °C    rendben  K-02,K-11
+SZM-43  D4 záróréteg, 2 A, D = 5 %         108 °C  ≤ 125 °C    rendben  K-11
+SZM-44  sönt disszipációja 2 A-nél         200 mW  ≤ 500 mW    rendben  K-02
+SZM-45  billenési áram alsó határa         2.37 A  ≥ 2.2 A     rendben  K-19
+SZM-46  billenési áram felső határa        2.64 A  ≤ 3 A       rendben  K-19
+SIM-42  rövidzár-csúcsáram J4-en           7.13 A  ≤ 16 A      rendben  K-20
+SZM-47  meghajtó-bemenet reset alatt       522 mV  ≤ 800 mV    rendben  K-21
+SZM-48  C4 hullámárama, D = 0,5, 2 A          1 A  ≤ 1.05 A    rendben  K-02
+kritikus L1     rövidzárnál az MN1 impulzusárama sokszorosan sérül [javítva: 4,7 µH fojtó, 180 Ω
+                csillapítás]
+fontos   D4     a DS1 (2 A) a 2 A-es J4-re kevés [javítva: 3 A-es Schottky]
+fontos   J4     2 A-es terhelésnél a bemenet 2,23 A &gt; 1,875 A (K-04)
+fontos   R9     tápfutás alatt a meghajtó EN lába lebeg [javítva: 4,7 kΩ lehúzó az EN-en]
+fontos   U4     3,3 V-os meghajtás: T_J &gt; 125 °C a legnagyobb küszöbbel [javítva: 5 V-os
+                meghajtó]
+ajánlott J4.1   J4.1–GND zárlatot Q1 nem szakít meg, csak F1 [elfogadva: dokumentálva; F1 I²t
+                igazolása: NY-06]
+összesen: 1 kritikus, 4 fontos, 1 ajánlott
+átadható: False [&#39;1 nyitott fontos megállapítás&#39;, &#39;blokkoló nyitott kérdés: NY-05&#39;]</code></pre>
+<p>A jegyzőkönyv minden sora rendben van, a csomag mégsem adható át: a
+J4 sor nyitott, és a <strong>NY-05</strong> kérdés blokkoló. Négy
+megállapítást a rajz módosításával lezártunk, a J4.1–GND zárlatot (Q1
+nem szakíthatja meg) indokolva elfogadtuk: az az F1 biztosíték feladata,
+igazolása NY-06.</p>
+<h4 data-number="26.3.12.1" id="a-k-02k-04-ütközés-lezárása"><span
+class="header-section-number">26.3.12.1</span> A K-02–K-04 ütközés
+lezárása</h4>
+<p>Két követelmény ütközése nem számítási hiba: <strong>valakinek
+dönteni kell</strong>. A tervező dolga, hogy a döntés mindkét ágát
+számokkal tegye a megrendelő elé:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>A) a J4 korlátozása</th>
+<th>B) a 2 A-es J4 megtartása</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bemeneti áram</td>
+<td>1,85 A ≤ 1,875 A</td>
+<td>2,23 A</td>
+</tr>
+<tr>
+<td>F1</td>
+<td>marad (2,5 A)</td>
+<td>legalább
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>23</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>97</mn></mrow><annotation encoding="application/x-tex">2{,}23/0{,}75 = 2{,}97</annotation></semantics></math>
+A → 3,15 A</td>
+</tr>
+<tr>
+<td>adapter</td>
+<td>12 V / 2 A marad</td>
+<td>legalább 3 A-es</td>
+</tr>
+<tr>
+<td>FB1 (1. projekt)</td>
+<td>62 %</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>23</mn><mi>/</mi><mn>3</mn><mo>=</mo><mn>74</mn></mrow><annotation encoding="application/x-tex">2{,}23/3 = 74</annotation></semantics></math>
+% &gt; 70 %: nagyobb gyöngy</td>
+</tr>
+<tr>
+<td>további vizsgálat</td>
+<td>J4 felirata és kézikönyv</td>
+<td>F1
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>I</mi><mn>2</mn></msup><mi>t</mi></mrow><annotation encoding="application/x-tex">I^2t</annotation></semantics></math>,
+vezetékek, J1, C4, Q1, Q2 hő és SOA</td>
+</tr>
+</tbody>
+</table>
+<p>A példánkban a megrendelő a szolenoidon kívül mást nem köt a J4-re,
+és írásban az <strong>A</strong> változatot fogadja el.
+<strong>D-07:</strong> a K-02 <strong>B kiadása</strong> – „a J4
+folyamatos árama legfeljebb 1,62 A hidegen (−20 °C), 60 °C-on legfeljebb
+1,38 A”. A meleg sarokban ugyanis a biztosíték
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>T</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>85</mn></mrow><annotation encoding="application/x-tex">k_T = 0{,}85</annotation></semantics></math>
+derating-tényezője (mintaadat) a határt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>85</mn><mo>⋅</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>594</mn></mrow><annotation encoding="application/x-tex">0{,}75\cdot0{,}85\cdot2{,}5 = 1{,}594</annotation></semantics></math>
+A-re csökkenti, és 1,62 A-es terhelés mellett a bemenet
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>62</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>035</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>007</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>173</mn><mo>≈</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>84</mn></mrow><annotation encoding="application/x-tex">1{,}62 + 0{,}035 + 0{,}007 + 0{,}173 \approx 1{,}84</annotation></semantics></math>
+A volna; 1,38 A-nél a bemenet pontosan a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>594</mn></mrow><annotation encoding="application/x-tex">1{,}594</annotation></semantics></math>
+A-es határ. A szolenoid a saját ellenállása miatt 60 °C-on csak 1,17 A-t
+vesz fel, így a bemenet 1,39 A, és megfelel (SZM-50); más (például
+motoros) terhelésnél az 1,38 A-es korlát érvényes. A teljesítményfokozat
+(D4, sönt, L1, rézkeresztmetszetek) 2 A-es méretezési tartalékkal marad.
+A korlátot a rajzon, a J4 mellett és a kezelési leírásban is rögzíteni
+kell, mert a védelem (2,37 A-től) egy 2 A-es terhelést nem kapcsol le. A
+módosítás után a jegyzőkönyv érintett sorait (SIM-41, SZM-49, SZM-50)
+újra lefuttatjuk, és az átvizsgálást lezárjuk:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch25a <span class="im">as</span> p</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d <span class="kw">in</span> m.DECISIONS:</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(d.<span class="bu">id</span>, d.text)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i_j4 <span class="kw">in</span> (m.J4_I_MAX, <span class="fl">2.0</span>):</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    i_be <span class="op">=</span> m.load_total_current(i_j4)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;J4 = </span><span class="sc">{</span>i_j4<span class="sc">:.2f}</span><span class="ss"> A: bemenet </span><span class="sc">{</span>i_be<span class="sc">:.3f}</span><span class="ss"> A, F1 legalább </span><span class="sc">{</span>i_be <span class="op">/</span> <span class="fl">0.75</span><span class="sc">:.2f}</span><span class="ss"> A, &quot;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;FB120 </span><span class="sc">{</span>i_be <span class="op">/</span> p<span class="sc">.</span>I_FB120<span class="sc">:.0%}</span><span class="ss">&quot;</span>)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>nyitott <span class="op">=</span> [q <span class="cf">for</span> q <span class="kw">in</span> m.QUESTIONS <span class="cf">if</span> q.<span class="bu">id</span> <span class="op">!=</span> <span class="st">&quot;NY-05&quot;</span>]</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>ok, why <span class="op">=</span> x.handover(m.findings(customer_answer<span class="op">=</span><span class="va">True</span>), review.HANDOVER, nyitott)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;átadható:&quot;</span>, ok, <span class="st">&quot;| nyitott, nem blokkoló:&quot;</span>, <span class="st">&quot;, &quot;</span>.join(q.<span class="bu">id</span> <span class="cf">for</span> q <span class="kw">in</span> nyitott))</span></code></pre></div>
+<pre class="text"><code>D-04 alsó oldali MN1, 5 V-os gate-meghajtó EN-nel, 100 Ω, 4,7 kΩ lehúzók
+D-07 K-02 B kiadás: J4 folyamatos árama legfeljebb 1,62 A hidegen, 1,38 A 60 °C-on
+J4 = 1.62 A: bemenet 1.849 A, F1 legalább 2.47 A, FB120 62%
+J4 = 2.00 A: bemenet 2.229 A, F1 legalább 2.97 A, FB120 74%
+átadható: True | nyitott, nem blokkoló: NY-06, NY-07</code></pre>
+<p>A csomag így <strong>átadható</strong>; a NY-06 (F1 a J4.1–GND
+zárlatnál) és a NY-07 (a választott alkatrészek impulzusadatai)
+felelőssel és határidővel nyitva marad. A tanulság: az átadás akadálya
+itt nem a kapcsolás, hanem egy ütköző követelmény volt, és a lezárás egy
+dokumentált döntés – nem a számok „megigazítása”.</p>
+<p>A kényszerlista (a teljes listát az <code>m.constraints()</code>
+adja):</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.format_constraints(m.constraints()[:<span class="dv">3</span>]))</span></code></pre></div>
+<pre class="text"><code>TERHELES [nagyáramú]: LOAD, LOAD_J4
+  I_max = 2 A;  U_max = 30 V
+  elhelyezés: forró hurok: Q1 – D4 – C5/C6 (+12V a D4 katódjánál) – PGND – Q1 source; L1 és R_LF
+      a J4 felé, a hurkon kívül
+TAP_J4 [nagyáramú]: +12V
+  I_max = 2 A;  U_max = 30 V
+  elhelyezés: C4, C5, C6 a D4 katódja és a Q1 source között; a sönt ezek UTÁN
+SONT [érzékeny]: SONT_P, SONT_N
+  U_max = 30 V
+  elhelyezés: Kelvin-bekötés R3-on, érpárban az U2-höz; D4 katódja a SONT_P előtt</code></pre>
+<p>Az átadási csomaghoz tartozik még a BOM (jelölő, érték, tűrés, tok,
+feszültség- és áramadat, L1-nél a telítési áram, D4-nél az impulzusáram,
+Q1-nél az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mrow><mi>D</mi><mi>M</mi></mrow></msub><annotation encoding="application/x-tex">I_{DM}</annotation></semantics></math>,
+második forrás), a modellek korlátaival együtt a számítási és
+szimulációs jegyzőkönyv, valamint az <strong>első bekapcsolás
+terve</strong> (<a href="el017.html">Labortáp, áramkorlát és
+függvénygenerátor</a>; opcionális, ha megépíted): (1) labortáp 12 V, 100
+mA korláttal, terhelés nélkül: sínek, DRV_EN, a gate 0 V-on; (2) retesz
+törlése, PWM = 0; (3) szolenoid, 2 A korlát (a becsült kb. 1,04 A
+kétszerese, <a href="el017.html">Labortáp, áramkorlát és
+függvénygenerátor</a> 4. feladata), PWM lassan felfelé; (4)
+<strong>billenéspróba zárlat nélkül</strong>: R6 ideiglenesen 1,78 kΩ, a
+küszöb 0,50 A, a védelemnek kb. 50 % kitöltés fölött kell lekapcsolnia;
+utána az eredeti érték vissza. Szándékos zárlati próbát ne végezz: az
+méretezett mérőkörnyezetben, szakember feladata.</p>
+<h3 data-number="26.3.13" id="próbáld-ki"><span
+class="header-section-number">26.3.13</span> Próbáld ki</h3>
+<ol type="1">
+<li>A PWM-lapon válaszd a „dióda + Zener” fogást, és növeld
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>-t
+0-ról 100 %-ra 12 V-on. <em>Kulcs:</em> kb. 57 % alatt nincs számottevő
+áram, mert a Zener feszültsége gyorsabban üríti a tekercset, mint ahogy
+a tápfeszültség feltölti.</li>
+<li>„Kis motor, áll” terhelés, 16 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 100 %: mit ír ki a lap? <em>Kulcs:</em> közel 4 A, a védelem
+lekapcsolna – az álló motor indításához lágyindítás (PWM-rámpa)
+kell.</li>
+<li>Hideg szolenoid, 16 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 90 %, 3,3 V-os meghajtás, legnagyobb küszöb: állítsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>-t
+100-ról 470 Ω-ra. <em>Kulcs:</em> a kapcsolási veszteség kb. 0,2 W-ról
+0,78 W-ra,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>
+101-ről 177 °C-ra nő, mert a plató közel van a
+meghajtófeszültséghez.</li>
+<li>Dióda, szolenoid: állítsd a frekvenciát 1 kHz-re, majd 100 kHz-re.
+<em>Kulcs:</em> a hullámosság a frekvenciával fordítva, a kapcsolási
+veszteség egyenesen arányos.</li>
+</ol>
+<h3 data-number="26.3.14" id="tipikus-hibák"><span
+class="header-section-number">26.3.14</span> Tipikus hibák</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tünet</th>
+<th>Ok</th>
+<th>Javítás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bekapcsoláskor a terhelés rövid időre magától húz</td>
+<td>nincs lehúzó a meghajtó bemenetén vagy EN-jén</td>
+<td>R4, R9, R2; reset-állapot átvizsgálása</td>
+</tr>
+<tr>
+<td>A MOSFET meleg környezetben tönkremegy</td>
+<td>tipikus küszöbbel számolt kapcsolási idő</td>
+<td>legnagyobb küszöb, meghajtó IC</td>
+</tr>
+<tr>
+<td>A védelem zárlatban „nem elég gyors”</td>
+<td>a komparátor a szűrt ADC-jelet figyeli</td>
+<td>elágazás a szűrő előtt, soros induktivitás</td>
+</tr>
+<tr>
+<td>A PWM-es szolenoid alig húz, a Zener forró</td>
+<td>gyors fogás a PWM útjában</td>
+<td>dióda a PWM alatt, Zener csak külön kapcsolva</td>
+</tr>
+<tr>
+<td>A mért áram a kitöltéssel „ugrál”</td>
+<td>a sönt a drain és a terhelés között van</td>
+<td>sönt a +12V ágban, D4 katódja előtte</td>
+</tr>
+</tbody>
+</table>
+<p>Gyakori félreértés: „a sönt a rövidzárat is megoldja”. A sönt csak
+<strong>érzékel</strong>; a lekapcsolás ideje alatt az áramot a hurok
+impedanciája korlátozza.</p>
+<h3 data-number="26.3.15" id="önellenőrzés"><span
+class="header-section-number">26.3.15</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mely elemek alkotják a forró hurkot, és miért nem tartozik bele a
+sönt?</li>
+<li>Miért a legnagyobb küszöbfeszültséggel kell a kapcsolási veszteséget
+számolni?</li>
+<li>Miért reteszelt a védelem?</li>
+<li>Mit véd az L1, és mi a feltétele?</li>
+<li>Milyen zárlatot nem tud Q1 megszakítani?</li>
+</ol>
+<h3 data-number="26.3.16" id="feladatok"><span
+class="header-section-number">26.3.16</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Mekkora a szolenoid átlagárama 12 V-on,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 25 %-nál, diódával
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mi>F</mi></msub><annotation encoding="application/x-tex">U_F</annotation></semantics></math>
+= 0,5 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">össz</mtext></msub><mo>≈</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>08</mn><mspace width="0.222em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R_{\text{össz}} \approx 12{,}08\ \Omega</annotation></semantics></math>)?</li>
+<li><strong>(A)</strong> Mekkora R6 kell 1,5 A-es billenési küszöbhöz
+(R5 = 10 kΩ, 3,3 V, 1 V/A)? Válassz E96-értéket.</li>
+<li><strong>(B)</strong> Mekkora lenne a zárlati csúcs becslése L1 = 2,2
+µH-vel (0,2 µH vezeték, 16 V)? Megfelel-e?</li>
+<li><strong>(B)</strong> A motorral
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+= 5 %, 2 A mellett mekkora D4 vesztesége és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>-je,
+ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><annotation encoding="application/x-tex">R_{\theta JA}</annotation></semantics></math>
+= 80 K/W?</li>
+<li><strong>(C, kód)</strong> Keresd meg a <code>gate_option</code>
+függvénnyel azt a legnagyobb E12 gate-ellenállást, amellyel az 5 V-os
+meghajtó a legnagyobb küszöbű MN1-gyel 110 °C alatt marad.</li>
+<li><strong>(C, tervezés)</strong> A megrendelő 2 A-es motort kér.
+Sorold fel, mely követelményeket, alkatrészeket és kényszereket kell
+felülvizsgálni.</li>
+</ol>
+<h3 data-number="26.3.17" id="rövid-összefoglaló"><span
+class="header-section-number">26.3.17</span> Rövid összefoglaló</h3>
+<p>A low-side MOSFET-meghajtóban a sönt a pozitív ágban, a szabadonfutó
+dióda katódja előtte van, így az áram végig mérhető, a mérés nem ugrál,
+a forró hurok pedig csak Q1, D4 és a helyi kondenzátor. A
+gate-meghajtást a legnagyobb küszöb dönti el: 3,3 V-ról a veszteség 152
+°C-ot, 5 V-os meghajtóval 95 °C-ot ad. PWM-ben dióda kell; Zener vagy
+TVS tönkreteszi az átvitelt. A reteszelt komparátoros védelem 2,37…2,64
+A között billen, a 4,7 µH-s fojtó a zárlati csúcsot 7 A körül tartja. A
+K-02 és a K-04 ütközött (2 A-es J4-nél 2,23 A a bemeneten); a D-07
+döntés a J4 folyamatos áramát 1,62 A-re korlátozta (K-02 B kiadás), és
+ezzel a csomag nem blokkoló kérdésekkel átadható.</p>
+<p><strong>Továbbvitt eredmény.</strong> A teljesítménykapcsoló
+tervezési sora (topológia → meghajtás a legnagyobb küszöbre → fogás → hő
+→ védelem időlánccal → kényszerek → átvizsgálás) mintaként szolgál a <a
+href="el085.html">Vegyes vizsgafeladatsor</a> tervezési feladatához.</p>
+<h4 data-number="26.3.17.1"
+id="a-három-záróprojekt-összekapcsolása"><span
+class="header-section-number">26.3.17.1</span> A három záróprojekt
+összekapcsolása</h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Döntés / tétel</th>
+<th>Hol keletkezik</th>
+<th>Hol záródik</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-03 (sönt a pozitív ágban)</td>
+<td><a href="el078.html">Követelményektől a blokkdiagramig</a></td>
+<td>itt (3. záróprojekt)</td>
+</tr>
+<tr>
+<td>D-04 (MN1 meghajtása)</td>
+<td><a href="el078.html">Követelményektől a blokkdiagramig</a></td>
+<td>itt: 5 V-os gate-meghajtó</td>
+</tr>
+<tr>
+<td>D-06 (kimeneti kondenzátorok)</td>
+<td><a href="el081.html">Tervezési átvizsgálás és átadás a
+NYÁK-tervezésnek</a></td>
+<td><a href="el082.html">1. záróprojekt: védett tápegység 12 V-ról 5
+V-ra és 3,3 V-ra</a></td>
+</tr>
+<tr>
+<td>NY-04 (adapter áramterhelése)</td>
+<td><a href="el081.html">Tervezési átvizsgálás és átadás a
+NYÁK-tervezésnek</a></td>
+<td><a href="el082.html">1. záróprojekt: védett tápegység 12 V-ról 5
+V-ra és 3,3 V-ra</a></td>
+</tr>
+<tr>
+<td>K-09 (árammérés pontossága)</td>
+<td><a href="el081.html">Tervezési átvizsgálás és átadás a
+NYÁK-tervezésnek</a></td>
+<td><a href="el083.html">2. záróprojekt: érzékelő-illesztő és
+mérőlánc</a></td>
+</tr>
+<tr>
+<td>ML-04 (az erősítő gyorsasága)</td>
+<td><a href="el083.html">2. záróprojekt: érzékelő-illesztő és
+mérőlánc</a></td>
+<td>itt: a komparátor küszöbe</td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="26.3.18" id="megoldások"><span
+class="header-section-number">26.3.18</span> Megoldások</h3>
+<h4 data-number="26.3.18.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">26.3.18.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>Q1, D4, C4–C6 és a PGND-visszavezetés; a söntön és a terhelésen a
+két szakaszban ugyanaz az áram folyik, nem vált hirtelen.</li>
+<li>Nagyobb küszöbnél magasabb a Miller-plató, kisebb a meghajtás és a
+plató különbsége, ezért hosszabb a kapcsolás.</li>
+<li>Különben az áram a küszöb körül ki-be kapcsolná a meghajtót, és a
+hiba tartós fűtéssé válna.</li>
+<li>A lekapcsolás késleltetése alatt korlátozza a zárlati áram
+meredekségét; feltétele, hogy ne telítődjön.</li>
+<li>A terhelés + vezetékének (J4.1) föld felé zárlatát: az nem folyik át
+Q1-en, csak F1 szakíthatja meg.</li>
+</ol>
+<h4 data-number="26.3.18.2" id="feladatmegoldások"><span
+class="header-section-number">26.3.18.2</span> Feladatmegoldások</h4>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>i</mi><mo accent="true">‾</mo></mover><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo>⋅</mo><mn>12</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>08</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>625</mn><mi>/</mi><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>08</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>217</mn></mrow><annotation encoding="application/x-tex">\bar i = (0{,}25\cdot 12 - 0{,}75\cdot 0{,}5)/12{,}08 = 2{,}625/12{,}08 = 0{,}217</annotation></semantics></math>
+A (a lap 217 mA-t ad).</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mtext mathvariant="normal">ref</mtext></msub><annotation encoding="application/x-tex">U_{\text{ref}}</annotation></semantics></math>
+= 1,5 V:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>6</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mo>+</mo><msub><mi>R</mi><mn>6</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>/</mi><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">R_6/(10 + R_6) = 1{,}5/3{,}3</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>6</mn></msub><mo>=</mo><mn>10</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>33</mn></mrow><annotation encoding="application/x-tex">R_6 = 10\cdot 1{,}5/1{,}8 = 8{,}33</annotation></semantics></math>
+kΩ → E96: 8,25 vagy 8,45 kΩ. A 8,25 kΩ 1,49 A-t ad (óvatosabb
+irány).</p>
+<p><strong>3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>≲</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>64</mn><mo>+</mo><mn>16</mn><mi>/</mi><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">H</mi><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>46</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>64</mn><mo>+</mo><mn>9</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mo>=</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">I \lesssim 2{,}64 + 16/2{,}4\,\mu\mathrm{H}\cdot 1{,}46\,\mu\mathrm{s} = 2{,}64 + 9{,}7 = 12{,}4</annotation></semantics></math>
+A &lt; 16 A: a becslés szerint megfelel, de a tartalék kisebb, és a
+telítési követelmény ugyanígy áll.</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>⋅</mo><mn>2</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>95</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>95</mn></mrow><annotation encoding="application/x-tex">P = 0{,}5\cdot 2\cdot 0{,}95 = 0{,}95</annotation></semantics></math>
+W,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>95</mn><mo>⋅</mo><mn>80</mn><mo>=</mo><mn>136</mn></mrow><annotation encoding="application/x-tex">T_J = 60 + 0{,}95\cdot 80 = 136</annotation></semantics></math>
+°C &gt; 125 °C: nem felel meg; kisebb hőellenállás (nagyobb rézfelület,
+más tok) kell.</p>
+<p><strong>5.</strong></p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> eseries</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>jo <span class="op">=</span> []</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> rg <span class="kw">in</span> (v <span class="op">*</span> d <span class="cf">for</span> d <span class="kw">in</span> (<span class="dv">10</span>, <span class="dv">100</span>) <span class="cf">for</span> v <span class="kw">in</span> eseries.series_values(<span class="st">&quot;E12&quot;</span>)):</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> rg <span class="op">&gt;</span> <span class="dv">470</span>:</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">break</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    o <span class="op">=</span> m.gate_option(<span class="st">&quot;r&quot;</span>, m.U_DR, rg <span class="op">+</span> m.R_DR, m.MN1_LASSU)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> o.t_j <span class="op">&lt;=</span> <span class="dv">110</span>:</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        jo.append((rg, o.t_j))</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>rg, tj <span class="op">=</span> jo[<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;R_G = </span><span class="sc">{</span>rg<span class="sc">:g}</span><span class="ss"> Ω, T_J = </span><span class="sc">{</span>tj<span class="sc">:.1f}</span><span class="ss"> °C&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>R_G = 180 Ω, T_J = 105.2 °C</code></pre>
+<p><strong>6.</strong> Ez a D-07-ben elvetett B változat: újra kell
+nyitni a D-07 döntést és a K-02-t. Érintett: a K-04 és a bemeneti lánc
+(F1 értéke és I²t-je, adapter, +12V vezetékek, FB1, a lágyindító); a
+motor indítási (álló) árama és a lágyindítás, mert a billenés 2,4 A-nél
+kezdődik; a billenési küszöb és a K-19 ablaka; D4 és L1
+áramterhelhetősége és hője; Q1
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>-je
+folyamatos 2 A-nél; a C4 hullámárama; a motor kommutációs zaja
+(EMC-szűrés, ESD a J4-en).</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el083.html">← 26.2 2. záróprojekt: érzékelő-illesztő és mérőlánc</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el085.html">26.4 Vegyes vizsgafeladatsor →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

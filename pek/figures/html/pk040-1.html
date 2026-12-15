@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Élesztőmennyiség: típus, tésztahőmérséklet és cukor</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(120px,190px) 1fr minmax(70px,120px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%}select,button{font:inherit;padding:2px 8px}
+#st{margin:8px 0;min-height:4em}.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif;fill:var(--fg)}
+table{border-collapse:collapse}td,th{border:1px solid var(--grid);padding:2px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+.small{font-size:12px;color:var(--muted)}</style></head><body>
+<div class="row"><label for="m">liszt (kg)</label><input id="m" type="range" min="5" max="100" step="1" value="50" aria-label="liszt (kg)"><output id="m_o" for="m"></output></div><div class="row"><label for="p">friss élesztő a recept szerint (%)</label><input id="p" type="range" min="0.5" max="8" step="0.1" value="4" aria-label="friss élesztő a recept szerint (%)"><output id="p_o" for="p"></output></div><div class="row"><label for="t0">tésztahőmérséklet a receptben (°C)</label><input id="t0" type="range" min="20" max="32" step="1" value="28" aria-label="tésztahőmérséklet a receptben (°C)"><output id="t0_o" for="t0"></output></div><div class="row"><label for="t1">tényleges tésztahőmérséklet (°C)</label><input id="t1" type="range" min="18" max="32" step="1" value="25" aria-label="tényleges tésztahőmérséklet (°C)"><output id="t1_o" for="t1"></output></div><div class="row"><label for="c">cukor a lisztre vetítve (%)</label><input id="c" type="range" min="0" max="30" step="1" value="5" aria-label="cukor a lisztre vetítve (%)"><output id="c_o" for="c"></output></div><div class="row"><label for="ty">élesztőtípus</label><select id="ty"><option value="1">friss préselt (k=1)</option><option value="0.45" selected>aktív szárított (k=0,45)</option><option value="0.33">instant (k=0,33)</option></select><span></span></div><div id="st" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 180" role="img" aria-label="Oszlopok: a korrigált friss élesztő, a helyes típusból bemérendő mennyiség és a hibás, tömegazonos csere."></svg>
+<p class="small">Tanulási modell: k a gyártói helyettesítési szorzó (üzemenként eltérő, ellenőrizendő: gyártói adatlap); a hőmérséklet-korrekció lineáris, +12 % élesztő / 1 °C csökkenés, legfeljebb kb. 4 °C-ig; az ozmotikus pótlás 10–25 % cukor között 0–15 %.</p>
+<script>function draw(){S.innerHTML="";
+const m=V("m"),p=V("p"),t0=V("t0"),t1=V("t1"),c=V("c"),k=V("ty");
+["m","p","t0","t1","c"].forEach(i=>document.getElementById(i+"_o").textContent=fmt(V(i),i=="p"?1:0)+(i=="m"?" kg":i=="p"||i=="c"?" %":" °C"));
+const dT=t0-t1, ft=Math.max(0.3,1+0.12*dT);
+const os=Math.max(0,(c-10)/(25-10))*0.15; // ozmotikus pótlás 0..15 % (10 % cukor fölött)
+const pf=p*ft*(1+os), mf=m*pf/100*1000, ms=mf*k;
+const wrong=mf; // tömegazonos csere
+ST.innerHTML="Tésztahőmérséklet-korrekció (lineáris modell, +12 %/°C): ×"+fmt(ft,2)+(Math.abs(dT)>4?' <span class="bad">(4 °C fölött a modell megbízhatatlan)</span>':"")+
+"<br>Ozmotikus pótlás (10 % cukor fölött, tanulási érték): +"+fmt(os*100,0)+" %"+
+"<br>Korrigált friss élesztő: <b>"+fmt(pf,2)+" %</b> = <b>"+fmt(mf,0)+" g</b>"+
+"<br>Bemérendő a kiválasztott típusból: <b>"+fmt(ms,0)+" g</b>"+(k<1?'<br><span class="bad">Hiba, ha tömegazonosan cserélnénk: '+fmt(wrong,0)+' g – '+fmt(wrong/ms,1)+'-szoros adag.</span>':"");
+bars([["friss (korrigált)",mf,"--hl"],["helyes típusból",ms,"--ok"],["tömegazonos csere (hibás)",wrong,"--bad"]],20,10,420,150,Math.max(mf,1),"g",0);
+}</script>
+<script>
+const NS="http://www.w3.org/2000/svg",S=document.getElementById("v"),ST=document.getElementById("st");
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(t,a,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;S.appendChild(e);return e;}
+function fmt(x,d){return x.toLocaleString("hu-HU",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function V(id){return parseFloat(document.getElementById(id).value);}
+function bars(items,x0,y0,w,h,maxv,unit,d){ // horizontal bars: [label,value,colorvar]
+  const bh=h/items.length;items.forEach((it,i)=>{const bw=Math.max(1,it[1]/maxv*w);
+  el("rect",{x:x0,y:y0+i*bh+4,width:bw,height:bh-10,fill:css(it[2]||"--hl"),"fill-opacity":0.55,stroke:css("--line")});
+  el("text",{x:x0+4,y:y0+i*bh+bh/2+3,"font-size":12},it[0]+": "+fmt(it[1],d===undefined?2:d)+" "+unit);});}
+document.querySelectorAll("input,select").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script><script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body></html>

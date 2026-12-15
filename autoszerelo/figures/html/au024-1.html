@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fagyálló keverése: leeresztés és pótlás</title>
+<title>Forgácsoló ék és fordulatszám</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,19 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="V">Hűtőkör térfogata V</label><input id="V" type="range" min="3" max="15" step="0.5" value="7" aria-label="Hűtőkör térfogata V"><output id="V_o" for="V"></output></div>
-<div class="row"><label for="c1">Jelenlegi glikoltartalom</label><input id="c1" type="range" min="0" max="70" step="1" value="25" aria-label="Jelenlegi glikoltartalom"><output id="c1_o" for="c1"></output></div>
-<div class="row"><label for="c2">Cél glikoltartalom</label><input id="c2" type="range" min="0" max="70" step="1" value="50" aria-label="Cél glikoltartalom"><output id="c2_o" for="c2"></output></div>
+<div class="row"><label for="ga">Homlokszög γ</label><input id="ga" type="range" min="-10" max="25" step="1" value="12" aria-label="Homlokszög γ"><output id="ga_o" for="ga"></output></div>
+<div class="row"><label for="al">Hátszög α</label><input id="al" type="range" min="3" max="15" step="1" value="8" aria-label="Hátszög α"><output id="al_o" for="al"></output></div>
+<div class="row"><label for="op">Művelet / anyag</label><select id="op" aria-label="Művelet / anyag"><option value="acel_esz" selected>Acél esztergálása – keményfém</option><option value="ont_esz">Öntöttvas esztergálása – keményfém</option><option value="al_esz">Alumínium esztergálása – keményfém/gyémánt</option><option value="acel_fur">Acél fúrása – HSS fúró</option><option value="al_fur">Alumínium fúrása – HSS fúró</option><option value="kosz">Köszörülés (kerületi sebesség m/s-ban)</option></select></div>
+<div class="row"><label for="vc">Forgácsolósebesség v_c</label><input id="vc" type="range" min="5" max="600" step="5" value="150" aria-label="Forgácsolósebesség v_c"><output id="vc_o" for="vc"></output></div>
+<div class="row"><label for="vs">Köszörű kerületi seb.</label><input id="vs" type="range" min="10" max="50" step="1" value="30" aria-label="Köszörű kerületi seb."><output id="vs_o" for="vs"></output></div>
+<div class="row"><label for="d">Átmérő d</label><input id="d" type="range" min="1" max="300" step="1" value="50" aria-label="Átmérő d"><output id="d_o" for="d"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 290" role="img" aria-label="A fagyáspont 60 % körül a legalacsonyabb; tömény glikol rosszabb fagyvédő. Kalkulátor a leeresztendő mennyiséghez."></svg>
-<p class="small">A hűtőkör térfogata állandó, ezért a tömény fagyállót nem „hozzáöntjük”: előbb ugyanannyi keveréket leeresztünk. Alapértékekkel (7,0 l, 25 % → 50 %) az eredmény 2,33 l. A görbe a fejezet pontjainak lineáris összekötése; ellenőrizendő a gyártói keverési táblázat szerint. A leeresztett hűtőfolyadék veszélyes hulladék.</p>
+<svg id="v" viewBox="0 0 560 270" role="img" aria-label="Forgácsoló ék a hátszöggel, ékszöggel és homlokszöggel; fordulatszám-kalkulátor."></svg>
+<p class="small">Kidolgozott példák: acél esztergálása d = 50 mm, v<sub>c</sub> = 150 m/min → 955 1/min; acél fúrása d = 8 mm, 25 m/min → 995 1/min; köszörű d = 200 mm, 30 m/s → 2865 1/min. A v<sub>c</sub>-tartományok tanulási példák (ellenőrizendő: szerszám- és anyaggyártói adat); a köszörű-mód a „Köszörű kerületi seb.” csúszkát használja.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"V":"l", "c1":"%", "c2":"%"};
+const UN={"ga":"°", "al":"°", "vc":"m/min", "vs":"m/s", "d":"mm"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -39,28 +42,24 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const FP=[[0, 0], [33, -18], [50, -37], [60, -52], [100, -13]];
-function fp(c){for(let i=1;i<FP.length;i++){if(c<=FP[i][0]){const a=FP[i-1],b=FP[i];return a[1]+(b[1]-a[1])*(c-a[0])/(b[0]-a[0]);}}return FP[FP.length-1][1];}
-const V=v.V,c1=v.c1/100,c2=v.c2/100,X0=60,X1=540,Y0=250,Y1=20,X=c=>X0+(X1-X0)*c/100,Y=t=>Y1+(Y0-Y1)*(5-t)/63;
-const fg=css("--fg"),ln=css("--line");
-el("rect",{x:X(33),y:Y1,width:X(60)-X(33),height:Y0-Y1,fill:css("--grid")});
-el("text",{x:X(46.5),y:Y1+14,"font-size":11,"text-anchor":"middle"},"ajánlott 33–60 %");
-el("line",{x1:X0,y1:Y0,x2:X1,y2:Y0,stroke:ln});el("line",{x1:X0,y1:Y0,x2:X0,y2:Y1,stroke:ln});
-for(let t=0;t<=100;t+=10){el("line",{x1:X(t),y1:Y0,x2:X(t),y2:Y0+4,stroke:ln});el("text",{x:X(t),y:Y0+16,"font-size":11,"text-anchor":"middle"},String(t));}
-for(let t=0;t>=-50;t-=10){el("line",{x1:X0-4,y1:Y(t),x2:X0,y2:Y(t),stroke:ln});el("text",{x:X0-7,y:Y(t)+4,"font-size":11,"text-anchor":"end"},String(t).replace("-","−"));}
-el("text",{x:(X0+X1)/2,y:Y0+32,"font-size":12,"text-anchor":"middle"},"glikoltartalom (térfogat%)");
-el("text",{x:14,y:(Y0+Y1)/2,"font-size":12,"text-anchor":"middle",transform:"rotate(-90 14 "+(Y0+Y1)/2+")"},"fagyáspont (°C)");
-let d="";for(let c=0;c<=60;c+=1)d+=(c?"L":"M")+X(c)+" "+Y(fp(c));el("path",{d:d,fill:"none",stroke:fg,"stroke-width":2.5});
-d="";for(let c=60;c<=100;c+=1)d+=(c>60?"L":"M")+X(c)+" "+Y(fp(c));el("path",{d:d,fill:"none",stroke:fg,"stroke-width":2,"stroke-dasharray":"6 4"});
-const p=(c,lab)=>{el("circle",{cx:X(c*100),cy:Y(fp(c*100)),r:6,fill:css("--hl"),stroke:fg});el("text",{x:X(c*100)+9,y:Y(fp(c*100))-8,"font-size":11,"font-weight":"bold"},lab);};
-p(c1,"most");p(c2,"cél");
-let x,txt;
-if(c2>c1){x=(c2-c1)*V/(1-c1);txt="Leeresztendő keverék = betöltendő <b>tömény fagyálló: "+fmt(x,2)+" l</b> &nbsp; [x = (c<sub>cél</sub> − c<sub>1</sub>)·V/(1 − c<sub>1</sub>) = ("+fmt(c2,2)+" − "+fmt(c1,2)+")·"+fmt(V,1)+"/(1 − "+fmt(c1,2)+")]";}
-else if(c2<c1){x=(c1-c2)*V/c1;txt="Hígítás: leeresztendő keverék = pótlandó <b>víz: "+fmt(x,2)+" l</b> [x = (c<sub>1</sub> − c<sub>cél</sub>)·V/c<sub>1</sub>]";}
-else{x=0;txt="A koncentráció már megfelel, nincs teendő.";}
-let warn=c2>0.6?"<br><span class='bad'>60 % fölött a fagyvédelem már romlik, a hőelvezetés is gyengül – ne töményítsen tovább!</span>":(c2<0.33?"<br><span class='bad'>33 % alatt a fagy- és korrózióvédelem nem elegendő.</span>":"");
-if(x>V)txt+="<br><span class='bad'>A szükséges mennyiség nagyobb a kör térfogatánál: teljes csere kell.</span>";
-status(txt+"<br>Elért fagyáspont ≈ <b>"+fmt(fp(c2*100),0).replace("-","−")+" °C</b> (most ≈ "+fmt(fp(c1*100),0).replace("-","−")+" °C)."+warn);
+const OPS=[["acel_esz", "Acél esztergálása – keményfém", 120, 250], ["ont_esz", "Öntöttvas esztergálása – keményfém", 80, 140], ["al_esz", "Alumínium esztergálása – keményfém/gyémánt", 200, 600], ["acel_fur", "Acél fúrása – HSS fúró", 25, 35], ["al_fur", "Alumínium fúrása – HSS fúró", 80, 150], ["kosz", "Köszörülés (kerületi sebesség m/s-ban)", 0, 0]], op=OPS.find(o=>o[0]===v.op), g=v.ga*Math.PI/180, a=v.al*Math.PI/180, b=90-v.ga-v.al;
+const cx=200, cy=150, k=40, fg=css("--fg");
+const R=[Math.sin(g),Math.cos(g)], F=[Math.cos(a),Math.sin(a)];
+const P=(x,y)=>(cx+k*x)+","+(cy-k*y);
+el("polygon",{points:[P(-4.5,-2.5),P(5,-2.5),P(5,0),P(0,0),P(-2,1),P(-4.5,1)].join(" "),fill:css("--grid"),stroke:fg});
+el("polygon",{points:[P(0,0),P(3.4*R[0],3.4*R[1]),P(4.5,3.4),P(4.5*F[0],4.5*F[1])].join(" "),fill:"#999",stroke:fg,"stroke-width":2});
+el("line",{x1:cx,y1:cy,x2:cx,y2:cy-k*3.2,stroke:fg,"stroke-dasharray":"3 3"});
+el("line",{x1:cx,y1:cy,x2:cx+k*3,y2:cy,stroke:fg,"stroke-dasharray":"3 3"});
+el("text",{x:cx+k*2.4,y:cy-6,"font-size":14,"font-weight":"bold"},"α="+v.al+"°");
+el("text",{x:cx+k*0.6,y:cy-k*0.9,"font-size":14,"font-weight":"bold"},"β="+b+"°");
+el("text",{x:cx+(v.ga<0?-k*1.6:k*0.1),y:cy-k*3.3,"font-size":14,"font-weight":"bold"},"γ="+v.ga+"°");
+el("text",{x:420,y:40,"font-size":13},"α + β + γ = 90°");
+el("text",{x:420,y:62,"font-size":12,fill:css("--muted")},(v.ga>15?"nagy γ: kisebb erő, gyengébb él":(v.ga<0?"negatív γ: erős él, nagyobb erő":"közepes γ")));
+let n,txt,ok="";
+if(op[0]==="kosz"){n=v.vs*60000/(Math.PI*v.d);txt="Köszörűkorong: n = v·60000/(π·d) = "+fmt(v.vs,0)+"·60000/(π·"+fmt(v.d,0)+") ≈ <b>"+fmt(n,0)+" 1/min</b>. <span class='bad'>A korongon jelölt legnagyobb fordulatszámot / kerületi sebességet tilos túllépni!</span>";}
+else{n=v.vc*1000/(Math.PI*v.d);txt="n = v<sub>c</sub>·1000/(π·d) = "+fmt(v.vc,0)+"·1000/(π·"+fmt(v.d,0)+") ≈ <b>"+fmt(n,0)+" 1/min</b>";
+  ok=(v.vc>=op[2]&&v.vc<=op[3])?" <span class='ok'>A v<sub>c</sub> a táblázat tartományában van ("+op[2]+"–"+op[3]+" m/min).</span>":" <span class='bad'>A v<sub>c</sub> kívül esik a táblázat "+op[2]+"–"+op[3]+" m/min tartományán.</span>";}
+status(txt+ok+"<br>Ék: β = 90° − α − γ = <b>"+b+"°</b>.");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

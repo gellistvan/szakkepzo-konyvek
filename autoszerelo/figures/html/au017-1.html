@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hajlító- és csavarófeszültség eloszlása</title>
+<title>Kettős nyírású csapszeg</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,16 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="Mh">Hajlítónyomaték M_h</label><input id="Mh" type="range" min="0" max="300" step="1" value="120" aria-label="Hajlítónyomaték M_h"><output id="Mh_o" for="Mh"></output></div>
-<div class="row"><label for="Mcs">Csavarónyomaték M_cs</label><input id="Mcs" type="range" min="0" max="300" step="1" value="80" aria-label="Csavarónyomaték M_cs"><output id="Mcs_o" for="Mcs"></output></div>
-<div class="row"><label for="d">Átmérő d</label><input id="d" type="range" min="15" max="40" step="0.5" value="30" aria-label="Átmérő d"><output id="d_o" for="d"></output></div>
+<div class="row"><label for="F">Erő F</label><input id="F" type="range" min="1" max="50" step="0.5" value="20" aria-label="Erő F"><output id="F_o" for="F"></output></div>
+<div class="row"><label for="d">Csapszeg-átmérő d</label><input id="d" type="range" min="6" max="24" step="0.5" value="12" aria-label="Csapszeg-átmérő d"><output id="d_o" for="d"></output></div>
+<div class="row"><label for="tm">τ_meg</label><input id="tm" type="range" min="40" max="160" step="5" value="80" aria-label="τ_meg"><output id="tm_o" for="tm"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 640 360" role="img" aria-label="Hajlításnál a feszültség a semleges száltól lineárisan nő, csavarásnál a középponttól a palástig; mindkettő a felületen maximális."></svg>
-<p class="small">Alapérték: a fejezet 3. példája (M_h = 120 Nm, M_cs = 80 Nm, d = 30 mm → 45,3 / 15,1 / 52,3 MPa). A nyilak hossza a feszültséggel arányos (nagy értéknél a rajz kilóghat).</p>
+<svg id="v" viewBox="0 0 620 300" role="img" aria-label="Villás vonószem csapszeggel; a csapszeg két síkban nyíródik, ezért két keresztmetszet viseli az erőt."></svg>
+<p class="small">Alapérték: a fejezet 2. példája (F = 20 kN, d = 12 mm, τ_meg = 80 MPa → τ ≈ 88,4 MPa; a fejezet a kerekített A = 226 mm²-rel 88,5 MPa-t ad). A τ_meg tanulási példaérték.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"Mh":"Nm", "Mcs":"Nm", "d":"mm"};
+const UN={"F":"kN", "d":"mm", "tm":"MPa"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -39,34 +39,27 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const d = v.d, Kh = Math.PI * d ** 3 / 32, Kp = 2 * Kh, sh = v.Mh * 1000 / Kh, tc = v.Mcs * 1000 / Kp, sr = Math.sqrt(sh * sh + 3 * tc * tc);
-const R = 30 + d * 2.2, sc = 1.1;              // px / MPa
-// hajlítás: keresztmetszet + σ(y)
-const cx = 120, cy = 170;
-el("circle", {cx: cx, cy: cy, r: R, fill: "none", stroke: css("--line"), "stroke-width": 2});
-el("line", {x1: cx - R - 20, y1: cy, x2: cx + R + 200, y2: cy, stroke: css("--line"), "stroke-dasharray": "6 4"});
-const x0 = cx + R + 40, w = sh * sc;
-el("line", {x1: x0, y1: cy - R, x2: x0, y2: cy + R, stroke: css("--line")});
-el("path", {d: `M${x0} ${cy} L${x0 - w} ${cy - R} L${x0} ${cy - R} Z`, fill: css("--hl"), "fill-opacity": 0.55, stroke: css("--line")});
-el("path", {d: `M${x0} ${cy} L${x0 + w} ${cy + R} L${x0} ${cy + R} Z`, fill: css("--hl2"), "fill-opacity": 0.55, stroke: css("--line")});
-el("text", {x: x0 - 4, y: cy - R - 8, "font-size": 12, "text-anchor": "end"}, "− nyomás: " + fmt(sh, 1) + " MPa");
-el("text", {x: x0 + 4, y: cy + R + 18, "font-size": 12}, "+ húzás: " + fmt(sh, 1) + " MPa");
-el("text", {x: x0 + w + 8, y: cy - 6, "font-size": 11}, "semleges szál");
-el("text", {x: 20, y: 24, "font-size": 14, "font-weight": "bold"}, "Hajlítás σ(y)");
-// csavarás: keresztmetszet + τ nyilak
-const qx = 470, qy = 170;
-el("circle", {cx: qx, cy: qy, r: R, fill: "none", stroke: css("--line"), "stroke-width": 2});
-for (const f of [0.33, 0.66, 1]) for (let k = 0; k < 8; k++) {
-  const a = k * Math.PI / 4, r = R * f, px = qx + r * Math.cos(a), py = qy + r * Math.sin(a), L = tc * sc * f * 0.8;
-  const tx = -Math.sin(a), ty = Math.cos(a), ex = px + tx * L, ey = py + ty * L;
-  el("line", {x1: px, y1: py, x2: ex, y2: ey, stroke: css("--hl2"), "stroke-width": 1 + 1.5 * f});
-  el("path", {d: `M${ex} ${ey} l${-tx * 7 + ty * 4} ${-ty * 7 - tx * 4} l${-ty * 8} ${tx * 8} Z`, fill: css("--hl2")}); }
-el("circle", {cx: qx, cy: qy, r: 3, fill: css("--fg")});
-el("text", {x: qx, y: qy + R + 24, "font-size": 12, "text-anchor": "middle"}, "τ_max = " + fmt(tc, 1) + " MPa a palástnál, középen 0");
-el("text", {x: 360, y: 24, "font-size": 14, "font-weight": "bold"}, "Csavarás τ(r)");
-status(`K<sub>h</sub> = πd³/32 = ${fmt(Kh, 0)} mm³, K<sub>p</sub> = 2K<sub>h</sub> = ${fmt(Kp, 0)} mm³.<br>` +
-       `σ<sub>h</sub> = M<sub>h</sub>/K<sub>h</sub> = <b>${fmt(sh, 1)} MPa</b>, τ<sub>cs</sub> = M<sub>cs</sub>/K<sub>p</sub> = <b>${fmt(tc, 1)} MPa</b>, ` +
-       `σ<sub>red</sub> = √(σ<sub>h</sub>² + 3τ<sub>cs</sub>²) = <b>${fmt(sr, 1)} MPa</b>.`);
+const F = v.F * 1000, d = v.d, A1 = d * d * Math.PI / 4, tau = F / (2 * A1), tm = v.tm, ok = tau <= tm;
+const dreq = Math.sqrt(4 * (F / tm / 2) / Math.PI);
+// csapszeg metszete a két nyírt síkkal
+const cx = 150, cy = 140, r = d * 3;
+el("rect", {x: cx - 120, y: cy - r, width: 240, height: 2 * r, fill: "none", stroke: css("--line"), "stroke-width": 2});
+[-25, 25].forEach(x => { el("line", {x1: cx + x, y1: cy - r - 14, x2: cx + x, y2: cy + r + 14, stroke: css("--hl2"), "stroke-width": 2.5, "stroke-dasharray": "6 4"}); });
+el("text", {x: cx, y: cy + r + 75, "font-size": 12, "text-anchor": "middle"}, "két nyírt sík (szaggatott)");
+[-75, 75].forEach(x => { el("path", {d: `M${cx + x} ${cy - r - 50} L${cx + x} ${cy - r - 4} M${cx + x - 6} ${cy - r - 14} L${cx + x} ${cy - r - 4} L${cx + x + 6} ${cy - r - 14}`, stroke: css("--line"), "stroke-width": 2.5, fill: "none"});
+  el("text", {x: cx + x + 8, y: cy - r - 30, "font-size": 12}, "F/2"); });
+el("path", {d: `M${cx} ${cy + r + 45} L${cx} ${cy + r + 4} M${cx - 6} ${cy + r + 14} L${cx} ${cy + r + 4} L${cx + 6} ${cy + r + 14}`, stroke: css("--line"), "stroke-width": 2.5, fill: "none"});
+el("text", {x: cx + 8, y: cy + r + 52, "font-size": 12}, "F");
+// feszültség-sáv
+const X0 = 330, Wd = 260, sc = Wd / 200;
+el("rect", {x: X0, y: 120, width: Wd, height: 26, fill: "none", stroke: css("--line")});
+el("rect", {x: X0, y: 120, width: Math.min(tau, 200) * sc, height: 26, fill: ok ? css("--ok") : css("--bad")});
+el("line", {x1: X0 + tm * sc, y1: 108, x2: X0 + tm * sc, y2: 158, stroke: css("--line"), "stroke-width": 3});
+el("text", {x: X0 + tm * sc, y: 102, "font-size": 12, "text-anchor": "middle"}, "τ_meg = " + fmt(tm, 0) + " MPa");
+el("text", {x: X0, y: 176, "font-size": 12}, "0"); el("text", {x: X0 + Wd, y: 176, "font-size": 12, "text-anchor": "end"}, "200 MPa");
+status(`A<sub>1</sub> = d²π/4 = <b>${fmt(A1, 1)} mm²</b>, a két nyírt sík együtt 2·A<sub>1</sub> = ${fmt(2 * A1, 1)} mm².<br>` +
+       `τ = F/(2·A<sub>1</sub>) = <b>${fmt(tau, 1)} MPa</b> → <span class="${ok ? "ok" : "bad"}">${ok ? "megfelel" : "nem felel meg"}</span> (τ<sub>meg</sub> = ${fmt(tm, 0)} MPa). ` +
+       `Szükséges átmérő: d ≥ ${fmt(dreq, 1)} mm. Egy nyírt síkkal számolva (tipikus hiba) τ = ${fmt(F / A1, 1)} MPa lenne.`);
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

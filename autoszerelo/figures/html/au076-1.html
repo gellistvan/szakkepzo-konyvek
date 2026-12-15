@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DPF nyomáskülönbség-értékelés</title>
+<title>Menetellenállás-kalkulátor</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,21 +18,22 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="pre">Adatkészlet</label><select id="pre" aria-label="Adatkészlet"><option value="ex" selected>2. kidolgozott példa</option><option value="real">valós eset (28/180 hPa)</option><option value="task">2. feladat</option><option value="sajat">saját értékek</option></select></div>
-<div class="row"><label for="idle">Δp alapjáraton</label><input id="idle" type="range" min="0" max="60" step="1" value="12" aria-label="Δp alapjáraton"><output id="idle_o" for="idle"></output></div>
-<div class="row"><label for="full">Δp teljes terhelésen</label><input id="full" type="range" min="0" max="250" step="1" value="80" aria-label="Δp teljes terhelésen"><output id="full_o" for="full"></output></div>
-<div class="row"><label for="li">Határ alapjáraton</label><input id="li" type="range" min="10" max="60" step="1" value="30" aria-label="Határ alapjáraton"><output id="li_o" for="li"></output></div>
-<div class="row"><label for="lf">Határ teljes terhelésen</label><input id="lf" type="range" min="50" max="250" step="1" value="150" aria-label="Határ teljes terhelésen"><output id="lf_o" for="lf"></output></div>
-<div class="row"><label for="soot">Koromtöltet (modell)</label><input id="soot" type="range" min="0" max="100" step="1" value="40" aria-label="Koromtöltet (modell)"><output id="soot_o" for="soot"></output></div>
-<div class="row"><label for="ash">Hamu</label><input id="ash" type="range" min="0" max="100" step="1" value="20" aria-label="Hamu"><output id="ash_o" for="ash"></output></div>
-<div class="row"><label for="regen">regeneráció után</label><input id="regen" type="checkbox" aria-label="regeneráció után"></div>
+<div class="row"><label for="m">Tömeg m</label><input id="m" type="range" min="800" max="2500" step="10" value="1500" aria-label="Tömeg m"><output id="m_o" for="m"></output></div>
+<div class="row"><label for="f">Gördülési tényező f</label><input id="f" type="range" min="0.008" max="0.05" step="0.001" value="0.012" aria-label="Gördülési tényező f"><output id="f_o" for="f"></output></div>
+<div class="row"><label for="cw">Légellenállási tényező c_W</label><input id="cw" type="range" min="0.2" max="0.45" step="0.01" value="0.3" aria-label="Légellenállási tényező c_W"><output id="cw_o" for="cw"></output></div>
+<div class="row"><label for="A">Homlokfelület A</label><input id="A" type="range" min="1.6" max="3.0" step="0.1" value="2.2" aria-label="Homlokfelület A"><output id="A_o" for="A"></output></div>
+<div class="row"><label for="q">Emelkedő q</label><input id="q" type="range" min="-10" max="15" step="0.5" value="0" aria-label="Emelkedő q"><output id="q_o" for="q"></output></div>
+<div class="row"><label for="acc">Gyorsulás a</label><input id="acc" type="range" min="0" max="4" step="0.1" value="0" aria-label="Gyorsulás a"><output id="acc_o" for="acc"></output></div>
+<div class="row"><label for="lam">Forgótömeg-tényező λ</label><input id="lam" type="range" min="1.0" max="1.4" step="0.01" value="1.1" aria-label="Forgótömeg-tényező λ"><output id="lam_o" for="lam"></output></div>
+<div class="row"><label for="eta">Hajtáslánc-hatásfok η</label><input id="eta" type="range" min="0.8" max="0.95" step="0.01" value="0.9" aria-label="Hajtáslánc-hatásfok η"><output id="eta_o" for="eta"></output></div>
+<div class="row"><label for="vk">Sebesség v</label><input id="vk" type="range" min="0" max="200" step="1" value="90" aria-label="Sebesség v"><output id="vk_o" for="vk"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 580 245" role="img" aria-label="Zárt csatornás részecskeszűrő csatornái korommal és hamuval; mért nyomáskülönbségek a határértékekhez képest, döntés a regenerációról."></svg>
-<p class="small">A döntés a fejezet szabálya: magas a koromtöltet, ha bármelyik mért Δp a gyártói határ felett van (a 30 és 150 hPa tanulási példa, ellenőrizendő). A korom- és hamurajz csak szemléltetés; a Δp-t nem modellből számoljuk.</p>
+<svg id="v" viewBox="0 0 640 330" role="img" aria-label="Sík úton 90 km/h-nál a gördülési és a légellenállás közel azonos, 8%-os emelkedőn az emelkedési, gyorsításkor a gyorsítási ellenállás dominál."></svg>
+<p class="small">Alapérték: a fejezet 1. példája (sík út, 90 km/h: 176,6 + 247,5 = 424,1 N, P_kerék ≈ 10,6 kW). 3. példa: q = 8 %; 4. példa: v = 50 km/h, a = 2 m/s². Szemléltető tanulási adatok.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"idle":"hPa", "full":"hPa", "li":"hPa", "lf":"hPa", "soot":"%", "ash":"%"};
+const UN={"m":"kg", "f":"", "cw":"", "A":"m²", "q":"%", "acc":"m/s²", "lam":"", "eta":"", "vk":"km/h"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -44,31 +45,35 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const P={ex:[12,80,30,150],real:[28,180,30,150],task:[8,60,25,140]};
-if(window._pre!==v.pre){window._pre=v.pre; if(P[v.pre]){["idle","full","li","lf"].forEach((k,i)=>{document.getElementById(k).value=P[v.pre][i];}); Object.assign(v,values());}}
-const ink=css("--fg"), hl=css("--hl"), bad=css("--bad"), ok=css("--ok");
-const soot=v.regen?0:v.soot/100;
-// csatornák
-for(let i=0;i<5;i++){const y=30+i*34, inlet=i%2===0;
-  el("rect",{x:30,y:y,width:300,height:26,fill:"none",stroke:ink});
-  if(inlet){ if(soot>0){el("rect",{x:30,y:y,width:280,height:2+8*soot,fill:ink});el("rect",{x:30,y:y+24-8*soot,width:280,height:2+8*soot,fill:ink});}
-    el("rect",{x:285-30*v.ash/100,y:y+4,width:25+30*v.ash/100,height:18,fill:"#9e9e9e"});
-    el("rect",{x:310,y:y,width:20,height:26,fill:ink});}
-  else el("rect",{x:30,y:y,width:20,height:26,fill:ink});}
-el("text",{x:30,y:215,"font-size":12},"fekete: korom ("+(v.regen?"regenerálva":fmt(v.soot,0)+" % modell")+") · szürke: hamu");
-el("text",{x:30,y:232,"font-size":12},"a hamu a regeneráció után is megmarad");
-// oszlopok
-const X=380,B=200,sc=150/220;
-const bar=(x,val,lim,lab)=>{const h=Math.min(val,220)*sc, over=val>lim;
-  el("rect",{x:x,y:B-h,width:40,height:h,fill:over?bad:hl,opacity:0.75});
-  el("line",{x1:x-6,y1:B-lim*sc,x2:x+46,y2:B-lim*sc,stroke:ink,"stroke-width":2,"stroke-dasharray":"6 3"});
-  el("text",{x:x+20,y:B-h-5,"text-anchor":"middle","font-size":12},fmt(val,0));
-  el("text",{x:x+20,y:B+16,"text-anchor":"middle","font-size":11},lab);};
-bar(X,v.idle,v.li,"alapjárat");bar(X+90,v.full,v.lf,"teljes terh.");
-el("text",{x:X-10,y:24,"font-size":12},"Δp (hPa), szaggatott: határ");
-const regen=(v.idle>v.li||v.full>v.lf);
-status(regen?`<span class="bad">Koromtöltet magas – regeneráció javasolt</span> (alapjárat ${fmt(v.idle,0)}/${fmt(v.li,0)} hPa, teljes terhelés ${fmt(v.full,0)}/${fmt(v.lf,0)} hPa). Előbb a regenerációt gátló hibák (EGR, MAF, töltőnyomás) kizárása; kényszerregenerálás csak gyártói eljárással.`
- :`<span class="ok">Rendben</span>: mindkét érték a határ alatt (alapjárat ${fmt(v.idle,0)}/${fmt(v.li,0)}, teljes terhelés ${fmt(v.full,0)}/${fmt(v.lf,0)} hPa).`);
+const g = 9.81, rho = 1.2, al = Math.atan(v.q / 100);
+const F = (vk, acc) => { const s = vk / 3.6; return [v.f * v.m * g * Math.cos(al), 0.5 * rho * v.cw * v.A * s * s, v.m * g * Math.sin(al), v.lam * v.m * acc]; };
+const cur = F(v.vk, v.acc), sum = cur.reduce((p, c) => p + c, 0), Pk = sum * v.vk / 3.6 / 1000, Pm = Pk / v.eta;
+// oszlop
+const names = ["gördülési", "lég-", "emelkedési", "gyorsítási"], cols = [css("--grid"), css("--hl"), css("--hl2"), css("--muted")];
+const bx = 70, by = 300, bh = 260, top = Math.max(1000, sum * 1.1);
+let y = by;
+cur.forEach((c, i) => { const h = Math.max(0, c) / top * bh; if (h > 0) { el("rect", {x: bx, y: y - h, width: 80, height: h, fill: cols[i], "fill-opacity": 0.7, stroke: css("--line")});
+  if (h > 16) el("text", {x: bx + 88, y: y - h / 2 + 4, "font-size": 11}, names[i] + ": " + fmt(c, 0) + " N"); y -= h; } });
+if (cur[2] < 0) el("text", {x: bx, y: by + 34, "font-size": 11}, "lejtő: F_e = " + fmt(cur[2], 0) + " N (hajt)");
+el("line", {x1: bx - 10, y1: by, x2: bx + 90, y2: by, stroke: css("--line")});
+el("text", {x: bx + 40, y: y - 8, "font-size": 12, "text-anchor": "middle", "font-weight": "bold"}, "Σ " + fmt(sum, 0) + " N");
+el("text", {x: bx - 40, y: 24, "font-size": 13, "font-weight": "bold"}, "Erők a munkapontban");
+// P(v) görbe
+const X0 = 330, Y0 = 300, W = 280, H = 250, vmax = 200;
+const pts = []; let pmax = 0;
+for (let vk = 0; vk <= vmax; vk += 4) { const s = F(vk, v.acc).reduce((p, c) => p + c, 0), p = Math.max(0, s * vk / 3.6 / 1000); pts.push([vk, p]); pmax = Math.max(pmax, p / v.eta); }
+pmax = Math.max(20, Math.ceil(pmax / 20) * 20);
+const X = u => X0 + W * u / vmax, Y = p => Y0 - H * p / pmax;
+el("line", {x1: X0, y1: Y0, x2: X0 + W, y2: Y0, stroke: css("--line")}); el("line", {x1: X0, y1: Y0, x2: X0, y2: Y0 - H, stroke: css("--line")});
+for (let u = 0; u <= vmax; u += 50) el("text", {x: X(u), y: Y0 + 15, "font-size": 11, "text-anchor": "middle"}, String(u));
+for (let p = 0; p <= pmax; p += pmax / 4) el("text", {x: X0 - 5, y: Y(p) + 4, "font-size": 11, "text-anchor": "end"}, fmt(p, 0));
+el("path", {d: pts.map((q, i) => (i ? "L" : "M") + X(q[0]) + " " + Y(q[1])).join(" "), fill: "none", stroke: css("--hl"), "stroke-width": 2.5});
+el("path", {d: pts.map((q, i) => (i ? "L" : "M") + X(q[0]) + " " + Y(q[1] / v.eta)).join(" "), fill: "none", stroke: css("--hl2"), "stroke-width": 2.5, "stroke-dasharray": "7 4"});
+el("circle", {cx: X(v.vk), cy: Y(Math.max(0, Pk)), r: 5, fill: css("--fg")});
+el("text", {x: X0 + W, y: Y0 + 30, "font-size": 11, "text-anchor": "end"}, "v (km/h)");
+el("text", {x: X0, y: Y0 - H - 10, "font-size": 11}, "P (kW): folytonos kerék, szaggatott motor");
+status(`F<sub>g</sub> = ${fmt(cur[0], 1)} N, F<sub>l</sub> = ${fmt(cur[1], 1)} N, F<sub>e</sub> = ${fmt(cur[2], 1)} N, F<sub>a</sub> = ${fmt(cur[3], 1)} N → <b>Σ ${fmt(sum, 1)} N</b>.<br>` +
+       `P<sub>kerék</sub> = F·v = <b>${fmt(Pk, 1)} kW</b>, P<sub>motor</sub> = P<sub>kerék</sub>/η = <b>${fmt(Pm, 1)} kW</b>.`);
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

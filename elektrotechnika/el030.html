@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>10.2 Négyszögjel-válasz és numerikus szimuláció – Elektronika
+és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz4">IV. RÉSZ – Időtartomány és váltakozó áram</a> › <a href="index.html#elch09">10 Tranziensek: RC, RL és RLC</a></p>
+<div class="links"><a class="prev" rel="prev" href="el029.html">← 10.1 RC és RL töltés–kisütés, időállandó</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el031.html">10.3 RLC tranziens: csillapítás és túllövés →</a></div>
+</nav>
+<h2 data-number="10.2" id="el030"><span
+class="header-section-number">10.2</span> Négyszögjel-válasz és
+numerikus szimuláció</h2>
+<p>Az előző alfejezet egyetlen ugrásra adott képletet. A valódi jelek
+viszont újra és újra váltanak, és sok körre nincs kényelmes képlet.
+Ennek az alfejezetnek a végén tudsz majd:</p>
+<ul>
+<li>megjósolni, mit csinál egy RC aluláteresztő és felüláteresztő tag a
+négyszögjellel a periódusidő és a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+arányától függően;</li>
+<li>felírni egy kör állapotegyenletét, explicit és implicit
+Euler-lépéssel szimulálni, és megmagyarázni, miért „robban fel” a túl
+nagy lépés;</li>
+<li>a <code>scipy.integrate.solve_ivp</code> függvénnyel és a könyv
+<code>elkit.transient</code> moduljával szimulálni, majd az eredményt az
+analitikus megoldással ellenőrizni.</li>
+</ul>
+<h3 data-number="10.2.1" id="motiváció-a-pwm-jel-és-a-szűrő"><span
+class="header-section-number">10.2.1</span> Motiváció: a PWM-jel és a
+szűrő</h3>
+<p>A szenzormodul mikrovezérlője a szolenoidot 20 kHz-es PWM-jellel
+hajtja: ez olyan négyszögjel, amelynek az egy perióduson belüli
+bekapcsolt aránya, a <strong>kitöltési tényező</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>)
+állítható. Ha egy ilyen jelet RC tagon vezetünk át, egyenfeszültséget
+kaphatunk belőle – vagy éppen csak az éleit tartjuk meg. Hogy melyik
+történik, azt a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+és a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>p</mi></msub><annotation encoding="application/x-tex">T_p</annotation></semantics></math>
+periódusidő aránya dönti el. (A periódusidő jele a könyvben
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>p</mi></msub><annotation encoding="application/x-tex">T_p</annotation></semantics></math>,
+mert a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+a hőmérsékleté.)</p>
+<p>A másik gond: ha a körben két energiatároló van, vagy a kapcsoló a
+feszültségtől függően vált, kézzel már nehéz számolni. Ekkor a
+számítógép apró időlépésekben „végiglépkedi” a kört. Ezt tanuljuk meg
+most, hogy a szimulátor ne legyen fekete doboz.</p>
+<h3 data-number="10.2.2" id="szemlélet-három-időarány"><span
+class="header-section-number">10.2.2</span> Szemlélet: három
+időarány</h3>
+<p>Ugyanaz a két alkatrész kétféleképpen köthető: ha a kimenet a
+kondenzátoron van, <strong>aluláteresztő</strong> (low-pass) tagot
+kapunk, ha az ellenálláson, <strong>felüláteresztő</strong> (high-pass)
+tagot.</p>
+<figure>
+<img src="assets/el030-diagram-1.png"
+alt="Aluláteresztő RC tag - A kimenet a kondenzátor feszültsége" />
+<figcaption aria-hidden="true">Aluláteresztő RC tag - A kimenet a
+kondenzátor feszültsége</figcaption>
+</figure>
+<figure>
+<img src="assets/el030-diagram-2.png"
+alt="Felüláteresztő RC tag - A kimenet az ellenállás feszültsége: u_ki = u_be − u_C" />
+<figcaption aria-hidden="true">Felüláteresztő RC tag - A kimenet az
+ellenállás feszültsége: u_ki = u_be − u_C</figcaption>
+</figure>
+<p>Minden élnél új tranziens indul, amely az előző szakasz
+végállapotából folytatódik (a kondenzátor feszültsége nem ugorhat).
+Néhány periódus után a minta ismétlődni kezd: ez a <strong>periodikus
+állandósult állapot</strong>.</p>
+<ul>
+<li><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≪</mo><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau \ll T_p</annotation></semantics></math>:</strong>
+a kimenet minden szakaszban beáll. Az aluláteresztőn lekerekített
+négyszögjel, a felüláteresztőn rövid, hegyes tüskék az éleknél.</li>
+<li><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≈</mo><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau \approx T_p</annotation></semantics></math>:</strong>
+egyik szakasz sem ér a végére; „fűrészfog” jellegű exponenciális
+darabok.</li>
+<li><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≫</mo><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau \gg T_p</annotation></semantics></math>:</strong>
+a kondenzátor alig mozdul. Az aluláteresztő közel egyenfeszültséget ad
+(az átlagot), a felüláteresztő pedig szinte hibátlanul átengedi a
+négyszögjelet, csak az átlagát (az egyenösszetevőt) veszi le.</li>
+</ul>
+<p><strong>Gondolkodj előre:</strong> 1 kHz-es, 0–3,3 V-os négyszögjelet
+adunk egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">\tau = 10</annotation></semantics></math>
+ms-os aluláteresztőre. Mekkora lesz a kimenet átlaga, és nagyjából
+mekkora a hullámzás? Tippelj, mielőtt a számpéldához érsz.</p>
+<figure id="fig-el030-negyszog-rc">
+<div class="fig-interactive"><iframe src="figures/html/el030-negyszog-rc.html" title="Felül a két kapcsolás. Alattuk hat görbe: tau egytized, egyszeres és tízszeres periódusidőnél az aluláteresztő kimenet lekerekített négyszög, háromszög jellegű, majd majdnem állandó 1,65 volt; a felüláteresztő kimenet tüskék, ferde tetők, majd enyhén lejtő négyszög plusz-mínusz 1,65 volt körül." loading="lazy" style="width:100%;border:0;height:660px"></iframe><noscript><img src="figures/img/el030-negyszog-rc.png" style="width:95.0%"
+alt="Felül a két kapcsolás. Alattuk hat görbe: tau egytized, egyszeres és tízszeres periódusidőnél az aluláteresztő kimenet lekerekített négyszög, háromszög jellegű, majd majdnem állandó 1,65 volt; a felüláteresztő kimenet tüskék, ferde tetők, majd enyhén lejtő négyszög plusz-mínusz 1,65 volt körül." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el030-negyszog-rc.png" style="width:95.0%"
+alt="Felül a két kapcsolás. Alattuk hat görbe: tau egytized, egyszeres és tízszeres periódusidőnél az aluláteresztő kimenet lekerekített négyszög, háromszög jellegű, majd majdnem állandó 1,65 volt; a felüláteresztő kimenet tüskék, ferde tetők, majd enyhén lejtő négyszög plusz-mínusz 1,65 volt körül." /></details></div>
+<figcaption>Négyszögjel az RC alul- és felüláteresztő tagon három
+időarányban</figcaption>
+</figure>
+<h3 data-number="10.2.3" id="formalizmus"><span
+class="header-section-number">10.2.3</span> Formalizmus</h3>
+<h4 data-number="10.2.3.1" id="a-periodikus-állandósult-állapot"><span
+class="header-section-number">10.2.3.1</span> A periodikus állandósult
+állapot</h4>
+<p>Legyen a bemenet fél periódusig
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>,
+fél periódusig 0, és jelöljük a kondenzátor feszültségének legkisebb és
+legnagyobb értékét
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">u_{min}</annotation></semantics></math>-nel
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">u_{max}</annotation></semantics></math>-szal.
+Az előző alfejezet képlete mindkét félperiódusra érvényes,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>τ</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">a = e^{-T_p/(2\tau)}</annotation></semantics></math>
+jelöléssel:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mi>U</mi><mo>+</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>−</mo><mi>U</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>a</mi><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>u</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><msub><mi>u</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mspace width="0.167em"></mspace><mi>a</mi></mrow><annotation encoding="application/x-tex">u_{max} = U + (u_{min} - U)\,a, \qquad u_{min} = u_{max}\,a</annotation></semantics></math></p>
+<p>A második egyenletet az elsőbe helyettesítve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>a</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>U</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u_{max}(1 - a^2) = U(1 - a)</annotation></semantics></math>,
+vagyis</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mfrac><mi>U</mi><mrow><mn>1</mn><mo>+</mo><mi>a</mi></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>u</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mfrac><mrow><mi>U</mi><mi>a</mi></mrow><mrow><mn>1</mn><mo>+</mo><mi>a</mi></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>=</mo><msub><mi>u</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>−</mo><msub><mi>u</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mi>U</mi><mspace width="0.167em"></mspace><mfrac><mrow><mn>1</mn><mo>−</mo><mi>a</mi></mrow><mrow><mn>1</mn><mo>+</mo><mi>a</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">u_{max} = \frac{U}{1 + a}, \qquad u_{min} = \frac{Ua}{1 + a}, \qquad \Delta U = u_{max} - u_{min} = U\,\frac{1 - a}{1 + a}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi></mrow><annotation encoding="application/x-tex">\Delta U</annotation></semantics></math>
+a <strong>hullámosság</strong> (ripple): a kimenet csúcstól csúcsig vett
+ingadozása. Érvényesség: ideális négyszögjel, 50%-os kitöltés, beállt
+állapot. Más kitöltésnél az átlag
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>u</mi><mo accent="true">‾</mo></mover><mo>=</mo><mi>D</mi><mi>U</mi></mrow><annotation encoding="application/x-tex">\bar u = DU</annotation></semantics></math>
+(ideális forrással és terheletlen kimenettel).</p>
+<h4 data-number="10.2.3.2"
+id="integráló-és-differenciáló-viselkedés"><span
+class="header-section-number">10.2.3.2</span> Integráló és differenciáló
+viselkedés</h4>
+<p>Ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≫</mo><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau \gg T_p</annotation></semantics></math>,
+az ellenálláson szinte állandó,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mi>U</mi><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\pm U/2</annotation></semantics></math>
+feszültség esik, mert a kondenzátor az átlag,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">U/2</annotation></semantics></math>
+körül alig mozdul. Az áram tehát félperiódusonként állandó, a
+kondenzátor feszültsége egyenes szakaszokból, háromszögjelként áll
+össze:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>≈</mo><mfrac><mrow><mi>U</mi><mi>/</mi><mn>2</mn></mrow><mi>R</mi></mfrac><mo>⋅</mo><mfrac><mrow><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mn>2</mn></mrow><mi>C</mi></mfrac><mo>=</mo><mfrac><mrow><mi>U</mi><msub><mi>T</mi><mi>p</mi></msub></mrow><mrow><mn>4</mn><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\Delta U \approx \frac{U/2}{R}\cdot\frac{T_p/2}{C} = \frac{UT_p}{4\tau}</annotation></semantics></math></p>
+<p>Az aluláteresztő ekkor <strong>integrátorként</strong> viselkedik: a
+kimenete a bemenet (átlagtól vett) eltérésének felhalmozott
+„területével” arányos. Egység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">V</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">s</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi><mo mathvariant="normal">=</mo><mi mathvariant="normal">V</mi></mrow><annotation encoding="application/x-tex">\mathrm{V\cdot s/s = V}</annotation></semantics></math>.</p>
+<p>Ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≪</mo><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau \ll T_p</annotation></semantics></math>,
+a felüláteresztő kondenzátora szinte azonnal követi a bemenetet, és csak
+a változás pillanatában folyik rajta áram. Lassan emelkedő él esetén
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>≈</mo><mi>τ</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">d</mi><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">u_{ki} \approx \tau\,\mathrm{d}u_{be}/\mathrm{d}t</annotation></semantics></math>:
+a kimenet a bemenet meredekségével arányos
+(<strong>differenciátor</strong>). Ideális ugrásnál a tüske csúcsa a
+teljes ugrás, 3,3 V, hossza néhány
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>.</p>
+<h4 data-number="10.2.3.3" id="tetőesés"><span
+class="header-section-number">10.2.3.3</span> Tetőesés</h4>
+<p><strong>Definíció.</strong> A <strong>tetőesés</strong> (tilt, droop)
+a felüláteresztő tagon átvitt négyszögjel vízszintes szakaszának relatív
+süllyedése a szakasz eleje és vége között.</p>
+<p>A felüláteresztő kimenete
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>u</mi><mi>C</mi></msub></mrow><annotation encoding="application/x-tex">u_{ki} = u_{be} - u_C</annotation></semantics></math>,
+ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>C</mi></msub><annotation encoding="application/x-tex">u_C</annotation></semantics></math>
+az előbbi aluláteresztő görbe. A magas szakasz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>−</mo><msub><mi>u</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mi>U</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">U - u_{min} = U/(1 + a)</annotation></semantics></math>-ról
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>−</mo><msub><mi>u</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mi>U</mi><mi>a</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">U - u_{max} = Ua/(1 + a)</annotation></semantics></math>-ra
+süllyed, tehát</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">tetőesés</mtext><mo>=</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>τ</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo>≈</mo><mfrac><msub><mi>T</mi><mi>p</mi></msub><mrow><mn>2</mn><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo>≫</mo><msub><mi>T</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\text{tetőesés} = 1 - e^{-T_p/(2\tau)} \approx \frac{T_p}{2\tau} \quad (\tau \gg T_p)</annotation></semantics></math></p>
+<p>Ha egy jelet kondenzátoron át „csatolunk” (AC-csatolás, mint az
+oszcilloszkóp AC állásában, <a href="el018.html">Az oszcilloszkóp és a
+szonda</a>), a tetőesés mutatja meg, milyen alacsony frekvenciáig
+használható a tag.</p>
+<p><strong>Továbbvitt eredmény.</strong> A tetőesés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>τ</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">1 - e^{-T_p/(2\tau)}</annotation></semantics></math>,
+a négyszögjel torzulása a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>/</mi><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau/T_p</annotation></semantics></math>
+arányból jósolható; ezt az <a href="el036.html">Elsőrendű szűrők,
+sávszélesség és felfutási idő</a> és a <a href="el075.html">Felfutási
+idő, sávszélesség és távvezetékek</a> alfejezet használja.</p>
+<h4 data-number="10.2.3.4" id="állapotváltozó-és-állapotegyenlet"><span
+class="header-section-number">10.2.3.4</span> Állapotváltozó és
+állapotegyenlet</h4>
+<p><strong>Definíció.</strong> <strong>Állapotváltozó</strong> az a
+mennyiség, amely nem ugorhat, és amelynek pillanatértékéből a bemenettel
+együtt a kör minden más feszültsége és árama kiszámolható: a kondenzátor
+feszültsége és a tekercs árama.</p>
+<p>Az <strong>állapotegyenlet</strong> megadja az állapotváltozó
+változási sebességét a pillanatnyi állapotból és a bemenetből. Az RC
+aluláteresztőre és egy soros RL körre:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi mathvariant="normal">d</mi><msub><mi>u</mi><mi>C</mi></msub></mrow><mrow><mi mathvariant="normal">d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>u</mi><mi>C</mi></msub></mrow><mrow><mi>R</mi><mi>C</mi></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mfrac><mrow><mi mathvariant="normal">d</mi><msub><mi>i</mi><mi>L</mi></msub></mrow><mrow><mi mathvariant="normal">d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>R</mi><mspace width="0.167em"></mspace><msub><mi>i</mi><mi>L</mi></msub></mrow><mi>L</mi></mfrac></mrow><annotation encoding="application/x-tex">\frac{\mathrm{d}u_C}{\mathrm{d}t} = \frac{u_{be}(t) - u_C}{RC}, \qquad \frac{\mathrm{d}i_L}{\mathrm{d}t} = \frac{u_{be}(t) - R\,i_L}{L}</annotation></semantics></math></p>
+<p>Általánosan:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>x</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi><mo>=</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{d}x/\mathrm{d}t = f(t, x)</annotation></semantics></math>.
+Több energiatárolónál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+több számból áll, mindegyikhez egy ilyen egyenlet tartozik.</p>
+<h4 data-number="10.2.3.5" id="az-explicit-euler-lépés"><span
+class="header-section-number">10.2.3.5</span> Az explicit
+Euler-lépés</h4>
+<p>A számítógép az időt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+hosszú lépésekre osztja. Egy lépésen belül úgy tesz, mintha a meredekség
+a lépés <strong>elején</strong> mért érték maradna:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>u</mi><mi>n</mi></msub><mo>+</mo><mi>h</mi><mspace width="0.167em"></mspace><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>t</mi><mi>n</mi></msub><mo>,</mo><msub><mi>u</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>u</mi><mi>n</mi></msub><mo>+</mo><mfrac><mi>h</mi><mi>τ</mi></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mi>U</mi><mo>−</mo><msub><mi>u</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">u_{n+1} = u_n + h\,f(t_n, u_n) = u_n + \frac{h}{\tau}\left(U - u_n\right)</annotation></semantics></math></p>
+<p>A jobb oldalon csak ismert számok vannak, ezért „explicit”.
+Vizsgáljuk a végértéktől mért
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>n</mi></msub><mo>=</mo><msub><mi>u</mi><mi>n</mi></msub><mo>−</mo><mi>U</mi></mrow><annotation encoding="application/x-tex">e_n = u_n - U</annotation></semantics></math>
+eltérést (állandó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>
+esetén):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>h</mi><mi>/</mi><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_{n+1} = (1 - h/\tau)\,e_n</annotation></semantics></math>.
+A <strong>hibaszorzó</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>h</mi><mi>/</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">1 - h/\tau</annotation></semantics></math>
+dönt mindenről:</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mi>/</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">h/\tau</annotation></semantics></math></th>
+<th>0,25</th>
+<th>1</th>
+<th>1,5</th>
+<th>2</th>
+<th>2,5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hibaszorzó</td>
+<td>0,75</td>
+<td>0</td>
+<td>−0,5</td>
+<td>−1</td>
+<td>−1,5</td>
+</tr>
+<tr>
+<td>viselkedés</td>
+<td>sima, pontos</td>
+<td>egy lépés alatt „kész”</td>
+<td>ugrál, csillapodik</td>
+<td>örökké ugrál</td>
+<td>elszáll</td>
+</tr>
+</tbody>
+</table>
+<p>A módszer <strong>stabil</strong>, ha az eltérés nem nő, azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mn>1</mn><mo>−</mo><mi>h</mi><mi>/</mi><mi>τ</mi><mo stretchy="false" form="prefix">|</mo><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">|1 - h/\tau| \lt 1</annotation></semantics></math>,
+ami
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>&lt;</mo><mi>h</mi><mo>&lt;</mo><mn>2</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">0 \lt h \lt 2\tau</annotation></semantics></math>.
+Stabil még nem jelent pontosat:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>&gt;</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">h \gt \tau</annotation></semantics></math>
+esetén a numerikus megoldás átlendül a végértéken, amit a valódi kör
+sosem tesz. A hiba kis lépésnél a lépésközzel arányos (elsőrendű
+módszer):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">h = 0{,}1\tau</annotation></semantics></math>
+mellett
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">t = \tau</annotation></semantics></math>-ra
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>9</mn><mn>10</mn></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>651</mn></mrow><annotation encoding="application/x-tex">1 - 0{,}9^{10} = 0{,}651</annotation></semantics></math>
+adódik a pontos 0,632 helyett, tizedakkora lépéssel tizedakkora a
+hiba.</p>
+<h4 data-number="10.2.3.6"
+id="az-implicit-euler-lépés-és-a-trapézszabály"><span
+class="header-section-number">10.2.3.6</span> Az implicit Euler-lépés és
+a trapézszabály</h4>
+<p>Az <strong>implicit</strong> (backward) Euler a meredekséget a lépés
+<strong>végén</strong> veszi:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>u</mi><mi>n</mi></msub><mo>+</mo><mi>h</mi><mspace width="0.167em"></mspace><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>t</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>u</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u_{n+1} = u_n + h\,f(t_{n+1}, u_{n+1})</annotation></semantics></math>.
+Az ismeretlen mindkét oldalon szerepel, ezért minden lépésben egyenletet
+kell megoldani. RC-nél:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>u</mi><mi>n</mi></msub><mo>+</mo><mstyle displaystyle="true"><mfrac><mi>h</mi><mi>τ</mi></mfrac></mstyle><mi>U</mi></mrow><mrow><mn>1</mn><mo>+</mo><mstyle displaystyle="true"><mfrac><mi>h</mi><mi>τ</mi></mfrac></mstyle></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>e</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mi>h</mi><mi>/</mi><mi>τ</mi></mrow></mfrac><mspace width="0.167em"></mspace><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">u_{n+1} = \frac{u_n + \dfrac{h}{\tau}U}{1 + \dfrac{h}{\tau}}, \qquad e_{n+1} = \frac{1}{1 + h/\tau}\,e_n</annotation></semantics></math></p>
+<p>A hibaszorzó bármilyen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">h \gt 0</annotation></semantics></math>
+esetén 0 és 1 közé esik: a módszer <strong>minden lépésközzel
+stabil</strong>, nagy lépésnél csak pontatlan (lassabbnak mutatja a
+kört). A <strong>trapézszabály</strong> a két végpont meredekségének
+átlagát veszi; a hibaszorzója
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>h</mi><mi>/</mi><mn>2</mn><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>h</mi><mi>/</mi><mn>2</mn><mi>τ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1 - h/2\tau)/(1 + h/2\tau)</annotation></semantics></math>,
+másodrendű pontosságú, de nagy lépésnél ugrálhat.</p>
+<p>Áramköri nyelven az implicit lépés szemléletes:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>C</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>u</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>h</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mi>/</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>u</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mi>/</mi><mi>h</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">i_{n+1} = C(u_{n+1} - u_n)/h = (C/h)\,u_{n+1} - (C/h)\,u_n</annotation></semantics></math>.
+A kondenzátor egy lépésre <strong>egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>/</mi><mi>h</mi></mrow><annotation encoding="application/x-tex">C/h</annotation></semantics></math>
+vezetés és egy ismert áramforrás párhuzamos eredője</strong> (egység:
+F/s = S). Így minden időlépés egy egyenáramú hálózat, amelyet a <a
+href="el011.html">A csomóponti potenciálok módszere és az
+MNA-megoldó</a> mátrixával meg lehet oldani. Pontosan így működnek az
+áramkör-szimulátorok.</p>
+<figure id="fig-el030-euler-stabilitas">
+<div class="fig-interactive"><iframe src="figures/html/el030-euler-stabilitas.html" title="Első kép: egy lépés, az explicit a régi pontbeli, az implicit az új pontbeli meredekséggel. A további öt kép h 0,25, 1, 1,5, 2 és 2,5 tau mellett: az implicit mindig simán közelít, az explicit nagy lépésnél ugrál, 2 tau-nál állandó lengés, 2,5 tau-nál növekvő lengés." loading="lazy" style="width:100%;border:0;height:540px"></iframe><noscript><img src="figures/img/el030-euler-stabilitas.png" style="width:95.0%"
+alt="Első kép: egy lépés, az explicit a régi pontbeli, az implicit az új pontbeli meredekséggel. A további öt kép h 0,25, 1, 1,5, 2 és 2,5 tau mellett: az implicit mindig simán közelít, az explicit nagy lépésnél ugrál, 2 tau-nál állandó lengés, 2,5 tau-nál növekvő lengés." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el030-euler-stabilitas.png" style="width:95.0%"
+alt="Első kép: egy lépés, az explicit a régi pontbeli, az implicit az új pontbeli meredekséggel. A további öt kép h 0,25, 1, 1,5, 2 és 2,5 tau mellett: az implicit mindig simán közelít, az explicit nagy lépésnél ugrál, 2 tau-nál állandó lengés, 2,5 tau-nál növekvő lengés." /></details></div>
+<figcaption>Euler-lépések geometriája és a lépésköz hatása</figcaption>
+</figure>
+<h4 data-number="10.2.3.7" id="merev-rendszerek"><span
+class="header-section-number">10.2.3.7</span> Merev rendszerek</h4>
+<p>Képzelj el egy kört, amelyben egy 1 µs-os és egy 1 ms-os időállandó
+együtt van jelen. A lassú folyamatot akarjuk látni néhány ms-ig, de az
+explicit módszer a <strong>gyors</strong> időállandó miatt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>&lt;</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">h \lt 2</annotation></semantics></math>
+µs-ra kényszerül, akkor is, ha a gyors tranziens már rég lecsengett. Az
+ilyen rendszer <strong>merev</strong> (stiff). Az implicit módszer itt a
+lassú folyamathoz igazíthatja a lépést. Ezért használnak a SPICE-féle
+szimulátorok implicit módszereket (trapéz, Gear/BDF).</p>
+<p><strong>Továbbvitt eredmény.</strong> Az implicit lépés (a
+kondenzátor mint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>/</mi><mi>h</mi></mrow><annotation encoding="application/x-tex">C/h</annotation></semantics></math>
+vezetés és áramforrás) és a merevség a <a href="el080.html">Szimuláció
+és ellenőrzés</a> alfejezet alapja.</p>
+<h4 data-number="10.2.3.8" id="solve_ivp-és-az-elkit.transient"><span
+class="header-section-number">10.2.3.8</span> <code>solve_ivp</code> és
+az <code>elkit.transient</code></h4>
+<p>A SciPy <code>solve_ivp(f, (t0, t1), y0, method=…)</code> függvénye
+az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">d</mi><mi>y</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi><mo>=</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{d}y/\mathrm{d}t = f(t, y)</annotation></semantics></math>
+egyenletet <strong>változó</strong> lépésközzel oldja meg, és a hibát az
+<code>rtol</code>, <code>atol</code> toleranciák alatt tartja. A
+<code>"RK45"</code> explicit, a <code>"Radau"</code> és a
+<code>"BDF"</code> implicit (merev feladatra). Ugrásokkal teli
+bemenetnél a változó lépés sokat finomít az élek körül; pontosabb, ha
+szakaszonként, élről élre hívod.</p>
+<p>A könyv <code>elkit.transient</code> modulja kétféleképpen segít. A
+<code>solve_ode</code> a <code>solve_ivp</code>-t hívja, SciPy nélkül
+saját negyedrendű Runge–Kutta-léptetővel. A <code>Circuit</code> osztály
+a kapcsolást írja le elemenként, és fix lépésközzel szimulálja:
+<code>method="trap"</code> (alap), <code>"be"</code> (implicit Euler),
+<code>"fe"</code> (explicit) vagy <code>"ivp"</code>. A lépésköz legyen
+a legkisebb számottevő időállandó vagy periódus legfeljebb 1/50-e.</p>
+<p><strong>Továbbvitt eredmény.</strong> Az <code>elkit.transient</code>
+szimulátort az <a href="el031.html">RLC tranziens: csillapítás és
+túllövés</a>, a <a href="el047.html">Kapcsolási folyamat: gate-töltés,
+Miller-plató és meghajtás</a>, <a href="el058.html">A buck
+konverter</a>, a <a href="el076.html">Reflexió, lezárás és illesztés</a>
+és a <a href="el080.html">Szimuláció és ellenőrzés</a> alfejezet
+használja.</p>
+<h3 data-number="10.2.4" id="kézi-számpélda-pwm-jel-rc-szűrőn"><span
+class="header-section-number">10.2.4</span> Kézi számpélda: PWM-jel RC
+szűrőn</h3>
+<p><strong>Adatok:</strong> 3,3 V, 1 kHz
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">T_p = 1</annotation></semantics></math>
+ms),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mn>50</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">D = 50\%</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R_1 = 10\,\mathrm{k\Omega}</annotation></semantics></math>.</p>
+<p><strong>a)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">C_1 = 100</annotation></semantics></math>
+nF</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\tau = 1</annotation></semantics></math>
+ms):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>6065</mn></mrow><annotation encoding="application/x-tex">a = e^{-0{,}5} = 0{,}6065</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>6065</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>054</mn></mrow><annotation encoding="application/x-tex">u_{max} = 3{,}3/1{,}6065 = 2{,}054</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>054</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>6065</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>246</mn></mrow><annotation encoding="application/x-tex">u_{min} = 2{,}054\cdot 0{,}6065 = 1{,}246</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>808</mn></mrow><annotation encoding="application/x-tex">\Delta U = 0{,}808</annotation></semantics></math>
+V.</p>
+<p><strong>b)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C_1 = 1\,\mathrm{\mu F}</annotation></semantics></math></strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">\tau = 10</annotation></semantics></math>
+ms):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>05</mn></mrow></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>9512</mn></mrow><annotation encoding="application/x-tex">a = e^{-0{,}05} = 0{,}9512</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>691</mn></mrow><annotation encoding="application/x-tex">u_{max} = 1{,}691</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>=</mo><mn>82</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\Delta U = 82{,}5</annotation></semantics></math>
+mV. A közelítés:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>⋅</mo><mn>1</mn><mi>/</mi><mn>40</mn><mo>=</mo><mn>82</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">UT_p/(4\tau) = 3{,}3\cdot 1/40 = 82{,}5</annotation></semantics></math>
+mV. Az átlag mindkét esetben
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mi>U</mi><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>65</mn></mrow><annotation encoding="application/x-tex">DU = 1{,}65</annotation></semantics></math>
+V. Józanész-ellenőrzés: tízszeres
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>,
+tizedakkora hullámosság – de a bekapcsolás utáni beállás is tízszer
+lassabb,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi>τ</mi><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">5\tau = 50</annotation></semantics></math>
+ms. Ez a kompromisszum a <a href="el062.html">DAC, PWM,
+feszültségreferenciák és ratiometrikus mérés</a> alfejezet témája.</p>
+<p><strong>c) Négy Euler-lépés kézzel</strong> egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\tau = 1</annotation></semantics></math>
+ms-os, 0-ról induló töltésre,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn></mrow><annotation encoding="application/x-tex">h = 0{,}25</annotation></semantics></math>
+ms
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mi>/</mi><mi>τ</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn></mrow><annotation encoding="application/x-tex">h/\tau = 0{,}25</annotation></semantics></math>):</p>
+<table>
+<thead>
+<tr>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math></th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+(ms)</th>
+<th>explicit</th>
+<th>implicit</th>
+<th>trapéz</th>
+<th>pontos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0,25</td>
+<td>0,825</td>
+<td>0,660</td>
+<td>0,733</td>
+<td>0,730</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0,50</td>
+<td>1,444</td>
+<td>1,188</td>
+<td>1,304</td>
+<td>1,298</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0,75</td>
+<td>1,908</td>
+<td>1,610</td>
+<td>1,747</td>
+<td>1,741</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1,00</td>
+<td>2,256</td>
+<td>1,948</td>
+<td>2,092</td>
+<td>2,086</td>
+</tr>
+</tbody>
+</table>
+<p>Például
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mn>2</mn></msub><annotation encoding="application/x-tex">u_2</annotation></semantics></math>
+explicit:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>825</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>825</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>444</mn></mrow><annotation encoding="application/x-tex">0{,}825 + 0{,}25\cdot(3{,}3 - 0{,}825) = 1{,}444</annotation></semantics></math>
+V; implicit:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>660</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo>⋅</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>188</mn></mrow><annotation encoding="application/x-tex">(0{,}660 + 0{,}25\cdot 3{,}3)/1{,}25 = 1{,}188</annotation></semantics></math>
+V. Az explicit a pontos fölött, az implicit alatta jár, a trapéz
+nagyságrenddel pontosabb.</p>
+<h3 data-number="10.2.5" id="kód"><span
+class="header-section-number">10.2.5</span> Kód</h3>
+<p>Először a négy lépés, a könyv léptetőivel:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> transient <span class="im">as</span> tr, units</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>U, tau <span class="op">=</span> <span class="fl">3.3</span>, <span class="fl">1e-3</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>f <span class="op">=</span> <span class="kw">lambda</span> t, u: (U <span class="op">-</span> u) <span class="op">/</span> tau</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.arange(<span class="dv">5</span>) <span class="op">*</span> <span class="fl">0.25e-3</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>ex, im <span class="op">=</span> tr.euler(f, <span class="fl">0.0</span>, t), tr.backward_euler(f, <span class="fl">0.0</span>, t)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>exact <span class="op">=</span> tr.exp_response(t, <span class="fl">0.0</span>, U, tau)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">5</span>):</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;n=</span><span class="sc">{</span>n<span class="sc">}</span><span class="ss">: explicit </span><span class="sc">{</span>ex[n]<span class="sc">:.4f}</span><span class="ss">  implicit </span><span class="sc">{</span>im[n]<span class="sc">:.4f}</span><span class="ss">  pontos </span><span class="sc">{</span>exact[n]<span class="sc">:.4f}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r <span class="kw">in</span> (<span class="fl">0.5</span>, <span class="fl">1.5</span>, <span class="fl">2.5</span>):</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    u <span class="op">=</span> tr.euler(f, <span class="fl">0.0</span>, np.arange(<span class="dv">9</span>) <span class="op">*</span> r <span class="op">*</span> tau)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;h = </span><span class="sc">{</span>r<span class="sc">}</span><span class="ss"> tau, explicit, 8. lépés: </span><span class="sc">{</span>u[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:8.3f}</span><span class="ss"> V&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>n=1: explicit 0.8250  implicit 0.6600  pontos 0.7300
+n=2: explicit 1.4437  implicit 1.1880  pontos 1.2984
+n=3: explicit 1.9078  implicit 1.6104  pontos 1.7412
+n=4: explicit 2.2559  implicit 1.9483  pontos 2.0860
+h = 0.5 tau, explicit, 8. lépés:    3.287 V
+h = 1.5 tau, explicit, 8. lépés:    3.287 V
+h = 2.5 tau, explicit, 8. lépés:  -81.275 V</code></pre>
+<p>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">h = 0{,}5\tau</annotation></semantics></math>
+és az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">1{,}5\tau</annotation></semantics></math>
+eset nyolc lépés után ugyanott tart, mert a hibaszorzók abszolút értéke
+egyforma (0,5) – útközben viszont a második ugrál. A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">h = 2{,}5\tau</annotation></semantics></math>
+eset már több tíz voltot mutat egy 3,3 V-os körben: ez a módszer hibája,
+nem a fizika.</p>
+<p>Másodszor: a négyszögjel-válasz a <code>Circuit</code> szimulátorral
+és a <code>solve_ode</code>-val, a zárt képlethez mérve. A
+<code>u0</code> argumentummal rögtön az állandósult állapotból
+indulunk:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>st <span class="op">=</span> tr.rc_square_steady(<span class="fl">0.0</span>, <span class="fl">3.3</span>, <span class="fl">1e3</span>, <span class="fl">0.5</span>, <span class="fl">1e-3</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>({k: <span class="bu">round</span>(v, <span class="dv">4</span>) <span class="cf">for</span> k, v <span class="kw">in</span> st.items()})</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>sq <span class="op">=</span> tr.square(<span class="fl">0.0</span>, <span class="fl">3.3</span>, <span class="fl">1e3</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>c <span class="op">=</span> tr.Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;0&quot;</span>, sq)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>c.add_resistor(<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="fl">10e3</span>).add_capacitor(<span class="st">&quot;C1&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">100e-9</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>                                                      u0<span class="op">=</span>st[<span class="st">&quot;u_min&quot;</span>])</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> h <span class="kw">in</span> (<span class="fl">100e-6</span>, <span class="fl">10e-6</span>, <span class="fl">1e-6</span>):</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> c.simulate(<span class="fl">2e-3</span>, h)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;h = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(h, <span class="st">&#39;s&#39;</span>)<span class="sc">:6s}</span><span class="ss"> u(1,5 ms) = </span><span class="sc">{</span>r<span class="sc">.</span>at(<span class="st">&#39;ki&#39;</span>, <span class="fl">1.5e-3</span>)<span class="sc">:.5f}</span><span class="ss"> V&quot;</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>u <span class="op">=</span> tr.solve_ode(<span class="kw">lambda</span> t, x: (sq(t) <span class="op">-</span> x) <span class="op">/</span> <span class="fl">1e-3</span>, st[<span class="st">&quot;u_min&quot;</span>], np.array([<span class="dv">0</span>, <span class="fl">0.5e-3</span>]))</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;solve_ode u(0,5 ms) = </span><span class="sc">{</span>u[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.5f}</span><span class="ss"> V&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>{&#39;u_min&#39;: 1.2459, &#39;u_max&#39;: 2.0541, &#39;ripple&#39;: 0.8082, &#39;mean&#39;: 1.65}
+h = 100 µs u(1,5 ms) = 2.04997 V
+h = 10 µs  u(1,5 ms) = 2.05407 V
+h = 1 µs   u(1,5 ms) = 2.05412 V
+solve_ode u(0,5 ms) = 2.05412 V</code></pre>
+<p>A lépésköz finomításával a szimuláció a képlethez,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>054</mn></mrow><annotation encoding="application/x-tex">u_{max} = 2{,}054</annotation></semantics></math>
+V-hoz tart. Végül a merevség egy kétfokozatú szűrőn
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">\tau_1 = 1\,\mathrm{\mu s}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\tau_2 = 1</annotation></semantics></math>
+ms):</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> two_stage(method, h):</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> tr.Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;0&quot;</span>, tr.step(<span class="fl">0.0</span>, <span class="fl">3.3</span>))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    c.add_resistor(<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;be&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="fl">1e3</span>).add_capacitor(<span class="st">&quot;C1&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">1e-9</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    c.add_resistor(<span class="st">&quot;R2&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="fl">100e3</span>).add_capacitor(<span class="st">&quot;C2&quot;</span>, <span class="st">&quot;ki&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">10e-9</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> warnings.catch_warnings():</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        warnings.simplefilter(<span class="st">&quot;ignore&quot;</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> c.simulate(<span class="fl">5e-3</span>, h, method<span class="op">=</span>method)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> method, h <span class="kw">in</span> ((<span class="st">&quot;fe&quot;</span>, <span class="fl">1e-6</span>), (<span class="st">&quot;fe&quot;</span>, <span class="fl">4e-6</span>), (<span class="st">&quot;be&quot;</span>, <span class="fl">20e-6</span>), (<span class="st">&quot;trap&quot;</span>, <span class="fl">20e-6</span>)):</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> two_stage(method, h)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    end <span class="op">=</span> r.v(<span class="st">&quot;ki&quot;</span>)[<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    txt <span class="op">=</span> <span class="ss">f&quot;</span><span class="sc">{</span>end<span class="sc">:.4f}</span><span class="ss"> V&quot;</span> <span class="cf">if</span> np.isfinite(end) <span class="cf">else</span> <span class="st">&quot;elszállt&quot;</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>method<span class="sc">:4s}</span><span class="ss"> h = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(h, <span class="st">&#39;s&#39;</span>)<span class="sc">:6s}</span><span class="ss"> lépések: </span><span class="sc">{</span><span class="bu">len</span>(r.t) <span class="op">-</span> <span class="dv">1</span><span class="sc">:5d}</span><span class="ss">  u_ki = </span><span class="sc">{</span>txt<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>fe   h = 1 µs   lépések:  5000  u_ki = 3.2767 V
+fe   h = 4 µs   lépések:  1250  u_ki = elszállt
+be   h = 20 µs  lépések:   250  u_ki = 3.2755 V
+trap h = 20 µs  lépések:   250  u_ki = 3.2766 V</code></pre>
+<h3 data-number="10.2.6" id="próbáld-ki"><span
+class="header-section-number">10.2.6</span> Próbáld ki</h3>
+<ol type="1">
+<li>A négyszögjel-lapon (az első interaktív ábra) állítsd be az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">f = 1</annotation></semantics></math>
+kHz,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\tau = 1</annotation></semantics></math>
+ms értékeket, majd húzd a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>-t
+10 µs-ról 100 ms-ig. Figyeld meg, mikor lesz a felüláteresztő kimenete
+tüskékből szinte hibátlan négyszög. Kulcs: nem a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+maga, hanem a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>/</mi><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau/T_p</annotation></semantics></math>
+arány számít – próbáld ki 10 kHz-en tizedakkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>-val.</li>
+<li>Kapcsold be a „bekapcsolástól” jelölőt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">\tau = 5</annotation></semantics></math>
+ms-mal. Hány periódus kell, amíg a felüláteresztő kimenete szimmetrikus
+lesz a nulla körül? Hasonlítsd össze az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">5\tau</annotation></semantics></math>-val.</li>
+<li>Változtasd a kitöltési tényezőt az aluláteresztőn: hogyan mozdul az
+átlag? Melyik kitöltésnél a legnagyobb a hullámosság?</li>
+<li>A lépésközlapon (a második interaktív ábra) léptess egyesével
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mi>/</mi><mi>τ</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">h/\tau = 0{,}8</annotation></semantics></math>,
+1,5 és 2,1 mellett, explicit módszerrel, majd válaszd a „mind a három”
+módot. Kulcs: a hibaszorzó előjele mondja meg, ugrál-e a megoldás,
+abszolút értéke pedig, hogy csillapodik-e.</li>
+</ol>
+<h3 data-number="10.2.7" id="tipikus-hibák"><span
+class="header-section-number">10.2.7</span> Tipikus hibák</h3>
+<ol type="1">
+<li><strong>Tünet:</strong> a szimulációban a feszültség ±100 V között
+ugrál egy 3,3 V-os körben. <strong>Ok:</strong> explicit módszer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>&gt;</mo><mn>2</mn><msub><mi>τ</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub></mrow><annotation encoding="application/x-tex">h \gt 2\tau_{min}</annotation></semantics></math>
+lépéssel. <strong>Javítás:</strong> kisebb lépés vagy implicit módszer;
+nézd meg a legkisebb időállandót.</li>
+<li><strong>Tünet:</strong> a szimuláció stabil, de a tranziens
+„elkenődik”, lassabb a mértnél. <strong>Ok:</strong> túl nagy lépés
+implicit Eulerrel – stabil, de pontatlan. <strong>Javítás:</strong>
+felezd a lépést, amíg az eredmény már nem változik érdemben.</li>
+<li><strong>Tünet:</strong> a felüláteresztőn átvitt lassú négyszögjel
+„ferde tetejű”, a logika hibásan érzékeli. <strong>Ok:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+nem elég nagy a periódushoz képest. <strong>Javítás:</strong> a
+megengedett tetőesésből méretezd a kondenzátort.</li>
+<li><strong>Tünet:</strong> a PWM-ből nyert „egyenfeszültség” remeg.
+<strong>Ok:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≈</mo><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau \approx T_p</annotation></semantics></math>.
+<strong>Javítás:</strong> nagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+(vagy nagyobb frekvencia), és vállald a lassabb beállást.</li>
+<li><strong>Tünet:</strong> a szimuláció a mérés helyett „bizonyít”.
+<strong>Ok:</strong> a szimulátor csak azt számolja, ami a modellben van
+(nincs parazita, tűrés). <strong>Javítás:</strong> a szimuláció nem
+mérés; ellenőrizd analitikus esettel, és tudd, mit hagytál ki.</li>
+</ol>
+<h3 data-number="10.2.8" id="önellenőrzés"><span
+class="header-section-number">10.2.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mekkora a 0–3,3 V-os, 25%-os kitöltésű négyszögjel átlaga egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≫</mo><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau \gg T_p</annotation></semantics></math>
+aluláteresztő kimenetén?</li>
+<li>Miért igaz minden időpillanatban, hogy a felüláteresztő kimenete
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>u</mi><mi>C</mi></msub></mrow><annotation encoding="application/x-tex">u_{be} - u_C</annotation></semantics></math>?</li>
+<li>Mi a különbség a stabil és a pontos numerikus módszer között?</li>
+<li>Egy körben a legkisebb időállandó 50 ns. Mekkora explicit
+Euler-lépésnél lesz biztosan instabil?</li>
+<li>Mivel helyettesíti az implicit Euler a kondenzátort egy
+időlépésben?</li>
+</ol>
+<h3 data-number="10.2.9" id="feladatok"><span
+class="header-section-number">10.2.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R = 10\,\mathrm{k\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">C = 100</annotation></semantics></math>
+nF aluláteresztő. Sorold be a 100 Hz-es, 1 kHz-es és 100 kHz-es
+négyszögjelet a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>/</mi><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau/T_p</annotation></semantics></math>
+arány szerint, és jósold meg a kimenet alakját.</li>
+<li><strong>(A)</strong> Egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\tau = 2</annotation></semantics></math>
+ms-os, 5 V-ra töltött RC kisül. Számolj kézzel három explicit
+Euler-lépést
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">h = 1</annotation></semantics></math>
+ms-mal, és hasonlítsd össze a pontos
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u(3\,\mathrm{ms})</annotation></semantics></math>
+értékkel.</li>
+<li><strong>(B)</strong> 20 kHz-es, 3,3 V-os PWM-jelből 8 bites
+felbontású egyenfeszültséget akarsz: a hullámosság
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mn>50</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">D = 50\%</annotation></semantics></math>-nál
+legfeljebb 1 LSB (12,9 mV) legyen.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R = 10\,\mathrm{k\Omega}</annotation></semantics></math>
+mellett válassz E6-os kondenzátort, és add meg a beállás idejét
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">5\tau</annotation></semantics></math>).</li>
+<li><strong>(B)</strong> 1 kHz-es négyszögjelet csatolsz át egy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R = 100\,\mathrm{k\Omega}</annotation></semantics></math>-os
+bemenetre; a tetőesés legfeljebb 1% lehet. Mekkora kondenzátor kell
+(E12)?</li>
+<li><strong>(C, programozás)</strong> Szimuláld a szolenoidot
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>12</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">R = 12\,\mathrm{\Omega}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">L = 20</annotation></semantics></math>
+mH, 12 V) 20 kHz-es, 50%-os PWM-mel: kapcsoló a föld felől, ideális
+szabadonfutó dióda. Mekkora az áram átlaga és hullámossága az utolsó
+milliszekundumban? Vesd össze a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>I</mi><mo>≈</mo><mi>U</mi><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mo stretchy="false" form="postfix">)</mo><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mi>L</mi></mrow><annotation encoding="application/x-tex">\Delta I \approx UD(1-D)T_p/L</annotation></semantics></math>
+közelítéssel.</li>
+<li><strong>(C)</strong> Egy kör időállandói 100 ns és 10 ms, a lassú
+folyamatot 50 ms-ig akarod látni. Hány lépés kell legalább explicit
+Eulerrel? Mit tesz egy implicit, változó lépésű megoldó?</li>
+</ol>
+<h3 data-number="10.2.10" id="rövid-összefoglaló"><span
+class="header-section-number">10.2.10</span> Rövid összefoglaló</h3>
+<p>Négyszögjelre az RC tag viselkedését a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>/</mi><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau/T_p</annotation></semantics></math>
+arány dönti el:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≪</mo><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau \ll T_p</annotation></semantics></math>
+esetén az aluláteresztő követi a jelet, a felüláteresztő tüskéket ad;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≫</mo><msub><mi>T</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\tau \gg T_p</annotation></semantics></math>
+esetén az aluláteresztő átlagol, közelítőleg integrál
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>≈</mo><mi>U</mi><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mn>4</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Delta U \approx UT_p/4\tau</annotation></semantics></math>),
+a felüláteresztő csak az egyenösszetevőt veszi le, a tetőesés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mn>2</mn><mi>τ</mi></mrow></msup></mrow><annotation encoding="application/x-tex">1 - e^{-T_p/2\tau}</annotation></semantics></math>.
+Numerikus szimulációban az állapotegyenletet léptetjük. Az explicit
+Euler egyszerű, de csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>&lt;</mo><mn>2</mn><msub><mi>τ</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub></mrow><annotation encoding="application/x-tex">h \lt 2\tau_{min}</annotation></semantics></math>
+mellett stabil; az implicit Euler mindig stabil, a kondenzátort
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>/</mi><mi>h</mi></mrow><annotation encoding="application/x-tex">C/h</annotation></semantics></math>
+vezetéssel és áramforrással helyettesíti, ezért merev rendszerekre
+alkalmas. A <code>solve_ivp</code> változó lépésű, az
+<code>elkit.transient</code> fix lépésű kapcsolásszimulátor; az
+eredményt analitikus esettel ellenőrizd.</p>
+<h3 data-number="10.2.11" id="megoldások"><span
+class="header-section-number">10.2.11</span> Megoldások</h3>
+<h4 data-number="10.2.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">10.2.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>u</mi><mo accent="true">‾</mo></mover><mo>=</mo><mi>D</mi><mi>U</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mo>⋅</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>825</mn></mrow><annotation encoding="application/x-tex">\bar u = DU = 0{,}25\cdot 3{,}3 = 0{,}825</annotation></semantics></math>
+V.</li>
+<li>A kondenzátor és az ellenállás sorosan van a forrás és a föld
+között, a huroktörvény szerint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>=</mo><msub><mi>u</mi><mi>C</mi></msub><mo>+</mo><msub><mi>u</mi><mi>R</mi></msub></mrow><annotation encoding="application/x-tex">u_{be} = u_C + u_R</annotation></semantics></math>,
+és a kimenet
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>R</mi></msub><annotation encoding="application/x-tex">u_R</annotation></semantics></math>.</li>
+<li>A stabil módszernél a hibák nem nőnek korlátlanul; a pontos
+módszernél a numerikus megoldás közel van a valódihoz. Stabil módszer is
+lehet nagyon pontatlan.</li>
+<li>Ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>&gt;</mo><mn>2</mn><mi>τ</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">h \gt 2\tau = 100</annotation></semantics></math>
+ns.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>/</mi><mi>h</mi></mrow><annotation encoding="application/x-tex">C/h</annotation></semantics></math>
+vezetéssel (párhuzamos ellenállással
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mi>/</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">h/C</annotation></semantics></math>)
+és egy, az előző lépés feszültségéből ismert áramforrással.</li>
+</ol>
+<h4 data-number="10.2.11.2" id="a-feladatok-megoldásai"><span
+class="header-section-number">10.2.11.2</span> A feladatok
+megoldásai</h4>
+<p><strong>1.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\tau = 1</annotation></semantics></math>
+ms. 100 Hz:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">T_p = 10</annotation></semantics></math>
+ms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>/</mi><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">\tau/T_p = 0{,}1</annotation></semantics></math>
+– lekerekített négyszög. 1 kHz:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>/</mi><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\tau/T_p = 1</annotation></semantics></math>
+– exponenciális „fűrészfog” 1,25 és 2,05 V között (3,3 V-os jelnél). 100
+kHz:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>/</mi><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">\tau/T_p = 100</annotation></semantics></math>
+– közel állandó átlag, kis háromszög-hullámmal.</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>0</mn></msub><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">u_0 = 5</annotation></semantics></math>,
+hibaszorzó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">1 - 0{,}5 = 0{,}5</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>1</mn></msub><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">u_1 = 2{,}5</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>25</mn></mrow><annotation encoding="application/x-tex">u_2 = 1{,}25</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>3</mn></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>625</mn></mrow><annotation encoding="application/x-tex">u_3 = 0{,}625</annotation></semantics></math>
+V. Pontos:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><msup><mi>e</mi><mrow><mi>−</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow></msup><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>12</mn></mrow><annotation encoding="application/x-tex">5e^{-1{,}5} = 1{,}12</annotation></semantics></math>
+V. Fél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+lépésnél a hiba még nagy.</p>
+<p><strong>3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>≈</mo><mi>U</mi><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mo>≤</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">\Delta U \approx UT_p/(4\tau) \le 12{,}9</annotation></semantics></math>
+mV,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mn>50</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">T_p = 50\,\mathrm{\mu s}</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≥</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>⋅</mo><mn>50</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0129</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">\tau \ge 3{,}3\cdot 50\cdot 10^{-6}/(4\cdot 0{,}0129) = 3{,}2</annotation></semantics></math>
+ms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>≥</mo><mn>320</mn></mrow><annotation encoding="application/x-tex">C \ge 320</annotation></semantics></math>
+nF. E6: 330 nF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">\tau = 3{,}3</annotation></semantics></math>
+ms, hullámosság
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\approx 12{,}5</annotation></semantics></math>
+mV, beállás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi>τ</mi><mo>=</mo><mn>16</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">5\tau = 16{,}5</annotation></semantics></math>
+ms. (X7R kondenzátornál a tűrés és a DC-bias miatt a 470 nF
+biztonságosabb.)</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mn>2</mn><mi>τ</mi></mrow></msup><mo>≤</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>01</mn></mrow><annotation encoding="application/x-tex">1 - e^{-T_p/2\tau} \le 0{,}01</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mi>/</mi><mn>2</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">T_p/2 = 0{,}5</annotation></semantics></math>
+ms:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≥</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mrow><mi>ln</mi><mo>&#8289;</mo></mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>99</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>01005</mn><mo>=</mo><mn>49</mn><mtext mathvariant="normal">,</mtext><mn>75</mn></mrow><annotation encoding="application/x-tex">\tau \ge 0{,}5/(-\ln 0{,}99) = 0{,}5/0{,}01005 = 49{,}75</annotation></semantics></math>
+ms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>≥</mo><mn>498</mn></mrow><annotation encoding="application/x-tex">C \ge 498</annotation></semantics></math>
+nF. E12: 560 nF; −10% tűréssel is 504 nF, még éppen megfelel.</p>
+<p><strong>5.</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>c <span class="op">=</span> tr.Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;p&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">12.0</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>c.add_resistor(<span class="st">&quot;RT&quot;</span>, <span class="st">&quot;p&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="fl">12.0</span>).add_inductor(<span class="st">&quot;LT&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;sw&quot;</span>, <span class="fl">20e-3</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>c.add_switch(<span class="st">&quot;S1&quot;</span>, <span class="st">&quot;sw&quot;</span>, <span class="st">&quot;0&quot;</span>, tr.pwm(<span class="fl">20e3</span>, <span class="fl">0.5</span>), r_on<span class="op">=</span><span class="fl">1e-3</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>c.add_diode(<span class="st">&quot;D1&quot;</span>, <span class="st">&quot;sw&quot;</span>, <span class="st">&quot;p&quot;</span>, u_f<span class="op">=</span><span class="fl">0.0</span>, r_on<span class="op">=</span><span class="fl">1e-3</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> c.simulate(<span class="fl">20e-3</span>, <span class="fl">0.25e-6</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>i <span class="op">=</span> r.i(<span class="st">&quot;LT&quot;</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;átlag:&quot;</span>, units.fmt(tr.mean(r.t, i, <span class="fl">19e-3</span>, <span class="fl">20e-3</span>), <span class="st">&quot;A&quot;</span>))</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;hullámosság:&quot;</span>, units.fmt(tr.peak_to_peak(r.t, i, <span class="fl">19e-3</span>, <span class="fl">20e-3</span>), <span class="st">&quot;A&quot;</span>))</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;közelítés:&quot;</span>, units.fmt(<span class="dv">12</span> <span class="op">*</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="fl">0.5</span> <span class="op">/</span> <span class="fl">20e3</span> <span class="op">/</span> <span class="fl">20e-3</span>, <span class="st">&quot;A&quot;</span>))</span></code></pre></div>
+<pre class="text"><code>átlag: 500 mA
+hullámosság: 7.5 mA
+közelítés: 7.5 mA</code></pre>
+<p>Az áram
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>L</mi><mi>/</mi><mi>R</mi><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>67</mn></mrow><annotation encoding="application/x-tex">\tau = L/R = 1{,}67</annotation></semantics></math>
+ms-os időállandóval fut fel, 19 ms (több mint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>11</mn><mi>τ</mi></mrow><annotation encoding="application/x-tex">11\tau</annotation></semantics></math>)
+után beállt: az átlag
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mi>U</mi><mi>/</mi><mi>R</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">DU/R = 0{,}5</annotation></semantics></math>
+A, a hullámosság a közelítéssel egyezik, mert
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>p</mi></msub><mo>=</mo><mn>50</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">μ</mi><mi mathvariant="normal">s</mi></mrow><mo>≪</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">T_p = 50\,\mathrm{\mu s} \ll \tau</annotation></semantics></math>.
+Ha korábban, például 9 ms-nál mérnél, a még tartó felfutás látszólag
+növelné a hullámosságot.</p>
+<p><strong>6.</strong> Stabilitás:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>&lt;</mo><mn>2</mn><mo>⋅</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">h \lt 2\cdot 100</annotation></semantics></math>
+ns, tehát legalább
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>50</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow><mi>/</mi><mn>200</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>250</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">50\,\mathrm{ms}/200\,\mathrm{ns} = 250\,000</annotation></semantics></math>
+lépés (pontossághoz inkább tízszer annyi). Az implicit, változó lépésű
+megoldó az elején 10 ns körüli lépésekkel követi a gyors tranzienst,
+utána a lassú folyamathoz igazítja a lépést, és néhány száz lépéssel
+végez.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el029.html">← 10.1 RC és RL töltés–kisütés, időállandó</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el031.html">10.3 RLC tranziens: csillapítás és túllövés →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

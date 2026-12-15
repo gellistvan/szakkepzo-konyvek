@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>6.3 Az oszcilloszkóp és a szonda – Elektronika és
+elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz2">II. RÉSZ – Biztonság és mérés</a> › <a href="index.html#elch05">6 Mérőműszerek és mérés</a></p>
+<div class="links"><a class="prev" rel="prev" href="el017.html">← 6.2 Labortáp, áramkorlát és függvénygenerátor</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el019.html">6.4 Mérési hiba, bizonytalanság és jegyzőkönyv →</a></div>
+</nav>
+<h2 data-number="6.3" id="el018"><span
+class="header-section-number">6.3</span> Az oszcilloszkóp és a
+szonda</h2>
+<h3 data-number="6.3.1" id="motiváció"><span
+class="header-section-number">6.3.1</span> Motiváció</h3>
+<p>A szenzormodul a szolenoidot 20 kHz-es <strong>PWM</strong>-jellel
+(gyorsan ki-be kapcsolt feszültség, a bekapcsolási arány szabja meg az
+átlagot) vezérli. A multiméter egyetlen átlagszámot mutat. De milyen az
+él? Mikor kapcsol a vezérlőláb? Van-e a jelen kiugrás? Ehhez
+<strong>oszcilloszkóp</strong> (oscilloscope, röviden szkóp) kell, amely
+a feszültséget az idő függvényében rajzolja ki. A szkóp viszont tud
+hamis képet is mutatni: egy rosszul beállított szonda vagy egy hosszú
+földvezeték olyan túllövést „mér”, amely a kapcsolásban nincs is.
+Megtanulod:</p>
+<ul>
+<li>beállítani az időalapot, a függőleges érzékenységet és az élre
+triggerelést;</li>
+<li>megbecsülni a mért felfutási időt a szkóp és a szonda
+sávszélességéből;</li>
+<li>kompenzálni a 10×-es szondát, felismerni a hosszú földvezeték okozta
+csengést, és biztonságosan bekötni a szkóp földjét.</li>
+</ul>
+<p>Előzmény: <a href="el016.html">A multiméter</a> és <a
+href="el017.html">Labortáp, áramkorlát és függvénygenerátor</a>.</p>
+<h3 data-number="6.3.2" id="szemlélet"><span
+class="header-section-number">6.3.2</span> Szemlélet</h3>
+<p>A képernyő vízszintes tengelye az idő, a függőleges a feszültség.
+Mindkét tengelyen <strong>osztások</strong> vannak (jellemzően 10
+vízszintes és 8 függőleges), és azt állítod be, mennyit ér egy osztás: a
+<strong>függőleges érzékenységet</strong> (V/osztás) és az
+<strong>időalapot</strong> (idő/osztás). Egy periodikus jelet a szkóp
+újra meg újra felvesz, és a felvételeket egymás fölé rajzolja. Ha minden
+felvétel máshol kezdődik, a kép „szalad”. A <strong>trigger</strong> az
+a feltétel, amely megmondja, melyik pillanathoz igazítsa őket: például
+„amikor a jel alulról átmegy 1,65 V-on”. Olyan, mint egy fotós, aki
+minden körben akkor exponál, amikor a futó átlép a célvonalon: a képeken
+a futó ugyanott van. Az analógia határa: a szkóp nem egyetlen pillanatot
+rögzít, hanem egy időablakot a triggerpont előtt és után.</p>
+<p><strong>Gondolkodj előre:</strong> egy 0…3,3 V-os négyszögjelnél a
+triggerszintet 4 V-ra állítod, „auto” módban. Mit látsz? (A választ a
+trigger-szakaszban találod.)</p>
+<figure id="fig-el018-trigger">
+<div class="fig-interactive"><iframe src="figures/html/el018-trigger.html" title="Bal oldalt öt, a felfutó élhez igazított felvétel pontosan fedi egymást; jobb oldalt a 4 voltos triggerszint miatt öt eltolt fázisú görbe látszik" loading="lazy" style="width:100%;border:0;height:580px"></iframe><noscript><img src="figures/img/el018-trigger.png" style="width:100.0%"
+alt="Bal oldalt öt, a felfutó élhez igazított felvétel pontosan fedi egymást; jobb oldalt a 4 voltos triggerszint miatt öt eltolt fázisú görbe látszik" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el018-trigger.png" style="width:100.0%"
+alt="Bal oldalt öt, a felfutó élhez igazított felvétel pontosan fedi egymást; jobb oldalt a 4 voltos triggerszint miatt öt eltolt fázisú görbe látszik" /></details></div>
+<figcaption>Triggerelt (stabil) és triggerfeltétel nélküli (futó)
+felvételek egymásra rajzolva</figcaption>
+</figure>
+<h3 data-number="6.3.3" id="formalizmus"><span
+class="header-section-number">6.3.3</span> Formalizmus</h3>
+<h4 data-number="6.3.3.1" id="függőleges-csatorna-időalap-trigger"><span
+class="header-section-number">6.3.3.1</span> Függőleges csatorna,
+időalap, trigger</h4>
+<p>Minden <strong>csatorna</strong> egy bemenet saját érzékenységgel és
+függőleges pozícióval. A <strong>csatolás</strong> lehet DC (a teljes
+jel látszik) vagy AC (egy sorba kötött kondenzátor leválasztja az
+egyenfeszültségű részt; így pl. egy 5 V-os sín néhány millivoltos
+hullámossága nagyítható fel). A <strong>függőleges felbontás</strong>
+sok alapkategóriás műszernél 8 bit, azaz 256 szint (mintaadat): a jel
+töltse ki a képernyő nagy részét, különben a lépcsők nagyobbnak
+látszanak.</p>
+<p>A trigger beállításai:</p>
+<ul>
+<li><strong>forrás</strong> (melyik csatorna), <strong>szint</strong>,
+<strong>él</strong> (felfutó vagy lefutó);</li>
+<li><strong>mód:</strong> <em>auto</em> – ha egy ideig nincs trigger,
+magától is felvesz (a kép fut); <em>normál</em> – csak triggerre vesz
+fel, különben az utolsó kép marad; <em>egyszeri</em> (single) – egyetlen
+eseményt rögzít, ez való a bekapcsolási tranziensekhez.</li>
+</ul>
+<p>A jósló kérdés válasza: a 4 V-os szintet a 3,3 V-os jel sosem éri el,
+ezért auto módban a kép szalad, normál módban pedig megáll (vagy
+üres).</p>
+<h4 data-number="6.3.3.2" id="mintavétel-és-memóriamélység"><span
+class="header-section-number">6.3.3.2</span> Mintavétel és
+memóriamélység</h4>
+<p>A digitális szkóp a jelet egyenletes időközönként
+<strong>mintavételezi</strong>. A <strong>mintavételi
+frekvencia</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>s</mi></msub><annotation encoding="application/x-tex">f_s</annotation></semantics></math>
+(egysége S/s, minta másodpercenként) és a tárolt minták száma, a
+<strong>memóriamélység</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>,
+együtt köti meg az időablakot:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mfrac><mi>N</mi><mrow><mn>10</mn><mo>⋅</mo><msub><mi>t</mi><mtext mathvariant="normal">oszt</mtext></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">f_s = \frac{N}{10 \cdot t_{\text{oszt}}}</annotation></semantics></math></p>
+<p>ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">oszt</mtext></msub><annotation encoding="application/x-tex">t_{\text{oszt}}</annotation></semantics></math>
+az egy osztásra beállított idő, a nevező a teljes képernyőidő (1/s lesz
+belőle). A képlet addig érvényes, amíg
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>s</mi></msub><annotation encoding="application/x-tex">f_s</annotation></semantics></math>
+nem éri el a műszer legnagyobb mintavételi frekvenciáját.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">N = 10\,000</annotation></semantics></math>
+(mintaadat) mellett 10 µs/osztásnál 100 MS/s, 50 ms/osztásnál viszont
+csak 20 kS/s. Ha a mintavételi frekvencia kisebb a jel frekvenciájának
+kétszeresénél
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>&lt;</mo><mn>2</mn><mi>f</mi></mrow><annotation encoding="application/x-tex">f_s &lt; 2f</annotation></semantics></math>),
+egy <strong>nem létező</strong>, lassabb jelet látsz (aliasing). A 21
+kHz-es jel 20 kS/s-nál 1 kHz-esnek látszik. Részletesen: <a
+href="el061.html">Mintavétel, kvantálás és ADC</a>.</p>
+<figure id="fig-el018-aliasing">
+<img src="figures/img/el018-aliasing.png" style="width:95.0%"
+alt="Sűrű 21 kilohertzes szinusz, ritka mintapontok, amelyek egy lassú 1 kilohertzes görbére illeszkednek" />
+<figcaption>Aliasing: a 21 kHz-es jel 20 kS/s mintavétellel 1 kHz-es
+szinusznak látszik</figcaption>
+</figure>
+<p>Gyanús, ha a mért frekvencia az időalap váltásakor megváltozik.</p>
+<h4 data-number="6.3.3.3" id="sávszélesség-és-felfutási-idő"><span
+class="header-section-number">6.3.3.3</span> Sávszélesség és felfutási
+idő</h4>
+<p><strong>Definíció.</strong> A <strong>sávszélesség</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+az a frekvencia, amelyen a műszer egy szinuszjel amplitúdóját kb.
+70,7%-ra csökkenti (a „−3 dB-es” pont; a decibel: <a
+href="el035.html">Decibel, átviteli függvény és Bode-diagram</a>).</p>
+<p><strong>Definíció.</strong> A <strong>felfutási idő</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>
+(rise time) az az idő, amíg a jel a végérték 10%-áról a 90%-ára
+emelkedik.</p>
+<p>Egy gyors él sok magas frekvenciát tartalmaz, ezért a korlátozott
+sávszélesség lelassítja. Közelítőleg</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mfrac><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn></mrow><mi>B</mi></mfrac></mrow><annotation encoding="application/x-tex">t_{r} \approx \frac{0{,}35}{B}</annotation></semantics></math></p>
+<p>(1/Hz = s; levezetés: <a href="el036.html">Elsőrendű szűrők,
+sávszélesség és felfutási idő</a>). Egy 100 MHz-es szkóp a saját magától
+„végtelen gyors” élt is kb. 3,5 ns-osnak mutatja. A jel, a szonda és a
+szkóp felfutási ideje közelítőleg négyzetesen adódik össze:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mtext mathvariant="normal">mért</mtext></mrow></msub><mo>≈</mo><msqrt><mrow><msubsup><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mtext mathvariant="normal">jel</mtext></mrow><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mtext mathvariant="normal">szonda</mtext></mrow><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mtext mathvariant="normal">szkóp</mtext></mrow><mn>2</mn></msubsup></mrow></msqrt></mrow><annotation encoding="application/x-tex">t_{r,\text{mért}} \approx \sqrt{t_{r,\text{jel}}^2 + t_{r,\text{szonda}}^2 + t_{r,\text{szkóp}}^2}</annotation></semantics></math></p>
+<p>Ha a mérőrendszer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>-je
+legfeljebb a jelének negyede, a hiba kb. 3% alatt marad. Egy 5 ns-os
+élhez tehát legalább
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>25</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow><mo>=</mo><mn>280</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">0{,}35/1{,}25\,\mathrm{ns} = 280\ \mathrm{MHz}</annotation></semantics></math>-es
+rendszer kell. A közelítés „szelíd” (túllövés nélküli) átvitelre
+érvényes.</p>
+<p><strong>Továbbvitt eredmény.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">t_r \approx 0{,}35/B</annotation></semantics></math>,
+és a rendszer felfutási idejei négyzetesen összegződnek. Ezt az <a
+href="el036.html">Elsőrendű szűrők, sávszélesség és felfutási idő</a>
+vezeti le, és a <a href="el075.html">Felfutási idő, sávszélesség és
+távvezetékek</a> alkalmazza.</p>
+<h4 data-number="6.3.3.4"
+id="a-10-es-szonda-modellje-és-kompenzálása"><span
+class="header-section-number">6.3.3.4</span> A 10×-es szonda modellje és
+kompenzálása</h4>
+<p>A szkóp bemenete kb. 1 MΩ, vele párhuzamosan néhány tíz pikofarad, a
+kábel további közel 100 pF-ot ad. Egy <strong>kondenzátor</strong> két
+vezető felület szigetelővel; a tárolt töltés arányos a feszültséggel
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mi>C</mi><mi>U</mi></mrow><annotation encoding="application/x-tex">Q = CU</annotation></semantics></math>,
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+<strong>kapacitás</strong> egysége a farad). Feszültsége csak töltés
+átvitelével változhat (részletesen: <a href="el023.html">Kapacitás,
+töltés és energia</a>). A 100 pF a gyors éleknél érezhetően terheli a
+mérőpontot. A <strong>10×-es szonda</strong> ezért a hegyénél egy 9
+MΩ-os ellenállást és egy kis, beállítható kondenzátort
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>)
+tartalmaz:</p>
+<figure>
+<img src="assets/el018-diagram-1.png"
+alt="A 10×-es szonda és a szkópbemenet modellje - mintaadat: a szkóp 1 MΩ ∥ 18 pF, a kábel 90 pF, együtt C2 = 108 pF" />
+<figcaption aria-hidden="true">A 10×-es szonda és a szkópbemenet
+modellje - mintaadat: a szkóp 1 MΩ ∥ 18 pF, a kábel 90 pF, együtt C2 =
+108 pF</figcaption>
+</figure>
+<p>Két osztót látunk egyszerre. <strong>Egyenfeszültségen</strong> a
+kondenzátorok nem vezetnek, az ellenállások osztanak:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>R</mi></msub><mo>=</mo><mfrac><msub><mi>R</mi><mn>2</mn></msub><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mn>10</mn></mfrac></mrow><annotation encoding="application/x-tex">k_R = \frac{R_2}{R_1 + R_2} = \frac{1}{10}</annotation></semantics></math></p>
+<p><strong>Egy ideális ugrás pillanatában</strong> viszont a sorba
+kötött kondenzátorokon ugyanaz a töltés halad át,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><msub><mi>u</mi><mn>1</mn></msub><mo>=</mo><msub><mi>C</mi><mn>2</mn></msub><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><msub><mi>u</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1\,\Delta u_1 = C_2\,\Delta u_2</annotation></semantics></math>,
+és a kimenetre a bemeneti ugrás</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>C</mi></msub><mo>=</mo><mfrac><msub><mi>C</mi><mn>1</mn></msub><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>+</mo><msub><mi>C</mi><mn>2</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">k_C = \frac{C_1}{C_1 + C_2}</annotation></semantics></math></p>
+<p>része jut. Ha a két arány különbözik, a kimenet az ugrás pillanatában
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>C</mi></msub><annotation encoding="application/x-tex">k_C</annotation></semantics></math>-ről
+lassan (exponenciálisan,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo>∥</mo><msub><mi>R</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mn>1</mn></msub><mo>+</mo><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>108</mn><mspace width="0.222em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">\tau = (R_1 \parallel R_2)(C_1 + C_2) \approx 108\ \mu\mathrm{s}</annotation></semantics></math>
+időállandóval, lásd <a href="el029.html">RC és RL töltés–kisütés,
+időállandó</a>) áll be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>R</mi></msub><annotation encoding="application/x-tex">k_R</annotation></semantics></math>-re.
+Kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+esetén
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>C</mi></msub><mo>&lt;</mo><msub><mi>k</mi><mi>R</mi></msub></mrow><annotation encoding="application/x-tex">k_C &lt; k_R</annotation></semantics></math>)
+lekerekített az él (<strong>alulkompenzált</strong>), nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+esetén kiugrik (<strong>túlkompenzált</strong>). A két arány pontosan
+akkor egyenlő, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mn>1</mn></msub><mo>+</mo><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>C</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_2(C_1 + C_2) = C_1(R_1 + R_2)</annotation></semantics></math>,
+azaz:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">R_1 C_1 = R_2 C_2</annotation></semantics></math></p>
+<p>Ez a <strong>kiegyenlített osztó</strong>: minden frekvencián, minden
+időpillanatban 1/10-et ad (Ω·F = s a két oldalon). A példánkban
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub><mi>/</mi><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>108</mn><mi>/</mi><mn>9</mn><mo>=</mo><mn>12</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C_1 = R_2C_2/R_1 = 108/9 = 12\ \mathrm{pF}</annotation></semantics></math>.
+A hegyről nézve a szonda kapacitása a két kondenzátor soros eredője,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><msub><mi>C</mi><mn>2</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mn>1</mn></msub><mo>+</mo><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>10</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C_1C_2/(C_1 + C_2) = 10{,}8\ \mathrm{pF}</annotation></semantics></math>,
+az ellenállása 10 MΩ. A szkóp bemenetére így tízed akkora jel jut,
+cserébe a mérőpontot nagyjából tízszer kisebb terhelés éri (a kijelzést
+a „10×” beállítás szorozza vissza). A szkóp kalibrációs kimenetén, 1
+kHz-es négyszögjellel, a szonda állítócsavarjával addig tekered
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>-et,
+amíg az élek egyenesek.</p>
+<figure id="fig-el018-szonda-kompenzalas">
+<div class="fig-interactive"><iframe src="figures/html/el018-szonda-kompenzalas.html" title="Kapcsolási rajz a szonda R1 és C1, valamint a szkóp R2 és C2 elemeivel; alatta három hullámforma: lekerekített, helyes és kiugró élű" loading="lazy" style="width:100%;border:0;height:660px"></iframe><noscript><img src="figures/img/el018-szonda-kompenzalas.png" style="width:100.0%"
+alt="Kapcsolási rajz a szonda R1 és C1, valamint a szkóp R2 és C2 elemeivel; alatta három hullámforma: lekerekített, helyes és kiugró élű" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el018-szonda-kompenzalas.png" style="width:100.0%"
+alt="Kapcsolási rajz a szonda R1 és C1, valamint a szkóp R2 és C2 elemeivel; alatta három hullámforma: lekerekített, helyes és kiugró élű" /></details></div>
+<figcaption>A 10×-es szonda modellje és a rosszul, illetve jól
+kompenzált négyszögjel</figcaption>
+</figure>
+<p><strong>Továbbvitt eredmény.</strong> A szondamodell kiegyenlített
+osztó, kompenzálási feltétele
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">R_1C_1 = R_2C_2</annotation></semantics></math>;
+a hegy terhelése kb. 10 MΩ és 10 pF. Az <a href="el036.html">Elsőrendű
+szűrők, sávszélesség és felfutási idő</a> és a <a
+href="el038.html">Szűrőtervezés alapjai: rendűség, Butterworth és
+tűrés</a> erre épít.</p>
+<h4 data-number="6.3.3.5" id="a-földvezeték-a-hurok-induktivitása"><span
+class="header-section-number">6.3.3.5</span> A földvezeték: a hurok
+induktivitása</h4>
+<p>A szonda földcsipesze néha 10–15 cm-es vezeték. A vezetékhurok
+<strong>induktivitása</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>,
+egysége henry) azt fejezi ki, hogy az áram a mágneses tér miatt nem
+változhat hirtelen (lásd <a href="el026.html">Mágneses tér és
+induktivitás</a>); hüvelykujjszabályként kb. 1 nH jut minden milliméter
+vezetékre. Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+és a szonda
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+kapacitása <strong>rezgőkör</strong>: az energia oda-vissza vándorol
+közöttük, és az él után a kép <strong>cseng</strong> (ringing). A
+frekvencia közelítőleg</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><msqrt><mrow><mi>L</mi><mi>C</mi></mrow></msqrt></mrow></mfrac></mrow><annotation encoding="application/x-tex">f_0 = \frac{1}{2\pi\sqrt{LC}}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mn>150</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">H</mi></mrow></mrow><annotation encoding="application/x-tex">L = 150\ \mathrm{nH}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>11</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C = 11\ \mathrm{pF}</annotation></semantics></math>
+esetén 124 MHz; rövid rugós földérintkezővel (kb. 10 nH) 480 MHz, kisebb
+amplitúdóval. A levezetés és a csillapítás: <a href="el031.html">RLC
+tranziens: csillapítás és túllövés</a>.</p>
+<figure id="fig-el018-foldvezetek">
+<img src="figures/img/el018-foldvezetek.png" style="width:100.0%"
+alt="Balra soros RLC-modell a meghajtó, a szonda kapacitása és a földvezeték induktivitása; jobbra a hosszú vezetékkel 5,3 voltos túllövés és csengés, rövid vezetékkel alig" />
+<figcaption>Ugyanaz a 2 ns-os él hosszú és rövid földvezetékkel mérve,
+számolt RLC-modellel</figcaption>
+</figure>
+<p>A modell szerint a 3,3 V-os él hosszú vezetékkel 5,3 V-ig „ugrik”,
+rövid érintkezővel csak 3,46 V-ig. Egy 100 MHz-es műszer a 124 MHz-es
+csengést is csillapítaná, tehát a látvány a sávszélességtől is függ.</p>
+<p><strong>Továbbvitt eredmény.</strong> A földvezeték induktivitása a
+szonda kapacitásával rezgőkört alkot:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msqrt><mrow><mi>L</mi><mi>C</mi></mrow></msqrt><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f_0 = 1/(2\pi\sqrt{LC})</annotation></semantics></math>,
+és a hurok rövidítése a megoldás. Ugyanez a hurokgondolat tér vissza a
+<a href="el071.html">Csatolási mechanizmusok és áthallás</a> és a <a
+href="el077.html">Tápintegritás és hidegítés</a> alfejezetben.</p>
+<h4 data-number="6.3.3.6"
+id="a-szkópföld-veszélye-és-a-differenciális-mérés"><span
+class="header-section-number">6.3.3.6</span> A szkópföld veszélye és a
+differenciális mérés</h4>
+<p>Az asztali szkópok földcsipesze a legtöbb műszeren a
+<strong>védőföldre</strong> (protective earth, PE) kötött
+(ellenőrizendő: műszerfüggő). Ha a vizsgált kapcsolás maga is földelt
+(pl. egy földelt számítógép USB-portjáról táplált modul), a nem-föld
+pontra tett csipesz a PE-n át a kapcsolás földjére köti azt (ha ez a
+pont a tápsín, teljes zárlat keletkezik):</p>
+<figure>
+<img src="assets/el018-diagram-2.png"
+alt="A szkópföld rövidre zárja R2-t - a földelt tápú kapcsolás középpontjára tett csipesz: az áram R2 helyett a PE-n folyik" />
+<figcaption aria-hidden="true">A szkópföld rövidre zárja R2-t - a
+földelt tápú kapcsolás középpontjára tett csipesz: az áram R2 helyett a
+PE-n folyik</figcaption>
+</figure>
+<p>Szabály: <strong>a csipesz csak a kapcsolás földjére
+kerülhet.</strong> A védőföld leválasztása a műszerről tilos és
+veszélyes. Két földtől független pont közötti feszültséget <strong>két
+csatornával</strong> mérsz: mindkét szonda csipesze a GND-n, a hegyek a
+két ponton, és a szkóp a CH1 − CH2 különbséget számolja. Nagy közös
+feszültség vagy nagyon kis különbség esetén ez pontatlan; arra
+differenciálszonda való.</p>
+<h4 data-number="6.3.3.7" id="mérési-módok"><span
+class="header-section-number">6.3.3.7</span> Mérési módok</h4>
+<p><strong>Átlagolás</strong> csökkenti a véletlen zajt (csak stabilan
+triggerelt, ismétlődő jelnél). A <strong>kurzorokkal</strong> a
+képernyőn időt és feszültséget olvasol le. Az <strong>automatikus
+mérések</strong> (frekvencia, Vpp, felfutási idő) kényelmesek, de nézd
+meg, mit mérnek: csengő jelnél a „Vpp” a túllövést is tartalmazza. Sok
+műszernél a sávszélesség korlátozható, ami elrejti a nagyfrekvenciás
+zajt – és a valódi tüskéket is.</p>
+<h3 data-number="6.3.4" id="kézi-számpélda-a-pwm-jel-mérése"><span
+class="header-section-number">6.3.4</span> Kézi számpélda: a PWM-jel
+mérése</h3>
+<p>A jel 20 kHz-es (periódusa 50 µs), 0…3,3 V.</p>
+<ol type="1">
+<li><strong>Időalap:</strong> két periódushoz 100 µs, tehát 10
+µs/osztás.</li>
+<li><strong>Érzékenység:</strong> 500 mV/osztás, a jel 6,6 osztást tölt
+ki a 8-ból.</li>
+<li><strong>Trigger:</strong> CH1, felfutó él, 1,65 V (a jel közepe),
+auto mód.</li>
+<li><strong>Mintavétel:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mo>⋅</mo><mn>10</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>100</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">f_s = 10\,000/(10 \cdot 10\,\mu\mathrm{s}) = 100\ \mathrm{MS/s}</annotation></semantics></math>:
+periódusonként 5000 minta, bőven elég.</li>
+<li><strong>Felfutási idő:</strong> 100 MHz-es szkóp és szonda esetén a
+rendszeré
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mn>2</mn></msqrt><mo>⋅</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>95</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">\sqrt2 \cdot 3{,}5 = 4{,}95\ \mathrm{ns}</annotation></semantics></math>.
+Ha a kijelzett érték 20 ns, a jelé
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><msup><mn>20</mn><mn>2</mn></msup><mo>−</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><msup><mn>95</mn><mn>2</mn></msup></mrow></msqrt><mo>=</mo><mn>19</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">\sqrt{20^2 - 4{,}95^2} = 19{,}4\ \mathrm{ns}</annotation></semantics></math>.</li>
+<li><strong>Szonda:</strong> 10×, előtte kompenzálva; a csipesz a modul
+GND-jén, rövid vezetékkel.</li>
+</ol>
+<p><strong>Józanész-ellenőrzés a terheléshez:</strong> a modul NTC-s
+mérőpontja
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mo>=</mo><mn>5</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R_{th} = 5\ \mathrm{k\Omega}</annotation></semantics></math>-os.
+1×-es szondával (1 MΩ ∥ 108 pF)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><msub><mi>R</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub><mi>C</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>54</mn><mspace width="0.222em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi></mrow><annotation encoding="application/x-tex">\tau = R_{th}C = 0{,}54\ \mu\mathrm{s}</annotation></semantics></math>,
+10×-essel (kb. 11 pF) 55 ns, tehát a 10×-es tízszer kevésbé lassítja a
+jelet; egyenfeszültségen pedig a terhelési hiba (lásd <a
+href="el016.html">A multiméter</a>) −0,50% helyett −0,05%.</p>
+<h3 data-number="6.3.5" id="kód"><span
+class="header-section-number">6.3.5</span> Kód</h3>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> transient <span class="im">as</span> tr, units</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>C2 <span class="op">=</span> <span class="fl">108e-12</span>                                       <span class="co"># kábel + szkópbemenet (mintaadat)</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>C1 <span class="op">=</span> <span class="fl">1e6</span> <span class="op">*</span> C2 <span class="op">/</span> <span class="fl">9e6</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;C1 =&quot;</span>, units.fmt(C1, <span class="st">&quot;F&quot;</span>), <span class="st">&quot; szondakapacitás:&quot;</span>, units.fmt(C1 <span class="op">*</span> C2 <span class="op">/</span> (C1 <span class="op">+</span> C2), <span class="st">&quot;F&quot;</span>))</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c1 <span class="kw">in</span> (<span class="fl">6e-12</span>, C1, <span class="fl">20e-12</span>):</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    ugras <span class="op">=</span> <span class="dv">10</span> <span class="op">*</span> c1 <span class="op">/</span> (c1 <span class="op">+</span> C2)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;C1 = </span><span class="sc">{</span>c1 <span class="op">*</span> <span class="fl">1e12</span><span class="sc">:4.1f}</span><span class="ss"> pF: az ugrás pillanatában a kijelzés </span><span class="sc">{</span>ugras<span class="sc">:.3f}</span><span class="ss">-szoros&quot;</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>t_sys <span class="op">=</span> math.hypot(<span class="fl">0.35</span> <span class="op">/</span> <span class="fl">100e6</span>, <span class="fl">0.35</span> <span class="op">/</span> <span class="fl">100e6</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;rendszer t_r = </span><span class="sc">{</span>t_sys <span class="op">*</span> <span class="fl">1e9</span><span class="sc">:.2f}</span><span class="ss"> ns; 20 ns kijelzett → jel &quot;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;</span><span class="sc">{</span>math<span class="sc">.</span>sqrt(<span class="fl">20e-9</span><span class="op">**</span><span class="dv">2</span> <span class="op">-</span> t_sys<span class="op">**</span><span class="dv">2</span>) <span class="op">*</span> <span class="fl">1e9</span><span class="sc">:.1f}</span><span class="ss"> ns&quot;</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t_div <span class="kw">in</span> (<span class="fl">10e-6</span>, <span class="fl">1e-3</span>, <span class="fl">50e-3</span>):</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>units<span class="sc">.</span>fmt(t_div, <span class="st">&#39;s&#39;</span>)<span class="sc">:&gt;6}</span><span class="ss">/oszt.: f_s = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(<span class="dv">10000</span> <span class="op">/</span> (<span class="dv">10</span> <span class="op">*</span> t_div), <span class="st">&#39;S/s&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> l_gnd <span class="kw">in</span> (<span class="fl">150e-9</span>, <span class="fl">10e-9</span>):</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> tr.Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;s&quot;</span>, <span class="st">&quot;0&quot;</span>, tr.step(<span class="fl">0.0</span>, <span class="fl">3.3</span>, <span class="fl">2e-9</span>, <span class="fl">2e-9</span>))</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    c.add_resistor(<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;s&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="fl">30.0</span>).add_inductor(<span class="st">&quot;L1&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>, l_gnd)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    c.add_capacitor(<span class="st">&quot;C1&quot;</span>, <span class="st">&quot;b&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">11e-12</span>)</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    u <span class="op">=</span> c.simulate(<span class="fl">40e-9</span>, <span class="fl">0.02e-9</span>).v(<span class="st">&quot;b&quot;</span>)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    f0 <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> math.pi <span class="op">*</span> math.sqrt(l_gnd <span class="op">*</span> <span class="fl">11e-12</span>))</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;L = </span><span class="sc">{</span>l_gnd <span class="op">*</span> <span class="fl">1e9</span><span class="sc">:3.0f}</span><span class="ss"> nH: f0 = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(f0, <span class="st">&#39;Hz&#39;</span>)<span class="sc">}</span><span class="ss">, csúcs = </span><span class="sc">{</span>u<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="ss"> V&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>C1 = 12 pF  szondakapacitás: 10.8 pF
+C1 =  6.0 pF: az ugrás pillanatában a kijelzés 0.526-szoros
+C1 = 12.0 pF: az ugrás pillanatában a kijelzés 1.000-szoros
+C1 = 20.0 pF: az ugrás pillanatában a kijelzés 1.562-szoros
+rendszer t_r = 4.95 ns; 20 ns kijelzett → jel 19.4 ns
+ 10 µs/oszt.: f_s = 100 MS/s
+  1 ms/oszt.: f_s = 1 MS/s
+ 50 ms/oszt.: f_s = 20 kS/s
+L = 150 nH: f0 = 124 MHz, csúcs = 5.28 V
+L =  10 nH: f0 = 480 MHz, csúcs = 3.46 V</code></pre>
+<h3 data-number="6.3.6" id="próbáld-ki"><span
+class="header-section-number">6.3.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>Trigger lap:</strong> indítsd el a lejátszást 1,65 V-nál.
+Tedd a szintet 4 V-ra, majd váltsd a módot normálra.
+<strong>Kulcs:</strong> auto módban szalad a kép, normálban megmarad az
+utolsó jó felvétel.</li>
+<li><strong>Trigger lap:</strong> válts lefutó élre, majd növeld a zajt
+0,3 V-ra, és vidd a szintet a magas vagy alacsony szint közelébe.
+<strong>Figyeld meg</strong> a remegést. <strong>Kulcs:</strong> a
+trigger a zaj miatt más pillanatban teljesül; a szint a jel meredek
+szakaszán a legjobb.</li>
+<li><strong>Szonda lap:</strong> állítsd
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>-et
+6 pF, 12 pF, 20 pF-ra, majd nyomd meg a „kompenzálás” gombot más
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>-vel.
+<strong>Kulcs:</strong> csak az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">R_1C_1 = R_2C_2</annotation></semantics></math>
+egyenlőség számít.</li>
+<li><strong>Szonda lap:</strong> figyeld a kiírt bemeneti kapacitást,
+miközben
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>-t
+növeled. <strong>Kulcs:</strong> a soros eredő a kisebbik kondenzátorhoz
+van közel, a kábel hosszától alig függ.</li>
+</ol>
+<h3 data-number="6.3.7" id="tipikus-hibák"><span
+class="header-section-number">6.3.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Szaladó kép.</strong> <em>Ok:</em> a triggerszint a jelen
+kívül van, vagy rossz a forráscsatorna. <em>Javítás:</em> szint a jel
+közepére, forrás ellenőrzése.</li>
+<li><strong>Elfelejtett szondaarány.</strong> <em>Tünet:</em> tízszer
+kisebb vagy nagyobb érték. <em>Javítás:</em> a csatorna beállítása
+egyezzen a szondáéval (1×/10×).</li>
+<li><strong>Kompenzálatlan szonda.</strong> <em>Tünet:</em> lekerekített
+vagy kiugró élek. <em>Javítás:</em> kalibráció a próbakimeneten.</li>
+<li><strong>Hosszú földcsipesz gyors élnél.</strong> <em>Tünet:</em>
+nagy csengés és túllövés. <em>Ok:</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+rezgés. <em>Javítás:</em> rövid rugós érintkező.</li>
+<li><strong>Aliasing lassú időalapon.</strong> <em>Tünet:</em> hamis,
+lassú jel. <em>Javítás:</em> nagyobb mintavételi frekvencia (rövidebb
+időalap vagy nagyobb memória).</li>
+<li><strong>Csipesz nem-föld pontra.</strong> <em>Tünet:</em> zárlat, a
+táp CC-be megy. <em>Javítás:</em> csipesz csak a GND-re, különben CH1 −
+CH2.</li>
+</ul>
+<h3 data-number="6.3.8" id="önellenőrzés"><span
+class="header-section-number">6.3.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mit csinál a trigger, és miben tér el az auto és a normál mód?</li>
+<li>Hogyan függ a mintavételi frekvencia az időalaptól?</li>
+<li>Miért terheli kevésbé a mérőpontot a 10×-es szonda?</li>
+<li>Mi a kompenzálás feltétele, és hogyan néz ki a túlkompenzált
+jel?</li>
+<li>Mi okozza a csengést hosszú földvezetéknél?</li>
+<li>Miért nem teheted a szkóp csipeszét bárhová?</li>
+</ol>
+<h3 data-number="6.3.9" id="feladatok"><span
+class="header-section-number">6.3.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> 1 kHz-es, 0…3,3 V-os négyszögből kb. négy
+periódust akarsz látni, a jel legalább öt függőleges osztást töltsön ki.
+Válassz időalapot és érzékenységet az 1–2–5 sorból.</li>
+<li><strong>(A)</strong> 200 MHz-es szkóp és szonda egy élt 3 ns-osnak
+mutat. Becsüld a jel felfutási idejét, és értékeld a becslés
+megbízhatóságát.</li>
+<li><strong>(B)</strong> A szkóp bemenete 15 pF, a kábel 95 pF, a szonda
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>9</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">Ω</mi></mrow></mrow><annotation encoding="application/x-tex">R_1 = 9\ \mathrm{M\Omega}</annotation></semantics></math>.
+Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+kell, és mekkora a hegy kapacitása?</li>
+<li><strong>(B)</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">N = 10\,000</annotation></semantics></math>
+pont és 20 ms/osztás. Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>s</mi></msub><annotation encoding="application/x-tex">f_s</annotation></semantics></math>?
+Mi történik a 20 kHz-es, 25%-os kitöltésű PWM-jellel? Mekkora időalap
+kell, hogy periódusonként legalább 50 minta legyen?</li>
+<li><strong>(B)</strong> 60 nH-s földvezeték és 11 pF: mekkora a csengés
+frekvenciája, és mit mutatna ebből egy 100 MHz-es műszer?</li>
+<li><strong>(C, programozás)</strong> Sweepeld az <code>elkit</code>
+tranziens-megoldójával a földhurok induktivitását 5 és 200 nH között (2
+ns-os forrásél, 30 Ω, 11 pF), és add meg a legnagyobb vizsgált
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>-t,
+amelynél a túllövés 10% alatt marad. Mit jelent ez a gyakorlatban?</li>
+</ol>
+<h3 data-number="6.3.10" id="rövid-összefoglaló"><span
+class="header-section-number">6.3.10</span> Rövid összefoglaló</h3>
+<p>A szkóp V/osztás és idő/osztás beállításokkal rajzolja a jelet; a
+trigger (forrás, szint, él, mód) teszi a periodikus jelet stabillá.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mi>N</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mspace width="0.167em"></mspace><msub><mi>t</mi><mtext mathvariant="normal">oszt</mtext></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f_s = N/(10\,t_{\text{oszt}})</annotation></semantics></math>;
+ritka mintavételnél aliasing. A mérőrendszer felfutási ideje
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">t_r \approx 0{,}35/B</annotation></semantics></math>,
+és négyzetesen adódik a jeléhez. A 10×-es szonda kiegyenlített osztó:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">R_1C_1 = R_2C_2</annotation></semantics></math>
+esetén minden időben 1/10-et ad, és a mérőpontot kb. 10 MΩ ∥ 10 pF
+terheli. A földvezeték induktivitása a szonda kapacitásával
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msqrt><mrow><mi>L</mi><mi>C</mi></mrow></msqrt><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f_0 = 1/(2\pi\sqrt{LC})</annotation></semantics></math>
+frekvencián cseng, ezért a hurok legyen rövid. A szkóp földje
+védőföldelt lehet: csipesz csak a GND-re, két pont között CH1 − CH2.
+Továbbvitt eredmények: szondamodell,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+kapcsolat, a földhurok mint mérési hiba.</p>
+<h3 data-number="6.3.11" id="megoldások"><span
+class="header-section-number">6.3.11</span> Megoldások</h3>
+<p><strong>1.</strong> Négy periódus 4 ms, 400 µs/osztás kellene; az
+1–2–5 sorból 500 µs/osztás (5 periódus). Függőleges: 500 mV/osztás, a
+jel 6,6 osztás.</p>
+<p><strong>2.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mtext mathvariant="normal">egy</mtext></mrow></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>35</mn><mi>/</mi><mn>200</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_{r,\text{egy}} = 0{,}35/200\,\mathrm{MHz} = 1{,}75\ \mathrm{ns}</annotation></semantics></math>,
+a kettő együtt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mn>2</mn></msqrt><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>75</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>47</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">\sqrt2 \cdot 1{,}75 = 2{,}47\ \mathrm{ns}</annotation></semantics></math>.
+A jel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><mn>9</mn><mo>−</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow></msqrt><mo>≈</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>7</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">\sqrt{9 - 6{,}1} \approx 1{,}7\ \mathrm{ns}</annotation></semantics></math>.
+A korrekció nagy (a mérőrendszer a mért érték 82%-a), ezért az eredmény
+csak nagyságrendi: gyorsabb műszer kell.</p>
+<p><strong>3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>2</mn></msub><mo>=</mo><mn>15</mn><mo>+</mo><mn>95</mn><mo>=</mo><mn>110</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C_2 = 15 + 95 = 110\ \mathrm{pF}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub><mi>/</mi><msub><mi>R</mi><mn>1</mn></msub><mo>=</mo><mn>110</mn><mi>/</mi><mn>9</mn><mo>=</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">C_1 = R_2C_2/R_1 = 110/9 = 12{,}2\ \mathrm{pF}</annotation></semantics></math>;
+a hegy kapacitása
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>⋅</mo><mn>110</mn><mi>/</mi><mn>122</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>=</mo><mn>11</mn><mtext mathvariant="normal">,</mtext><mn>0</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">12{,}2 \cdot 110/122{,}2 = 11{,}0\ \mathrm{pF}</annotation></semantics></math>.</p>
+<p><strong>4.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">s</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>50</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">f_s = 10\,000/(0{,}2\,\mathrm{s}) = 50\ \mathrm{kS/s}</annotation></semantics></math>,
+periódusonként 2,5 minta: a 12,5 µs-os impulzus rövidebb a 20 µs-os
+mintaköznél, egyes impulzusok teljesen kimaradnak, a kép hamis. 50
+mintához
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>≥</mo><mn>1</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">f_s \ge 1\ \mathrm{MS/s}</annotation></semantics></math>,
+azaz
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext mathvariant="normal">oszt</mtext></msub><mo>≤</mo><mi>N</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>10</mn><msub><mi>f</mi><mi>s</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">t_{\text{oszt}} \le N/(10 f_s) = 1\ \mathrm{ms}</annotation></semantics></math>.</p>
+<p><strong>5.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><msqrt><mrow><mn>60</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><mo>⋅</mo><mn>11</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup></mrow></msqrt><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>196</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">z</mi></mrow></mrow><annotation encoding="application/x-tex">f_0 = 1/(2\pi\sqrt{60 \cdot 10^{-9} \cdot 11 \cdot 10^{-12}}) \approx 196\ \mathrm{MHz}</annotation></semantics></math>.
+A 100 MHz-es műszer ezt erősen csillapítja (a sávszélesség fölött van),
+ezért kisebb vagy alig látható csengést mutat: a hiba elrejtve, de a
+mérés ettől nem lesz pontos.</p>
+<p><strong>6.</strong></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> l_nh <span class="kw">in</span> (<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">15</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">50</span>, <span class="dv">100</span>, <span class="dv">200</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> tr.Circuit().add_vsource(<span class="st">&quot;U1&quot;</span>, <span class="st">&quot;s&quot;</span>, <span class="st">&quot;0&quot;</span>, tr.step(<span class="fl">0.0</span>, <span class="fl">3.3</span>, <span class="fl">2e-9</span>, <span class="fl">2e-9</span>))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    c.add_resistor(<span class="st">&quot;R1&quot;</span>, <span class="st">&quot;s&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="fl">30.0</span>).add_inductor(<span class="st">&quot;L1&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>, l_nh <span class="op">*</span> <span class="fl">1e-9</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    c.add_capacitor(<span class="st">&quot;C1&quot;</span>, <span class="st">&quot;b&quot;</span>, <span class="st">&quot;0&quot;</span>, <span class="fl">11e-12</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    u <span class="op">=</span> c.simulate(<span class="fl">60e-9</span>, <span class="fl">0.02e-9</span>).v(<span class="st">&quot;b&quot;</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>l_nh<span class="sc">:3d}</span><span class="ss"> nH: túllövés </span><span class="sc">{</span><span class="dv">100</span> <span class="op">*</span> (u.<span class="bu">max</span>() <span class="op">/</span> <span class="fl">3.3</span> <span class="op">-</span> <span class="dv">1</span>)<span class="sc">:5.1f}</span><span class="ss"> %&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>  5 nH: túllövés   1.1 %
+ 10 nH: túllövés   5.0 %
+ 15 nH: túllövés   9.2 %
+ 20 nH: túllövés  13.9 %
+ 30 nH: túllövés  22.7 %
+ 50 nH: túllövés  35.5 %
+100 nH: túllövés  51.9 %
+200 nH: túllövés  65.1 %</code></pre>
+<p>A vizsgált értékek közül 15 nH-ig marad 10% alatt: ez néhány
+centiméter helyett nagyjából 1,5 cm-es földutat jelent, vagyis rugós
+érintkezőt vagy a mérőponthoz közeli földpontot.</p>
+<h4 data-number="6.3.11.1" id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">6.3.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>A felvételeket egy feltételhez igazítja; auto módban trigger híján
+is rajzol (fut a kép), normálban csak triggerre.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>s</mi></msub><mo>=</mo><mi>N</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mspace width="0.167em"></mspace><msub><mi>t</mi><mtext mathvariant="normal">oszt</mtext></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f_s = N/(10\,t_{\text{oszt}})</annotation></semantics></math>,
+a legnagyobb mintavételi frekvenciáig; hosszabb időalapnál csökken.</li>
+<li>Mert a hegyen 10 MΩ és kb. 10 pF látszik az 1 MΩ és kb. 100 pF
+helyett.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub><mo>=</mo><msub><mi>R</mi><mn>2</mn></msub><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">R_1C_1 = R_2C_2</annotation></semantics></math>;
+túlkompenzálva az élek kiugranak, majd lassan visszaállnak.</li>
+<li>A vezetékhurok induktivitása és a szonda kapacitása rezgőkört
+alkot.</li>
+<li>Mert a csipesz sok műszeren védőföldelt, és földelt kapcsolásban
+rövidre zárja a pontot a földdel.</li>
+</ol>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el017.html">← 6.2 Labortáp, áramkorlát és függvénygenerátor</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el019.html">6.4 Mérési hiba, bizonytalanság és jegyzőkönyv →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

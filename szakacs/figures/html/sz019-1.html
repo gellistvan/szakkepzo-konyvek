@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Visszahűtési görbe</title>
+<title>Visszakeresés a tételszámokkal</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,14 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="t0">Kezdő maghőmérséklet</label><input id="t0" type="range" min="70" max="95" step="1" value="85" aria-label="Kezdő maghőmérséklet"><output id="t0_o" for="t0"></output></div>
-<div class="row"><label for="ves">Edény</label><select id="ves" aria-label="Edény"><option value="gn65" selected>sekély GN 1/1-es edény, kb. 6 cm étel</option><option value="gn100">mély GN 1/1-es edény, kb. 10 cm étel</option><option value="fazek">15 l-es fazék</option></select></div>
-<div class="row"><label for="mode">Hűtési mód</label><select id="mode" aria-label="Hűtési mód"><option value="sokk" selected>sokkoló (gyorshűtő)</option><option value="jeg">jégfürdő + keverés</option><option value="huto">hűtőszekrény</option><option value="szoba">konyhai levegő (hibás)</option></select></div>
+
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 640 362" role="img" aria-label="Lehűlési görbe kalkulátor: kezdő hőmérséklet, edény és hűtési mód alapján megmutatja, teljesül-e a főzés végétől 2 órán belül 20 °C alá, további 4 órán belül 5 °C alá hűtés tanulási szabálya."></svg>
-<p class="small">Szemléltető, képletből (Newton-féle lehűlés) számolt értékek, nem mérés; a határok tanulási értékek (ellenőrizendő: NÉBIH-útmutató / HACCP-terv). Az üzemben a maghőmérővel mért érték és a saját HACCP-terv a mérvadó.</p>
+<svg id="v" viewBox="0 0 640 420" role="img" aria-label="Háromoszlopos gráf: beszállítói tételek, készétel-tételek és kiadások vonalakkal összekötve; a kijelölt szezámtétel és a belőle készült ételek kiemelve."></svg>
+<p class="small">Mintakonyha, kitalált tételszámokkal (a 0815 tej példatétel; az áruátvételi lap 0814-es tejét a konyha visszautasította, ezért az ábra nem használja). A kiadások (ebéd, rendezvény, étlap) szemléltető példák. A PDF/EPUB statikus változata az S-240512 tétel útját mutatja: kiemelt keret = érintett elem.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"t0":"°C"};
+const UN={};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -39,26 +37,41 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const M={"sokk": ["sokkoló (gyorshűtő)", 0.0, 0.02986], "jeg": ["jégfürdő + keverés", 1.0, 0.03133], "huto": ["hűtőszekrény", 3.0, 0.02332], "szoba": ["konyhai levegő (hibás)", 22.0, 0.02]}, V={"gn65": ["sekély GN 1/1-es edény, kb. 6 cm étel", 1.0], "gn100": ["mély GN 1/1-es edény, kb. 10 cm étel", 0.6], "fazek": ["15 l-es fazék", 0.25]};
-const m=M[v.mode], ve=V[v.ves], Ta=m[1], k=m[2]*ve[1], T0=v.t0;
-const tt=(Tc)=>(Tc<=Ta)?Infinity:(T0<=Tc?0:Math.log((T0-Ta)/(Tc-Ta))/k);
-const t20=tt(20), t5=tt(5);
-const fg=css("--fg")||"#111", mu="#8a8a8a";
-const X=(h)=>60+h*(560/8), Y=(c)=>320-c*(290/90);
-// tilos tartomány a főzés végétől: 2 h után 20 °C fölött, 6 h után 5 °C fölött
-el("path",{d:`M${X(2)},${Y(90)} L${X(2)},${Y(20)} L${X(6)},${Y(20)} L${X(6)},${Y(5)} L${X(8)},${Y(5)} L${X(8)},${Y(90)} Z`,fill:"rgba(138,138,138,.25)",stroke:fg,"stroke-width":1});
-[0,5,20,40,60,80].forEach(c=>{el("line",{x1:60,x2:620,y1:Y(c),y2:Y(c),stroke:mu,"stroke-width":.5});el("text",{x:52,y:Y(c)+4,"text-anchor":"end","font-size":12,fill:fg},c);});
-for(let h=0;h<=8;h++){el("text",{x:X(h),y:338,"text-anchor":"middle","font-size":12,fill:fg},h);}
-el("text",{x:340,y:356,"text-anchor":"middle","font-size":12,fill:fg},"idő a főzés végétől (h)");
-el("text",{x:14,y:170,"font-size":12,fill:fg,transform:"rotate(-90 14 170)","text-anchor":"middle"},"maghőmérséklet (°C)");
-let d="";for(let i=0;i<=400;i++){const t=i*1.2;const c=Ta+(T0-Ta)*Math.exp(-k*t);d+=(i?"L":"M")+X(t/60)+","+Y(Math.max(0,Math.min(90,c)));}
-el("path",{d:d,fill:"none",stroke:fg,"stroke-width":2.4});
-const ok20=t20<=120, ok5=t5<=360;
-const h=(x)=>isFinite(x)?fmt(x/60,1)+" h":"soha (a környezet melegebb)";
-const vavg=isFinite(t20)&&t20>0?fmt((T0-20)/t20,2)+" °C/min":"–";
-status(`<b>${ok20&&ok5?"MEGFELEL":"NEM FELEL MEG"}</b> (tanulási szabály: 2 órán belül 20 °C alá, további 4 órán belül 5 °C alá) – ${m[0]}, ${ve[0]}.<br>`+
- `Főzés vége → 20 °C: ${h(t20)} (határ 2 h) ${ok20?"✓":"✗"}; főzés vége → 5 °C: ${h(t5)} (határ összesen 6 h) ${ok5?"✓":"✗"}.<br>`+
- `Átlagos hűlési sebesség az első szakaszban a fejezet képletével: v = (T<sub>kezdet</sub> − 20 °C) / t = ${vavg}.`);
+const W=640,H=420,BW=170,BH=46,fg=css("--fg")||"#111";S.setAttribute("viewBox","0 0 "+W+" "+H);
+const SUP=[["S-240512","szezám"],["250411B","csirkemell"],["0815","tej (példatétel)"]];
+const DISH=[["szezámos panír","2025-05-02/B"],["hummusz","2025-05-02/C"],["csirkepörkölt","2025-05-02/A"],["rakott krumpli","2025-05-02/D"]];
+const OUT=[["ebéd",""],["rendezvény",""],["étlap",""]];
+const E1=[[0,0],[0,1],[1,2],[1,0],[2,3]], E2=[[0,0],[0,1],[1,1],[1,2],[2,0],[3,0]];
+const XS=[10,235,460], ys=[[60,170,280],[40,130,220,310],[75,170,265]];
+const cols=[SUP,DISH,OUT]; window.ST20=window.ST20||{sel:[0,0]}; const st=window.ST20;
+const key=(c,i)=>c+":"+i;
+const adj={}; const add=(a,b)=>{(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a);};
+E1.forEach(e=>add(key(0,e[0]),key(1,e[1]))); E2.forEach(e=>add(key(1,e[0]),key(2,e[1])));
+let hit=new Set();
+if(st.sel){const start=key(st.sel[0],st.sel[1]);const dir=st.sel[0];
+  // előre és hátra a lánc mentén: a kijelölt tételtől minden irányban
+  hit=new Set([start]);const fwd=[start];while(fwd.length){const u=fwd.pop();const c=+u.split(":")[0];(adj[u]||[]).forEach(w=>{const cw=+w.split(":")[0];
+    if(!hit.has(w)&&((cw>c&&dir<=c)||(cw<c&&dir>=c))){hit.add(w);fwd.push(w);}});}
+}
+const P=(c,i)=>[XS[c],ys[c][i]];
+const edges=E1.map(e=>[[0,e[0]],[1,e[1]]]).concat(E2.map(e=>[[1,e[0]],[2,e[1]]]));
+edges.forEach(e=>{const on=hit.has(key(...e[0]))&&hit.has(key(...e[1]));const a=P(...e[0]),b=P(...e[1]);
+  el("line",{x1:a[0]+BW,y1:a[1]+BH/2,x2:b[0],y2:b[1]+BH/2,stroke:on?fg:"#999","stroke-width":on?3:1,"stroke-dasharray":on?"0":"5 4",opacity:st.sel&&!on?0.5:1});});
+["Beszállítói tételek","Konyhai készétel-tételek","Napi kiadás / rendezvény"].forEach((t,c)=>el("text",{x:XS[c]+BW/2,y:22,"text-anchor":"middle","font-size":13,"font-weight":"bold",fill:fg},t));
+cols.forEach((col,c)=>col.forEach((n,i)=>{const p=P(c,i),on=hit.has(key(c,i)),sel=st.sel&&st.sel[0]==c&&st.sel[1]==i;
+  const r=el("rect",{x:p[0],y:p[1],width:BW,height:BH,rx:7,fill:on?"#cfcfcf":"none",stroke:on?"#111":"#888","stroke-width":sel?5:on?3:1,"stroke-dasharray":on?"0":"5 4",style:"cursor:pointer",opacity:st.sel&&!on?0.6:1});
+  r.setAttribute("tabindex","0");r.setAttribute("role","button");r.setAttribute("aria-label",n[0]+" "+n[1]);
+  const go=()=>{st.sel=(st.sel&&st.sel[0]==c&&st.sel[1]==i)?null:[c,i];draw();};
+  r.addEventListener("click",go);r.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});
+  el("text",{x:p[0]+BW/2,y:p[1]+(n[1]?19:28),"text-anchor":"middle","font-size":13,"font-weight":on?"bold":"normal",fill:fg,"pointer-events":"none"},n[0]);
+  if(n[1])el("text",{x:p[0]+BW/2,y:p[1]+36,"text-anchor":"middle","font-size":11,fill:fg,"pointer-events":"none"},n[1]);}));
+if(!st.sel){status("Kattints egy beszállítói tételre (pl. S-240512), készételre vagy kiadásra: a lánc mentén kiemelődik minden hozzákapcsolt elem.");}
+else{const c=st.sel[0];const nm=cols[c][st.sel[1]][0];const aff=[...hit].filter(k=>k!==key(...st.sel));
+  const nms=aff.map(k=>{const [cc,ii]=k.split(":").map(Number);return cols[cc][ii][0];});
+  let h="<b>Kijelölt: "+nm+"</b> – érintett: "+(nms.length?nms.join(", "):"–")+".<br>";
+  h+=c==0?"Teendők: 1. <b>zárolás</b>: a megmaradt tétel „TILOS FELHASZNÁLNI” címkével; 2. <b>megkeresés</b>: mely készétel-tételekbe és kiadásokba került; 3. az érintett készétel-tételek <b>zárolása</b>; 4. értesítés a vezetőnek (a hatóságot az üzemi eljárás szerint a kijelölt személy értesíti)."
+    :c==1?"Visszafelé: mely beszállítói tételekből készült; előre: mely kiadásokba került – az érintetteket zárolni kell, a már kiadottaknál a vezető dönt a visszahívásról.":"Visszafelé követve látszik, mely készételek és beszállítói tételek tartoznak a kiadáshoz.";
+  status(h);}
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

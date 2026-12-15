@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jelölési döntési fa: adalékanyag vagy technikai segédanyag?</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(120px,190px) 1fr minmax(70px,120px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%}select,button{font:inherit;padding:2px 8px}
+#st{margin:8px 0;min-height:4em}.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif;fill:var(--fg)}
+table{border-collapse:collapse}td,th{border:1px solid var(--grid);padding:2px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+.small{font-size:12px;color:var(--muted)}</style></head><body>
+<div class="row"><button id="back" type="button">vissza</button><button id="reset" type="button">újrakezdés</button><span></span></div><div id="st" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 10 1" role="img" aria-label="Döntési fa igen/nem kérdésekkel."></svg>
+<p class="small">Csomagolatlan terméknél az allergén-tájékoztatás módját a vonatkozó hazai előírás határozza meg. Tanulási ábra; a végső döntést a gyártói specifikáció, a HACCP-terv és a hatályos jogszabály adja (ellenőrizendő).</p>
+<script>function draw(){S.innerHTML="";
+const T={"q1": ["Technológiai céllal, szándékosan adjuk az élelmiszerhez?", "q2", "r0"], "q2": ["A késztermékben megmarad (vagy származéka jelen van), és ott technológiai hatást fejt ki?", "r1", "q3"], "q3": ["Csak technológiailag elkerülhetetlen maradék marad, hatás nélkül a készterméken (pl. inaktivált enzim, leválasztó olaj)?", "q4", "r3"], "q4": ["Allergén forrásból származik a maradék (pl. szójalecitin, búzahordozó)?", "r2", "r4"], "r0": ["Nem adalék és nem segédanyag. Ha összetevő, az összetevők között jelöljük (az allergén kiemelésével).", null, null], "r1": ["Adalékanyag: jelölés a funkció csoportnevével és az E-számmal vagy a névvel; az allergént akkor is ki kell emelni, ha adalékból származik (ellenőrizendő: 1333/2008/EK; 1169/2011/EU 18. és 21. cikk).", null, null], "r2": ["Technikai segédanyag, de allergén maradék: a gyártónak kockázatot kell értékelnie, szükség esetén az allergént fel kell tüntetni (a teljesen finomított szójaolaj kivétel; ellenőrizendő: II. melléklet, gyártói specifikáció). Nyilvántartás kötelező a nyomonkövethetőséghez.", null, null], "r3": ["Nem technikai segédanyag: kérjük a gyártói specifikációt; valószínűleg összetevő vagy adalékanyag, értékeljük újra (vissza az 1. kérdéshez).", null, null], "r4": ["Technikai segédanyag, jelölni nem kell; nyilvántartani és a HACCP-tervben kezelni kell (nyomonkövethetőség).", null, null]};
+if(!window.H){window.H=["q1"];document.getElementById("back").onclick=()=>{if(H.length>1)H.pop();draw();};document.getElementById("reset").onclick=()=>{H=["q1"];draw();};}
+const cur=H[H.length-1],n=T[cur];
+let h="";H.slice(0,-1).forEach((k,i)=>{h+='<div class="small">'+T[k][0]+" → <b>"+(H[i+1]===T[k][1]?"igen":"nem")+"</b></div>";});
+if(n[1]===null){h+='<p class="ok">'+n[0]+"</p>";}
+else{h+="<p><b>"+n[0]+'</b></p><button type="button" id="y">igen</button> <button type="button" id="n">nem</button>';}
+ST.innerHTML=h;
+if(n[1]!==null){document.getElementById("y").onclick=()=>{H.push(n[1]);draw();};document.getElementById("n").onclick=()=>{H.push(n[2]);draw();};}
+}</script>
+<script>
+const NS="http://www.w3.org/2000/svg",S=document.getElementById("v"),ST=document.getElementById("st");
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(t,a,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;S.appendChild(e);return e;}
+function fmt(x,d){return x.toLocaleString("hu-HU",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function V(id){return parseFloat(document.getElementById(id).value);}
+function bars(items,x0,y0,w,h,maxv,unit,d){ // horizontal bars: [label,value,colorvar]
+  const bh=h/items.length;items.forEach((it,i)=>{const bw=Math.max(1,it[1]/maxv*w);
+  el("rect",{x:x0,y:y0+i*bh+4,width:bw,height:bh-10,fill:css(it[2]||"--hl"),"fill-opacity":0.55,stroke:css("--line")});
+  el("text",{x:x0+4,y:y0+i*bh+bh/2+3,"font-size":12},it[0]+": "+fmt(it[1],d===undefined?2:d)+" "+unit);});}
+document.querySelectorAll("input,select").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script><script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body></html>

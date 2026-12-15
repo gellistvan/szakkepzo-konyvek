@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anyagszükséglet a feladási tömegből</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="n">darabszám</label><input id="n" type="range" min="10" max="500" step="5" value="120" aria-label="darabszám"><output id="n_o" for="n"></output></div>
+<div class="row"><label for="g">késztömeg</label><input id="g" type="range" min="200" max="1500" step="10" value="700" aria-label="késztömeg"><output id="g_o" for="g"></output></div>
+<div class="row"><label for="vl">sütési és hűlési veszteség</label><input id="vl" type="range" min="5" max="20" step="0.5" value="12" aria-label="sütési és hűlési veszteség"><output id="vl_o" for="vl"></output></div>
+<div class="row"><label for="w">víz (lisztre vetítve)</label><input id="w" type="range" min="50" max="75" step="1" value="60" aria-label="víz (lisztre vetítve)"><output id="w_o" for="w"></output></div>
+<div class="row"><label for="s">só</label><input id="s" type="range" min="1" max="3" step="0.1" value="1.8" aria-label="só"><output id="s_o" for="s"></output></div>
+<div class="row"><label for="y">élesztő</label><input id="y" type="range" min="0.5" max="4" step="0.1" value="2.0" aria-label="élesztő"><output id="y_o" for="y"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 220" role="img" aria-label="Sávdiagram: 120 db 700 g-os kenyér késztömege 84 kg, a feladási tömeg 12% veszteséggel 95,45 kg, ebből 58,27 kg liszt, 34,96 kg víz, 1,05 kg só és 1,17 kg élesztő."></svg>
+<p class="small">Tanulási példa a fejezet adataival; a veszteség szemléltető érték, az üzemi technológiai lap és veszteségmérés szerint ellenőrizendő.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"n":"db", "g":"g", "vl":"%", "w":"%", "s":"%", "y":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const kesz=v.n*v.g/1000, mf=Math.round(kesz/(1-v.vl/100)*100)/100, th=100+v.w+v.s+v.y, lisz=mf*100/th;
+const rows=[["késztömeg-igény",kesz],["feladási tömeg",mf],["liszt",lisz],["víz",lisz*v.w/100],["só",lisz*v.s/100],["élesztő",lisz*v.y/100]];
+const mx=Math.max(...rows.map(r=>r[1]));
+let y=22;
+el("text",{x:10,y:y,"font-size":13,"font-weight":"bold"},"feladási tömeg = késztömeg · 100 / (100 − "+fmt(v.vl,0)+") = "+fmt(mf,2)+" kg");
+rows.forEach((r,i)=>{y+=30;const w=Math.max(1,r[1]/mx*330);
+  el("text",{x:10,y:y,"font-size":12},r[0]);
+  el("rect",{x:130,y:y-14,width:w,height:18,fill:i===2?css("--hl"):css("--grid"),stroke:css("--line")});
+  el("text",{x:130+w+6,y:y,"font-size":12},fmt(r[1],2)+" kg");});
+status("tésztahozam 100 kg lisztből: <b>"+fmt(th,1)+" kg</b> (100 + víz + só + élesztő); lisztigény: <b>"+fmt(lisz,2)+" kg</b> = "+fmt(mf,2)+" · 100 / "+fmt(th,1)+
+ ".<br>Próbáld: a veszteséget 12%-ról 10%-ra csökkentve a feladási tömeg és a lisztigény is csökken; a darabszám arányosan szorozza az egészet.");
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

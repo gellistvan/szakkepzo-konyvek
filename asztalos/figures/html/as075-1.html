@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fecskefarok-osztás kalkulátor</title>
+<title>Ferde toldás kalkulátor</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,18 +18,15 @@ svg text{fill:var(--fg);font-family:system-ui,sans-serif}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="b">Deszkaszélesség b</label><input id="b" type="range" min="40" max="300" step="5" value="80" aria-label="Deszkaszélesség b"><output id="b_o" for="b"></output></div>
-<div class="row"><label for="vv">Csapdarab vastagsága v</label><input id="vv" type="range" min="6" max="30" step="1" value="10" aria-label="Csapdarab vastagsága v"><output id="vv_o" for="vv"></output></div>
-<div class="row"><label for="n">Farkok száma n</label><input id="n" type="range" min="1" max="8" step="1" value="3" aria-label="Farkok száma n"><output id="n_o" for="n"></output></div>
-<div class="row"><label for="a">Arány</label><select id="a" aria-label="Arány"><option value="6" selected>1:6 (puhafa)</option><option value="8">1:8 (keményfa)</option></select></div>
-<div class="row"><label for="s">Szélső félcsap (keskeny vég)</label><input id="s" type="range" min="2" max="10" step="0.5" value="4" aria-label="Szélső félcsap (keskeny vég)"><output id="s_o" for="s"></output></div>
+<div class="row"><label for="t">Vastagság t</label><input id="t" type="range" min="15" max="50" step="1" value="30" aria-label="Vastagság t"><output id="t_o" for="t"></output></div>
+<div class="row"><label for="a">Ferde szög α</label><input id="a" type="range" min="5" max="45" step="0.1" value="15" aria-label="Ferde szög α"><output id="a_o" for="a"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 230" role="img" aria-label="Fecskefarkú fogazás osztása: farokszélesség, csapszélesség, e és 2e a deszkaszélesség, a vastagság, a farokszám és az arány függvényében."></svg>
-<p class="small">Osztási szabály (tájékoztató, ellenőrizendő): a belső csapok keskeny vége a szélső félcsap kétszerese. A kézi elkészítés lépésenkénti képsora a következő ábrán.</p>
+<svg id="v" viewBox="0 0 640 170" role="img" aria-label="Ferde toldás oldalnézete: a ferde vágás hossza a vastagság és a szög függvénye."></svg>
+<p class="small">Képlet: l = t / sin α (a fejezet szabálya). A legalább 1:6–1:8 arány tájékoztató érték, a gyártói előírás vagy szabvány felülírhatja (ellenőrizendő).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"b":"mm", "vv":"mm", "n":"db", "s":"mm"};
+const UN={"t":"mm", "a":"°"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -41,25 +38,19 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const b=v.b, vv=v.vv, n=v.n, a=v.a, s=v.s, p=2*s, e=vv/a;
-const W=(b-2*s-(n-1)*p)/n, w=W-2*e;
-const sc=Math.min(5, 520/b), X0=(560-b*sc)/2, Y0=170, H=Math.max(vv*sc, 30);
-const k=H/vv;
-el("rect",{x:X0,y:Y0,width:b*sc,height:60,fill:"none",stroke:css("--line"),"stroke-width":1.5});
-let x=s;
-const pts=[0];
-for(let i=0;i<n;i++){pts.push(x,x+W);x+=W+p;} pts.push(b);
-for(let i=1;i<pts.length-1;i+=2){const xl=pts[i],xr=pts[i+1];
-  const P=[[X0+(xl+e)*sc,Y0],[X0+(xr-e)*sc,Y0],[X0+xr*sc,Y0-H],[X0+xl*sc,Y0-H]];
-  el("polygon",{points:P.map(q=>q.join(",")).join(" "),fill:css("--grid"),stroke:css("--line"),"stroke-width":1.5});
-  el("text",{x:X0+(xl+xr)/2*sc,y:Y0-H/2+4,"text-anchor":"middle","font-size":11},"farok");}
-el("line",{x1:X0-10,y1:Y0,x2:X0+b*sc+10,y2:Y0,stroke:css("--line"),"stroke-dasharray":"8 3 2 3"});
-el("text",{x:X0+b*sc/2,y:Y0+40,"text-anchor":"middle","font-size":12},"farokdarab, "+b+" mm széles (az ábra méretarányos)");
-const ok=w>p && w>0 && W>0;
-status("e = v/a = "+vv+"/"+a+" = <b>"+fmt(e,2)+" mm</b> (egy oldal), 2e = <b>"+fmt(2*e,2)+" mm</b><br>"+
- "farok széles vége W = (b − 2s − (n − 1)·p)/n = <b>"+fmt(W,1)+" mm</b>, keskeny vége W − 2e = <b>"+fmt(w,1)+" mm</b>; "+
- "szélső félcsap "+fmt(s,1)+" mm, belső csap keskeny vége p = 2s = "+fmt(p,1)+" mm"+
- (ok?"":' <br><span class="bad">A farok túl keskeny: kevesebb farok vagy keskenyebb csap kell.</span>'));
+const t=v.t,a=v.a*Math.PI/180,l=t/Math.sin(a),run=t/Math.tan(a),r=l/t;
+const Lb0=80, sc=Math.min(2.2, 470/(run+2*Lb0)), x0=110+Lb0*sc, y0=110;
+const X=x=>x0+x*sc, Y=y=>y0-y*sc;
+const Lb=80;
+el("polygon",{points:[[X(-Lb),Y(0)],[X(run),Y(0)],[X(0),Y(t)],[X(-Lb),Y(t)]].map(p=>p.join(",")).join(" "),fill:"none",stroke:css("--line"),"stroke-width":1.5});
+el("polygon",{points:[[X(run),Y(0)],[X(run+Lb),Y(0)],[X(run+Lb),Y(t)],[X(0),Y(t)]].map(p=>p.join(",")).join(" "),fill:css("--grid"),stroke:css("--line"),"stroke-width":1.5});
+el("line",{x1:X(run),y1:Y(0),x2:X(0),y2:Y(t),stroke:css("--hl2"),"stroke-width":4});
+el("text",{x:X(run/2),y:Y(0)+22,"text-anchor":"middle","font-size":13},"l = t / sin α = "+fmt(l,0)+" mm");
+el("text",{x:X(-Lb)-6,y:Y(t/2)+4,"text-anchor":"end","font-size":13},"t = "+t+" mm");
+el("text",{x:X(run)+8,y:Y(0)+42,"text-anchor":"start","font-size":13},"α = "+fmt(v.a,1)+"° (a rostiránnyal)");
+const ok=r>=6-1e-9;
+status("l = "+t+" / sin "+fmt(v.a,1)+"° = <b>"+fmt(l,1)+" mm</b>; arány l/t = <b>1:"+fmt(r,1)+"</b> – "+
+ (ok?'<span class="ok">megfelel (legalább 1:6)</span>':'<span class="bad">rövid: 1:6 alatt, laposabb szög kell (α ≤ '+fmt(Math.asin(1/6)*180/Math.PI,1)+'°)</span>'));
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

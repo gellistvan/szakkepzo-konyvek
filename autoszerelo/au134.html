@@ -4,8 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>37.3 Rendszerteszter-használat: élő adatok, beavatkozó teszt,
-adaptációk, kódolás – Autószerelő</title>
+  <title>38.1 Futóműbemérés – Autószerelő</title>
   <link rel="stylesheet" href="pandoc.css" />
   <link rel="stylesheet" href="math.css" />
   <link rel="stylesheet" href="style.css" />
@@ -13,733 +12,696 @@ adaptációk, kódolás – Autószerelő</title>
 </head>
 <body>
 <nav class="pagenav top" aria-label="Lapozás">
-<p class="crumbs"><a href="index.html#resz9">IX. RÉSZ – Járműkarbantartás, hatósági vizsgálat és diagnosztika</a> › <a href="index.html#auch36">37 Motordiagnosztika</a></p>
-<div class="links"><a class="prev" rel="prev" href="au133.html">← 37.2 Fedélzeti diagnosztika: OBD és EOBD</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au135.html">37.4 Gázelemzés és füstölésmérés →</a></div>
+<p class="crumbs"><a href="index.html#resz9">IX. RÉSZ – Járműkarbantartás, hatósági vizsgálat és diagnosztika</a> › <a href="index.html#auch37">38 Futómű- és fékdiagnosztika</a></p>
+<div class="links"><a class="prev" rel="prev" href="au133.html">← 37.6 Levegőellátás, kipufogórendszer, turbófeltöltő és fogyasztásmérés diagnosztikája</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au135.html">38.2 Lengéscsillapító-vizsgálat és kerékkiegyensúlyozás →</a></div>
 </nav>
-<h2 data-number="37.3" id="au134"><span
-class="header-section-number">37.3</span> Rendszerteszter-használat: élő
-adatok, beavatkozó teszt, adaptációk, kódolás</h2>
-<h3 data-number="37.3.1" id="motiváció"><span
-class="header-section-number">37.3.1</span> Motiváció</h3>
-<p>Egy benzinüzemű autó a műhelybe érkezik: a vezető szerint „rángat, és
-többet fogyaszt, mint régen”. A fedélzeti diagnosztika hibakódot nem
-mutat, a műszerfali hibajelző lámpa nem világít. Ilyenkor a régi,
-próbálgatásra épülő szerelés helyett a rendszerteszter élő adatait kell
-nézni: a rövid és hosszú távú üzemanyag-korrekció, a légtömeg és a
-lambda-értékek gyakran megmutatják, hogy a motor miért kever hibásan.
-Ebben az alfejezetben a rendszerteszter gyakorlati használatát tanuljuk
-meg: hogyan kell az élő adatokat értelmezni, beavatkozó tesztet
-futtatni, adaptációt tanítani, kódolni, illetve mikor kell a fedélzeti
-diagnosztika mellett párhuzamos vagy periféria-diagnosztikát
-alkalmazni.</p>
-<h3 data-number="37.3.2" id="szemléletes-kép"><span
-class="header-section-number">37.3.2</span> Szemléletes kép</h3>
-<p>Képzeljünk el egy 16 pólusú diagnosztikai csatlakozót a vezetőoldali
-lábtérben, amelybe a rendszerteszter szabványos csatlakozóját dugtuk. A
-teszter képernyőjén egymás alatt jelennek meg az úgynevezett PID-ek
-(Parameter Identifier adatazonosítók): például a motorfordulatszám, a
-hűtőfolyadék-hőmérséklet, a szívott levegő hőmérséklete, a légtömeg, a
-fojtószelepállás, a lambda-érték és az üzemanyag-korrekciók. A technikus
-egy gombnyomással rögzíti az adatokat, majd alacsony alapjáraton,
-részterhelésen és teljes terhelésen újra figyeli őket. A számokból
-nemcsak azt látja, hogy a motor „szegény” vagy „dús” keverékkel jár,
-hanem azt is, hogy a hiba a levegőoldalon, az üzemanyagoldalon vagy
-valamelyik érzékelőnél keresendő.</p>
-<h3 data-number="37.3.3" id="definíciók-és-alapfogalmak"><span
-class="header-section-number">37.3.3</span> Definíciók és
-alapfogalmak</h3>
-<p><strong>Definíció.</strong> A <strong>soros diagnosztika</strong>
-olyan járműdiagnosztikai eljárás, amelyben a diagnosztikai teszter a
-fedélzeti vezérlőegységekbe – elsősorban a motorvezérlőbe – szabványos
-soros kommunikációs protokollon keresztül kapcsolódik, és onnan
-hibakódokat, élő adatokat, fagyasztott keretadatokat (freeze frame) vagy
-tesztüzemi információkat kérdez le, illetve beavatkozó parancsokat
-küld.</p>
-<p><strong>Definíció.</strong> A <strong>rendszerteszter</strong> (scan
-tool) olyan diagnosztikai műszer, amely alkalmas a fedélzeti
-diagnosztikai protokollok kezelésére: hibakódok kiolvasására és
-törlésére, élő adatok megjelenítésére, beavatkozó tesztek indítására,
-adaptációk és alapbeállítások futtatására, valamint egyes járműveken
-kódolásra és vezérlőegység-programozásra.</p>
-<p><strong>Definíció.</strong> Az <strong>élő adat</strong> (live data)
-a vezérlőegység aktuálisan mért vagy számított paramétereinek valós
-idejű megjelenítése a teszteren. Ilyen paraméter például a
-motorfordulatszám, a hűtőfolyadék-hőmérséklet, a szívott levegő
-tömegárama, a fojtószelepállás, a lambda-érték, vagy éppen az
-üzemanyag-korrekció.</p>
-<p><strong>Definíció.</strong> A <strong>beavatkozó teszt</strong>
-(actuator test) olyan diagnosztikai üzemmód, amelyben a vezérlőegység
-egy beavatkozót – például injektort, gyújtótekercset, EGR-szelepet,
-fojtószelep-állítót vagy relét – célzottan működtet, hogy a szerelő
-ellenőrizze annak villamos és mechanikai működését.</p>
-<p><strong>Definíció.</strong> Az <strong>adaptáció</strong>
-(tanulófunkció) olyan eljárás, amelynek során a vezérlőegység a megadott
-peremfeltételek mellett újra meghatározza vagy finomítja a belső
-jelleggörbéit, küszöbértékeit – például a fojtószelep alaphelyzetét, a
-lambda-szabályozás szélső korrekciós értékeit, az automata váltó
-kapcsolási nyomásait.</p>
-<p><strong>Definíció.</strong> A <strong>kódolás</strong> a
-vezérlőegység járműspecifikus beállításainak módosítása: például
-akkumulátor típusának regisztrálása, a felszereltségnek megfelelő
-funkciók engedélyezése, a gumiabroncs-méretből adódó
-kerekesszenzor-karakterisztika kiválasztása. A járműazonosító adatokat
-és a megfelelő gyártói előírást mindig ellenőrizni kell.</p>
-<p><strong>Definíció.</strong> A <strong>programozás</strong>
-(szoftverfrissítés, flashing) a vezérlőegység belső programmemóriájának
-újraírása, amelyet a gyártó által kiadott, az adott járműhöz és
-hardververzióhoz illeszkedő szoftverrel szabad elvégezni.</p>
-<p><strong>Definíció.</strong> A <strong>párhuzamos
-diagnosztika</strong> a vezérlőegység és a kábelköteg közötti,
-rendszerint kitörőboxszal (breakout box) végrehajtott mérés: a szerelő a
-csatlakozó minden érintkezőjét közvetlenül, a vezérlőegység
-megkerülésével mérheti, miközben a rendszer továbbra is üzemel.</p>
-<p><strong>Definíció.</strong> A <strong>periféria-diagnosztika</strong>
-az érzékelők és beavatkozók közvetlen, a vezérlőegységtől független
-vizsgálata multiméterrel, oszcilloszkóppal vagy célzott műszerekkel –
-például egy induktív főtengely-jeladó jelalakjának mérése a jeladó
-csatlakozóján.</p>
-<h3 data-number="37.3.4" id="felépítés-és-működés"><span
-class="header-section-number">37.3.4</span> Felépítés és működés</h3>
-<p>A modern soros diagnosztika a fedélzeti diagnosztikai (EOBD/OBD)
-rendszerre épül. A 16 pólusú diagnosztikai csatlakozó nemzetközileg
-szabványos elrendezésű; jellemző kiosztása például a 4-es test, az 5-ös
-jeltest, a 6-os CAN-H, a 14-es CAN-L, a 7-es K-vonal, a 15-ös L-vonal, a
-16-os pedig a járműfedélzeti tápfeszültség (ellenőrizendő: gyártói
-kapcsolási rajz szerint). A csatlakozó fizikai kialakítását az SAE
-J1962, a diagnosztikai üzenetformátumokat és szolgáltatásokat pedig az
-ISO 15031 sorozat, illetve a gyártóspecifikus protokollok írják le
-(ellenőrizendő: hatályos szabványváltozatok).</p>
-<p>A diagnosztikai teszterek két fő csoportba sorolhatók:</p>
-<ul>
-<li><strong>Univerzális teszterek:</strong> az EOBD/OBD üzemmódokat és a
-leggyakoribb gyártói kiegészítéseket ismerik. Alkalmasak hibakódok
-kiolvasására, élő adatok megjelenítésére és alapbeállítások futtatására,
-de a gyártóspecifikus funkciók – például légzsák-adaptáció vagy
-elektromos rögzítőfék szervizüzemmód – hiányozhatnak belőlük.</li>
-<li><strong>Gyári vagy gyártóspecifikus teszterek:</strong> az adott
-márka valamennyi vezérlőegységéhez és szervizfunkciójához hozzáférnek;
-ilyeneket használnak a márkaszervizekben, és a gyártói javítási utasítás
-is ezekre hivatkozik.</li>
-</ul>
-<p>A teszter első csatlakoztatásakor fel kell vennie a járművel a
-kommunikációt. Ennek lépései: a gyújtás bekapcsolása, a jármű
-azonosítása, a diagnosztikai protokoll automatikus kiválasztása vagy
-kézi megadása, majd a vezérlőegységek kiolvasása. A motorvezérlő mellett
-jellemzően az ABS/ESP, a légzsák, a műszeregység, a komfortelektronika
-és a klíma is elérhető. A teszter általában megmutatja a jármű azonosító
-adatait: VIN-számot, motorszámot, szoftververziót és a gyártói
-kalibrációs azonosítókat.</p>
-<p>A fedélzeti diagnosztika szabványos üzemmódjai közül a gyakorlatban a
-legfontosabbak:</p>
-<ul>
-<li><strong>Mode 01:</strong> aktuális élő adatok kiolvasása,</li>
-<li><strong>Mode 02:</strong> fagyasztott keretadatok (freeze frame)
-kiolvasása,</li>
-<li><strong>Mode 03:</strong> tárolt hibakódok kiolvasása,</li>
-<li><strong>Mode 04:</strong> hibakódok és fagyasztott adatok
-törlése,</li>
-<li><strong>Mode 05:</strong> oxigénszenzor-vizsgálati eredmények,</li>
-<li><strong>Mode 06:</strong> a nem folyamatos fedélzeti monitorok
-eredményei,</li>
-<li><strong>Mode 07:</strong> függőben lévő (pending) hibakódok,</li>
-<li><strong>Mode 08:</strong> a fedélzeti rendszer vezérlésének kérése
-(korlátozott, pl. EVAP-teszt; ellenőrizendő: SAE J1979); az általános
-beavatkozó tesztek gyártóspecifikus diagnosztikai szolgáltatások, nem az
-EOBD részei,</li>
-<li><strong>Mode 09:</strong> járműinformációk kiolvasása,</li>
-<li><strong>Mode 0A:</strong> állandó hibakódok.</li>
-</ul>
-<p>A <strong>vezetőtájékoztatás</strong> elsődleges eszköze a műszerfali
-hibajelző lámpa (MIL). A lámpa kigyulladását a vezérlőegység a tárolt
-hibakóddal együtt dokumentálja; a részletes okot azonban csak a
-teszterrel lehet megállapítani. A teszter képes a MIL vezérlését is
-ellenőrizni, például a lámpa ki- és bekapcsolását célzottan
-vezérelve.</p>
-<h3 data-number="37.3.5" id="élő-adatok-értelmezése"><span
-class="header-section-number">37.3.5</span> Élő adatok értelmezése</h3>
-<p>Az élő adatok a hibakeresés leghatékonyabb forrásai, de csak akkor,
-ha a szerelő tudja, mi a jó érték, és miért változik az aktuális érték
-az üzemállapottal.</p>
-<h4 data-number="37.3.5.1"
-id="rövid-és-hosszú-távú-üzemanyag-korrekció"><span
-class="header-section-number">37.3.5.1</span> Rövid és hosszú távú
-üzemanyag-korrekció</h4>
-<p>A motorvezérlő a befecskendezési időt folyamatosan korrigálja a
-lambdaszonda jele alapján. A <strong>rövid távú
-üzemanyag-korrekció</strong> (short term fuel trim, STFT) azonnali, a
-pillanatnyi lambda-eltérést kiegyenlítő módosítás. A <strong>hosszú távú
-üzemanyag-korrekció</strong> (long term fuel trim, LTFT) a tartós
-eltérést tanulja meg, és az adaptív értéket tárolja. Mindkettőt
-százalékban adják meg, ahol a pozitív érték dúsítást, a negatív érték
-szegényítést jelent az alap befecskendezési időhöz képest.</p>
-<p><strong>Összefüggés.</strong> Ha az alap befecskendezési idő
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">alap</mtext></msub><annotation encoding="application/x-tex">t_{\text{alap}}</annotation></semantics></math>,
-a rövid távú korrekció
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="normal">STFT</mtext><annotation encoding="application/x-tex">\text{STFT}</annotation></semantics></math>,
-a hosszú távú korrekció pedig
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="normal">LTFT</mtext><annotation encoding="application/x-tex">\text{LTFT}</annotation></semantics></math>
-százalékban, akkor a tényleges befecskendezési idő közelítőleg:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext mathvariant="normal">bef</mtext></msub><mo>=</mo><msub><mi>t</mi><mtext mathvariant="normal">alap</mtext></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><mtext mathvariant="normal">STFT</mtext><mrow><mn>100</mn><mi>%</mi></mrow></mfrac><mo>+</mo><mfrac><mtext mathvariant="normal">LTFT</mtext><mrow><mn>100</mn><mi>%</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">t_{\text{bef}} = t_{\text{alap}} \left(1 + \frac{\text{STFT}}{100\%} + \frac{\text{LTFT}}{100\%}\right).</annotation></semantics></math></p>
-<p><strong>Szabály.</strong> Széles körű gyakorlati hüvelykujjszabály
-szerint a hosszú távú korrekció normál értéke körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>5</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\pm 5\%</annotation></semantics></math>
-körül mozog,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>10</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\pm 10\%</annotation></semantics></math>
-fölött már hibát gyanítunk,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>20</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\pm 20\%</annotation></semantics></math>
-fölött pedig a vezérlőegység általában hibakódot tárol (ellenőrizendő:
-gyártói diagnosztikai adat, mert a határértékek típusonként eltérnek). A
-rövid távú korrekció alapjáraton és részterhelésen is jellemzően néhány
-százalékos tartományban ingadozik.</p>
+<h2 data-number="38.1" id="au134"><span
+class="header-section-number">38.1</span> Futóműbemérés</h2>
+<p><strong>Visszakapcsolás.</strong> A diagnosztika előtt idézd fel a
+szerkezetet és a működést: <a
+href="au087.html">Kerékfelfüggesztések</a>, <a
+href="au090.html">Kormánygeometria és kerékállás-jellemzők</a>. A
+következő lépésben a kapcsolódó alfejezet: <a href="au151.html">Futómű
+és kormány szerelése: kerékcsapágy, szilent, gömbcsukló, rugó,
+lengéscsillapító, kormánymű</a>. Ha egy lépés nem világos, lapozz vissza
+ezekhez, majd térj vissza ide.</p>
+<h3 data-number="38.1.1" id="motiváció"><span
+class="header-section-number">38.1.1</span> Motiváció</h3>
+<p>Az autó a szervizbe azzal a panasszal érkezik, hogy egyenes
+országúton is folyamatosan balra húz, a kormánykerék jobbra áll, és a
+jobb első gumiabroncs belső éle fűrészfogszerűen kopott. A tulajdonos
+először gumiabroncs-cserét kér, pedig a tünetek nagy valószínűséggel nem
+gumi-, hanem futómű-geometriai hibára utalnak. Ugyanezt a helyzetet
+látjuk akkor is, amikor egy kormánymű-, lengőkar- vagy
+lengéscsillapító-csere után a hibafelvevő munkalapra „futóműbemérés”
+kerül. Futóműbemérés nélkül a beállítás csak „szemre” történne, amivel a
+hibát a tünet szintjén kezelhetnénk, nem az ok szintjén. Ebben az
+alfejezetben a mérés vonatkozási rendszerétől a mérőműszereken át a
+mérési lap értelmezéséig haladunk.</p>
+<h3 data-number="38.1.2" id="szemléletes-kép"><span
+class="header-section-number">38.1.2</span> Szemléletes kép</h3>
+<p>Képzeljünk el egy futóműbemérő állomást. A jármű emelőpadon vagy
+mérőakna fölött áll. Az első kerekek forgatható, csúszó platformokon
+nyugszanak, hogy a kormányzás közben a kerék szabadon elfordulhasson; a
+hátsó kerekek görgőkön vagy csúszólapokon helyezkednek el. Mind a négy
+keréktárcsára rugós vagy vákuumos rögzítővel mérőfejet vagy
+mérőcélpontot szerelnek. A mérőfejek a kerék hosszirányához képest mérik
+a dőlésszögeket, a forgatás során felvett térbeli mozgásból pedig a
+kormányzási tengely jellemzők is kiszámíthatók. Az adatok
+vezetékmentesen vagy vezetéken a központi számítógépbe jutnak; a
+képernyőn a bal/jobb első és hátsó kerékértékek, valamint az eltérések
+színesen jelölt tűréssávjai láthatók. A szerelő nemcsak az értékeket,
+hanem azok egymáshoz viszonyított mintázatát is olvassa.</p>
+<h3 data-number="38.1.3" id="definíciók-és-összefüggések"><span
+class="header-section-number">38.1.3</span> Definíciók és
+összefüggések</h3>
+<p><strong>Definíció. Geometriai menetirány (thrust axis).</strong> A
+futóműbemérésnél az az irány, amely felé a jármű a hátsó kerekek
+beállítása szerint egyenesen haladni akar, ha az első kerekek nem
+kormányoznak. A geometriai menetirányt elsősorban a hátsó tengely
+oldalirányú beállítása határozza meg. Ha a hátsó tengely a jármű
+hossztengelyéhez képest ferde, a geometriai menetirány nem esik egybe a
+karosszéria hossztengelyével.</p>
+<p><strong>Definíció. Szimmetriatengely (vehicle centreline).</strong> A
+jármű hosszirányú középvonala, amelyet a gyártó a karosszéria, illetve a
+tengelyek geometriai középpontjai alapján rögzít. A futóműbemérő
+rendszer ezt a vonalat használja viszonyítási alapként a tengelyek
+hossz- és oldalirányú helyzetéhez.</p>
+<p><strong>Definíció. Tolószög (thrust angle).</strong> A
+szimmetriatengely és a geometriai menetirány közötti szög. Ha a hátsó
+tengely jobbra fordul el, a tolószög balra mutat, illetve fordítva. A
+tolószög az egyik leggyakoribb oka a kormánykerék ferde állásának
+egyenes menetben.</p>
+<p><strong>Definíció. Kerékelőfutás (setback).</strong> Az egyik tengely
+két kerekének hosszirányú eltérése egymáshoz képest. Ha például a bal
+első kerék hosszirányban 8 mm-rel előrébb van a jobb elsőnél, a jármű
+félrehúzhat, és a két oldalon eltérő tengelytávot, ütközésre utaló jelet
+is mutathat.</p>
+<p>A korábbi <a href="au090.html">Kormánygeometria és
+kerékállás-jellemzők</a> alfejezetben már bevezetett paramétereket –
+kerékdőlés, csapterpesztés, utánfutás, legördülési sugár,
+kerékösszetartás – itt mérési, diagnosztikai szerepükben használjuk. A
+kerékösszetartást mérési lapon szögben és milliméterben is megadják. A
+kettő közötti átszámítás az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>D</mi><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">s = D \cdot \tan\delta</annotation></semantics></math>
+összefüggéssel közelíthető, ahol
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+a mérőperem átmérője,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+pedig a kerékösszetartási szög.</p>
+<p><strong>Szabály.</strong> A mm-ben megadott kerékösszetartás nem
+abszolút érték; ugyanaz a szögérték a nagyobb mérőperem-átmérőn nagyobb
+milliméter-értéket ad. Ezért a mérési lapon mindig a szögértéket és a
+gyártói tűrésmezőt kell együtt értelmezni.</p>
 <figure id="fig-au134-1">
-<div class="fig-interactive"><iframe src="figures/html/au134-1.html" title="Vízszintes skála −45 és +45 százalék között normál, határeseti, hibagyanús és hibakódos sávokkal; a szívócső-szivárgás alapjáraton +40 százaléknál, 3000-es fordulaton a normál sávban; a légtömegmérő-hiba terhelésen nő; a beragadt injektor alapjáraton −33 százaléknál." loading="lazy" style="width:100%;border:0;height:520px"></iframe><noscript><img src="figures/img/au134-1.png" style="width:85.0%"
-alt="Vízszintes skála −45 és +45 százalék között normál, határeseti, hibagyanús és hibakódos sávokkal; a szívócső-szivárgás alapjáraton +40 százaléknál, 3000-es fordulaton a normál sávban; a légtömegmérő-hiba terhelésen nő; a beragadt injektor alapjáraton −33 százaléknál." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/au134-1.png" style="width:85.0%"
-alt="Vízszintes skála −45 és +45 százalék között normál, határeseti, hibagyanús és hibakódos sávokkal; a szívócső-szivárgás alapjáraton +40 százaléknál, 3000-es fordulaton a normál sávban; a légtömegmérő-hiba terhelésen nő; a beragadt injektor alapjáraton −33 százaléknál." /></details></div>
-<figcaption>Üzemanyag-korrekció értelmezése (a sávhatárok tanulási
-példák, ellenőrizendő)</figcaption>
+<div class="fig-interactive"><iframe src="figures/html/au134-1.html" title="Felülnézet: szimmetriatengely, geometriai menetirány, tolószög, kerékelőfutás és összetartás." loading="lazy" style="width:100%;border:0;height:600px"></iframe><noscript><img src="figures/img/au134-1.png" style="width:95.0%"
+alt="Felülnézet: szimmetriatengely, geometriai menetirány, tolószög, kerékelőfutás és összetartás." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/au134-1.png" style="width:95.0%"
+alt="Felülnézet: szimmetriatengely, geometriai menetirány, tolószög, kerékelőfutás és összetartás." /></details></div>
+<figcaption>A futóműbemérés viszonyítási rendszere felülnézetben (a
+szögek túlzottak)</figcaption>
 </figure>
-<p>Az ábra az összkorrekciót (STFT + LTFT) mutatja: a pozitív érték azt
-jelenti, hogy a vezérlő szegény keveréket lát, és dúsít. A
-szívócső-szivárgás (alapjáraton +22 % + 18 % = +40 %) terhelésen szinte
-eltűnik, a légtömegmérő-hiba terhelésen nő, a beragadt injektor (−18 % −
-15 % = −33 %) szegényítést okoz; a 3000 1/min-es pontok szemléltetők. A
-HTML-változatban a csúszkákkal és a hibaszcenáriókkal a
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">bef</mtext></msub><annotation encoding="application/x-tex">t_{\text{bef}}</annotation></semantics></math>
-is kiszámítható.</p>
-<h4 data-number="37.3.5.2" id="légtömeg-lambda-és-hőmérsékletek"><span
-class="header-section-number">37.3.5.2</span> Légtömeg, lambda és
-hőmérsékletek</h4>
-<p>A fűtött szálas vagy fóliás légtömegmérő a ténylegesen beszívott
-levegő tömegét méri. Alapjáraton egy 2,0 literes szívó benzinmotor
-jellemző értéke körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">2{,}5</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>,</mo><mn>0</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">4{,}0\ \text{g/s}</annotation></semantics></math>,
-3000 1/min fordulatszámon pedig nagyságrendileg
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>10</mn><annotation encoding="application/x-tex">10</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>15</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">15\ \text{g/s}</annotation></semantics></math>
-lehet (ellenőrizendő: gyártói adat). A keskeny sávú lambdaszonda
-feszültsége alapjáraton folyamatosan váltakozik körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0{,}1</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>9</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">0{,}9\ \text{V}</annotation></semantics></math>
-között; a szélessávú szonda jeleit a vezérlő általában már közvetlen
-lambda-értékké alakítja, ahol
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>00</mn></mrow><annotation encoding="application/x-tex">\lambda = 1{,}00</annotation></semantics></math>
-a sztöchiometrikus keverék. A hűtőfolyadék-hőmérséklet teljesen
-bemelegedett motornál körülbelül
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>85</mn><annotation encoding="application/x-tex">85</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>95</mn><mspace width="0.222em"></mspace><msup><mrow></mrow><mo>∘</mo></msup><mtext mathvariant="normal">C</mtext></mrow><annotation encoding="application/x-tex">95\ {}^{\circ}\text{C}</annotation></semantics></math>
-(ellenőrizendő: gyártói adat), a szívott levegő hőmérséklete közelít a
-környezeti hőmérséklethez, az olajhőmérséklet pedig általában lassabban
-követi a hűtőfolyadék hőmérsékletét.</p>
-<p>Az alábbi táblázat a leggyakrabban használt élő adatokat és azok
-tipikus felhasználását foglalja össze:</p>
+<p>Az (a) részábrán a hátsó tengely elfordulása miatt a geometriai
+menetirány (szaggatott) θ tolószöggel tér el a szimmetriatengelytől; az
+első tengelynél ez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>y</mi><mo>=</mo><mi>L</mi><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mi>θ</mi></mrow><annotation encoding="application/x-tex">\Delta y = L \cdot \tan\theta</annotation></semantics></math>
+oldalirányú eltérést jelent (a kidolgozott példa adataival 14,1 mm). A
+(b) részábra a kerékelőfutást (a bal első kerék 8 mm-rel előrébb), a (c)
+egy kerék összetartási szögét és a mérőperemen mért
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>D</mi><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">s = D \cdot \tan\delta</annotation></semantics></math>
+távolságot mutatja (381 mm-es peremen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>10</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">0^{\circ}10&#39;</annotation></semantics></math>
+≈ 1,1 mm). A HTML-változatban θ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>,
+δ és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+csúszkával állítható.</p>
+<h3 data-number="38.1.4" id="felépítés-és-működés"><span
+class="header-section-number">38.1.4</span> Felépítés és működés</h3>
+<p>A futóműbemérés feladata nem csupán a kerekek párhuzamossá tétele,
+hanem annak ellenőrzése, hogy minden, az egyenesfutást és a
+kormányvisszatérést meghatározó jellemző a gyártó tűrésmezőjén belül
+van-e. A mérési eredményeket mindig a járműgyártó által megadott
+vonatkoztatási rendszerben kell értelmezni.</p>
+<p>A műszeres mérés alapelve az, hogy a kerékre rögzített mérőfej a
+kerék térbeli helyzetét méri. A hagyományos, optikai vagy kontakt
+rendszereknél a mérőfejek közvetlenül a kormányzási tengely jellemzőinél
+használnak forgó idomokat; a modern, ipari 3D-s rendszereknél a
+keréktárcsán rögzített mérőcélpontokat kamerák figyelik. Amikor a
+szerelő a kormányt a mérési eljárás szerint elforgatja, a mérőcélpontok
+térbeli pályájából a rendszer kiszámítja a csapterpesztést és az
+utánfutást is, hasonlóan ahhoz, ahogy ezeket a paramétereket a <a
+href="au090.html">Kormánygeometria és kerékállás-jellemzők</a>
+alfejezetben definiáltuk.</p>
+<p>A mérőfejek felfogatása a keréktárcsa pereméhez illeszkedő adapterrel
+történik. A fejeket úgy kell rögzíteni, hogy a tárcsa középsíkjához
+viszonyított helyzetük ismert legyen. A felhelyezés előtt a felfekvő
+felületeket meg kell tisztítani, mert a peremre tapadt szennyeződés vagy
+korrózió hamis szögeltérést okoz. A keréktárcsa maga nem tökéletes sík;
+ezért minden mérés előtt szükséges a
+<strong>keréktárcsaütés-kompenzáció</strong>. Ennek során a kereket
+felemelve vagy a mérőplatform segítségével elforgatva a rendszer megméri
+a tárcsa ütését, és ezt a hibát levonja a mért kerékszögekből. Ha a
+tárcsa deformációja túl nagy, a kompenzálás nem segít, és a tárcsát ki
+kell cserélni. Az eljárást a gyártó mérőberendezésre vonatkozó utasítása
+szerint kell végrehajtani.</p>
+<p>A méréshez a járművet elő kell készíteni. A gumiabroncsnyomást hideg
+abroncson, a gyártó címkéjén megadott értékre kell beállítani; a kerekek
+méretét, DOT-adatait és a futófelület állapotát a <a
+href="au088.html">Kerekek és gumiabroncsok</a> alfejezetben tanultak
+szerint ellenőrizni kell. Ha a két oldalon eltérő a futófelület-mintázat
+vagy jelentősen eltér a kopás, a mérési lap meghamisíthatja a geometriai
+következtetéseket. A kormányt középállásba kell hozni; a rögzítőféket a
+mérőberendezés utasítása szerint kell kezelni, a kormánykitéréses
+(utánfutás-, csapterpesztés-) méréshez pedig a fékpedált
+fékpedál-rögzítővel lenyomva kell tartani (ellenőrizendő:
+mérőberendezés-utasítás). A mérés előtt a futóművet ülepíteni kell (a
+karosszéria lengetése, gurítás), majd a gyártó által előírt
+kerékív-magasságot ellenőrizni kell (ellenőrizendő: gyártói eljárás). A
+járműnek a gyártó által előírt terhelési állapotban kell lennie (például
+üres, fél tank vagy vezető tömegét szimuláló ballaszt). A pontos
+előírást a gyártói adatbázis tartalmazza; ettől eltérni csak indokolt,
+dokumentált módon szabad.</p>
+<p>A mérési jegyzőkönyv tipikus sorai: bal/jobb első kerékdőlés,
+bal/jobb első kerékösszetartás, teljes első összetartás, bal/jobb
+utánfutás, bal/jobb csapterpesztés, bal/jobb hátsó kerékdőlés, bal/jobb
+hátsó kerékösszetartás, tolószög, kerékelőfutás, valamint a gyártói
+gyorsjegyzékben szereplő egyéb tengelyhelyzet-értékek. A mérési lapon az
+eltéréseket a szoftver pirossal jelöli, a beállítható és nem beállítható
+paramétereket általában külön csoportba sorolja.</p>
+<p>A leggyakoribb tengelyhelyzet-hibák és jellemzőik a következő
+táblázatban foglalhatók össze.</p>
 <table>
 <colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
 </colgroup>
 <thead>
 <tr>
-<th>Élő adat</th>
-<th>Tipikus értelmezési tartomány</th>
-<th>Mire utalhat az eltérés</th>
+<th>Mért paraméter (mértékegység)</th>
+<th>Mit mutat</th>
+<th>Szemléltető tűrésmező</th>
+<th>Eltérés tipikus tünete</th>
+<th>Gyakori ok</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>STFT / LTFT</td>
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>5</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\pm 5\%</annotation></semantics></math>
-körül normál;
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>10</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\pm 10\%</annotation></semantics></math>
-fölött gyanús</td>
-<td>szivárgás, tömegáram-hiba, üzemanyagnyomás</td>
+<td>Hátsó tolószög (°)</td>
+<td>hátsó tengely iránya a szimmetriatengelyhez képest</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0</mn><mo>∘</mo></msup><mo>±</mo><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>15</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">0^{\circ} \pm 0^{\circ}15&#39;</annotation></semantics></math></td>
+<td>kormány ferde, félrehúzás</td>
+<td>elhajlott hátsó futóműkar, sérült szilent</td>
 </tr>
 <tr>
-<td>Légtömeg alapjáraton</td>
-<td>2,0 literes szívómotor:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">2{,}5</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>,</mo><mn>0</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">4{,}0\ \text{g/s}</annotation></semantics></math></td>
-<td>szívócső-szivárgás, eldugult szűrő, szennyezett mérő</td>
+<td>Első kerékdőlés (°)</td>
+<td>kerék dőlése függőlegeshez képest</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>30</mn><mo>′</mo></msup><mo>±</mo><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>30</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">-0^{\circ}30&#39; \pm 0^{\circ}30&#39;</annotation></semantics></math></td>
+<td>belső/külső éles abroncskopás, félrehúzás</td>
+<td>elgörbült lengőkar, törött rugó</td>
 </tr>
 <tr>
-<td>Keskeny sávú lambda</td>
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0{,}1</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>9</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">0{,}9\ \text{V}</annotation></semantics></math>
-váltakozik</td>
-<td>ragadt szonda, katalizátorhiba, keverékszegénység</td>
+<td>Első utánfutás (°)</td>
+<td>kormány visszatérítő nyomaték</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>4</mn><mo>∘</mo></msup><msup><mn>00</mn><mo>′</mo></msup><mo>±</mo><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>30</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">4^{\circ}00&#39; \pm 0^{\circ}30&#39;</annotation></semantics></math></td>
+<td>rossz visszatérés, iránytartási zavar</td>
+<td>elhajlott toronylemez, ütközéses sérülés</td>
 </tr>
 <tr>
-<td>Hűtőfolyadék-hőmérséklet</td>
-<td>bemelegedve
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>85</mn><annotation encoding="application/x-tex">85</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>95</mn><mspace width="0.222em"></mspace><msup><mrow></mrow><mo>∘</mo></msup><mtext mathvariant="normal">C</mtext></mrow><annotation encoding="application/x-tex">95\ {}^{\circ}\text{C}</annotation></semantics></math></td>
-<td>termosztát-hiba, szenzorhiba</td>
+<td>Első kerékösszetartás (°, mm)</td>
+<td>kormányzott kerekek párhuzamossági hibája</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>10</mn><mo>′</mo></msup><mo>±</mo><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>10</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">0^{\circ}10&#39; \pm 0^{\circ}10&#39;</annotation></semantics></math></td>
+<td>fűrészfog-kopás, ideges kormányzás</td>
+<td>rossz beállítás, kopott vonórúdvég</td>
 </tr>
 <tr>
-<td>Fojtószelepállás</td>
-<td>zárt állás:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0</mn><annotation encoding="application/x-tex">0</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">5\%</annotation></semantics></math>,
-teljes terhelés:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>80</mn><annotation encoding="application/x-tex">80</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100\%</annotation></semantics></math></td>
-<td>fojtószelep-karbon, jeladóhiba</td>
+<td>Kerékelőfutás (mm)</td>
+<td>azonos tengely kerekeinek hosszirányú eltérése</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>±</mo><mn>5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">0 \pm 5\,\text{mm}</annotation></semantics></math></td>
+<td>félrehúzás, eltérő tengelytáv a két oldalon, ütközésre utaló
+jel</td>
+<td>sérült felfüggesztés, karosszéria-deformáció</td>
 </tr>
 </tbody>
 </table>
-<p>Az értékek tanulási példák (ellenőrizendő: gyártói diagnosztikai
-adat).</p>
-<h3 data-number="37.3.6"
-id="beavatkozó-teszt-alapbeállítás-adaptáció-kódolás-és-programozás"><span
-class="header-section-number">37.3.6</span> Beavatkozó teszt,
-alapbeállítás, adaptáció, kódolás és programozás</h3>
-<p>A beavatkozó tesztet mindig akkor végezzük, amikor azt szeretnénk
-bebizonyítani, hogy egy adott alkatrész nemcsak villamosan, hanem
-működésében is megfelelő. A teszter például egymás után kiiktathatja az
-egyes injektorokat, miközben a fordulatszám-esést figyeljük;
-működtetheti az üzemanyag-szivattyú relét, az EGR-szelepet, a
-fojtószelep-állítót vagy a szénszűrő szelepet.</p>
-<p><strong>Gyakorlat.</strong> A beavatkozó teszt helyes sorrendje:</p>
-<ol type="1">
-<li>Győződj meg arról, hogy a jármű a gyártói előírás szerinti
-biztonságos állapotban van; a váltó P vagy üres állásban, a rögzítőfék
-behúzva.</li>
-<li>Csatlakoztasd a rendszertesztert, és azonosítsd a járművet.</li>
-<li>Válaszd ki a megfelelő vezérlőegységet, majd a beavatkozó teszt
-funkciót.</li>
-<li>Olvasd el a teszter figyelmeztetéseit; a motortérben forgó, forró
-vagy elektromos részek közelében légy különösen óvatos.</li>
-<li>Indítsd el a tesztet, és figyeld a működést: hallható, látható vagy
-mérhető választ kell kapnod.</li>
-<li>Ha a beavatkozó nem működik, ellenőrizd a tápfeszültséget, a
-testelést, a vezérlőjelet és a mechanikus részt.</li>
-<li>A tesztet zárd le, majd töröld az esetlegesen indukált
-hibakódokat.</li>
-</ol>
-<p>Az <strong>alapbeállítás</strong> (basic setting) a vezérlőegység
-referenciaértékeinek újratanítása. Például fojtószeleptisztítás után a
-fojtószelep alaphelyzetét újra kell tanítani, mert a vezérlő a régi,
-bedugult állapothoz igazított értékeket tárolta. Az
-<strong>adaptáció</strong> hasonló, de szélesebb körű: a
-lambda-szabályozás, a kopogásérzékelő-küszöbök, az alapjárati
-levegőmennyiség, sőt egyes automata váltók kapcsolási nyomatékai is
-adaptív értékeket használnak. Az adaptációt mindig a gyártói feltételek
-mellett kell elvégezni: jellemzően bemelegedett motor, zárt fojtószelep,
-üres állás, meghatározott fordulatszám és fogyasztó-lekapcsolt állapot
-szükséges.</p>
-<p>A <strong>kódolás</strong> során a teszterrel megváltoztatunk egy
-beállítást, például az új akkumulátor típusát és kapacitását, a
-felszerelt gumiabroncs-méretet, a nappali menetfény funkciót vagy a
-komfortrendszer viselkedését. A kódolás előtt mindig dokumentálni kell a
-régi beállítást, hogy szükség esetén visszaállítható legyen. A
-<strong>programozás</strong> – a vezérlőegység flash-memóriájának
-újraírása – rendszerint úgynevezett pass-thru eszközzel vagy gyári
-teszterrel történik. A programozás közben a tápfeszültségnek stabilnak
-kell lennie; a hirtelen feszültség-kiesés a vezérlőegységet véglegesen
-károsíthatja.</p>
-<p><strong>Figyelem.</strong> Programozás és kódolás előtt mindig
-csatlakoztassunk megfelelő, a gyártó által előírt
-tápfeszültség-fenntartó töltőt az akkumulátorhoz. A programozás idejére
-tilos a gyújtást kikapcsolni, a diagnosztikai csatlakozót bontani, és
-nagy fogyasztókat (ventilátor, fűtés, világítás) be- vagy kikapcsolni,
-mert a kommunikációs hiba a vezérlőegység károsodásához vezethet.</p>
-<h3 data-number="37.3.7"
-id="a-fedélzeti-diagnosztika-áramkörvizsgálata-párhuzamos-és-periféria-diagnosztika"><span
-class="header-section-number">37.3.7</span> A fedélzeti diagnosztika
-áramkörvizsgálata, párhuzamos és periféria-diagnosztika</h3>
-<p>A soros diagnosztika korlátja, hogy mindent a vezérlőegység „szemén”
-keresztül látunk. Ha egy érzékelő jele hibás, a teszteren megjelenő
-érték is hibás lehet, de nem tudjuk megmondani, hogy a hiba a jeladóban,
-a vezetékben vagy a vezérlőben van. Ilyenkor a fedélzeti diagnosztika
-áramkörvizsgálata, a párhuzamos vagy a periféria-diagnosztika segít.</p>
-<p>A <strong>párhuzamos diagnosztika</strong> leggyakoribb eszköze a
-kitörőbox, amelyet a vezérlőegység és a kábelköteg közé csatlakoztatunk.
-A doboz minden érintkezőt kivezet egy mérőpontra, így a csatlakozó
-megbontása nélkül mérhetünk feszültséget, ellenállást vagy jelalakot,
-sőt egyes méréseknél a jelet a vezérlő felől is elválaszthatjuk. A
-kitörőbox segítségével például egy hűtőfolyadék-hőmérséklet-érzékelő
-esetén azt is eldönthetjük, hogy a vezérlő által mutatott érték azért
-rossz, mert az érzékelő ellenállása hibás, vagy mert a testvezeték
-szakadt.</p>
-<p>A <strong>periféria-diagnosztika</strong> során a vizsgált alkatrészt
-közvetlenül, a jármű gyári csatlakozójánál mérjük. Például egy induktív
-főtengely-jeladó szinuszos jelét oszcilloszkóppal a jeladó csatlakozóján
-ellenőrizzük; egy injektor esetén a vezérlőimpulzus hosszát és alakját
-multiméterrel vagy oszcilloszkóppal követjük; egy hűtőventilátor motort
-közvetlen táplálással működtetünk a vezérlőegység megkerülésével.</p>
-<p><strong>Továbbvitt eredmény.</strong> A rendszerteszter élő adatainak
-értelmezése – különösen az üzemanyag-korrekció, a légtömeg, a lambda- és
-hőmérséklet-értékek – közvetlenül szükséges a <a
-href="au136.html">Dízeldiagnosztika: adagolás, common rail, PDE és
-EDC</a>, a <a href="au137.html">Levegőellátás, kipufogórendszer,
-turbófeltöltő és fogyasztásmérés diagnosztikája</a>, valamint a <a
-href="au144.html">Jeladók és beavatkozók vizsgálata multiméterrel és
-oszcilloszkóppal</a> alfejezetekben, ahol ugyanezeket a paramétereket
-már célzottan, az adott rendszerre alkalmazva elemezzük.</p>
-<h3 data-number="37.3.8" id="kidolgozott-példák"><span
-class="header-section-number">37.3.8</span> Kidolgozott példák</h3>
-<h4 data-number="37.3.8.1"
-id="példa-1-korrigált-befecskendezési-idő"><span
-class="header-section-number">37.3.8.1</span> Példa 1: korrigált
-befecskendezési idő</h4>
-<p><strong>Számítás.</strong> Adott: egy motor alap befecskendezési
-ideje egy üres üzemi pontban
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext mathvariant="normal">alap</mtext></msub><mo>=</mo><mn>2</mn><mo>,</mo><mn>50</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext></mrow><annotation encoding="application/x-tex">t_{\text{alap}} = 2{,}50\ \text{ms}</annotation></semantics></math>.
-Az élő adatban a rövid távú korrekció
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">STFT</mtext><mo>=</mo><mi>+</mi><mn>8</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\text{STFT} = +8\%</annotation></semantics></math>,
-a hosszú távú korrekció
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">LTFT</mtext><mo>=</mo><mi>+</mi><mn>12</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\text{LTFT} = +12\%</annotation></semantics></math>.
-Keresett: a tényleges befecskendezési idő.</p>
-<p>Képlet:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext mathvariant="normal">bef</mtext></msub><mo>=</mo><msub><mi>t</mi><mtext mathvariant="normal">alap</mtext></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><mtext mathvariant="normal">STFT</mtext><mrow><mn>100</mn><mi>%</mi></mrow></mfrac><mo>+</mo><mfrac><mtext mathvariant="normal">LTFT</mtext><mrow><mn>100</mn><mi>%</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">t_{\text{bef}} = t_{\text{alap}} \left(1 + \frac{\text{STFT}}{100\%} + \frac{\text{LTFT}}{100\%}\right).</annotation></semantics></math></p>
-<p>Behelyettesítés:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext mathvariant="normal">bef</mtext></msub><mo>=</mo><mn>2</mn><mo>,</mo><mn>50</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>08</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>12</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>2</mn><mo>,</mo><mn>50</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext><mo>⋅</mo><mn>1</mn><mo>,</mo><mn>20</mn><mo>=</mo><mn>3</mn><mo>,</mo><mn>00</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">t_{\text{bef}} = 2{,}50\ \text{ms} \left(1 + 0{,}08 + 0{,}12\right) = 2{,}50\ \text{ms} \cdot 1{,}20 = 3{,}00\ \text{ms}.</annotation></semantics></math></p>
-<p>Ellenőrzés: a
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>20</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+20\%</annotation></semantics></math>-os
-összes korrekció miatt a befecskendezési időnek valóban
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">20\%</annotation></semantics></math>-kal
-nagyobbnak kell lennie:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn><mo>⋅</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>=</mo><mn>3</mn><mo>,</mo><mn>0</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext></mrow><annotation encoding="application/x-tex">2{,}5 \cdot 1{,}2 = 3{,}0\ \text{ms}</annotation></semantics></math>,
-tehát az eredmény helyes. ∎</p>
-<h4 data-number="37.3.8.2" id="példa-2-hengerenkénti-légtömeg"><span
-class="header-section-number">37.3.8.2</span> Példa 2: hengerenkénti
-légtömeg</h4>
-<p><strong>Számítás.</strong> Adott: a légtömegmérő értéke alapjáraton
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>m</mi><mo accent="true">̇</mo></mover><mtext mathvariant="normal">levegő</mtext></msub><mo>=</mo><mn>3</mn><mo>,</mo><mn>0</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">\dot m_{\text{levegő}} = 3{,}0\ \text{g/s}</annotation></semantics></math>,
-a fordulatszám
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>800</mn><mspace width="0.222em"></mspace><mn>1</mn><mi>/</mi><mtext mathvariant="normal">min</mtext></mrow><annotation encoding="application/x-tex">n = 800\ 1/\text{min}</annotation></semantics></math>,
-a hengerszám
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">i = 4</annotation></semantics></math>.
-Keresett: egy henger szívóütemére jutó átlagos légtömeg.</p>
-<p>Képlet:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mtext mathvariant="normal">henger</mtext></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mo>⋅</mo><mn>60</mn><mspace width="0.167em"></mspace><msub><mover><mi>m</mi><mo accent="true">̇</mo></mover><mtext mathvariant="normal">levegő</mtext></msub></mrow><mrow><mi>i</mi><mspace width="0.167em"></mspace><mi>n</mi></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">m_{\text{henger}} = \frac{2 \cdot 60 \, \dot m_{\text{levegő}}}{i \, n},</annotation></semantics></math></p>
-<p>mert négyütemű motornál két fordulat alatt mind a négy henger szív,
-és a nevezőben a hengerszám és a percben megadott fordulatszám
-szerepel.</p>
-<p>Behelyettesítés:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mtext mathvariant="normal">henger</mtext></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mo>⋅</mo><mn>60</mn><mo>⋅</mo><mn>3</mn><mo>,</mo><mn>0</mn></mrow><mrow><mn>4</mn><mo>⋅</mo><mn>800</mn></mrow></mfrac><mo>=</mo><mfrac><mn>360</mn><mn>3200</mn></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mn>1125</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">m_{\text{henger}} = \frac{2 \cdot 60 \cdot 3{,}0}{4 \cdot 800} = \frac{360}{3200} = 0{,}1125\ \text{g}.</annotation></semantics></math></p>
-<p>Ellenőrzés: a motor 800 1/min fordulatszám mellett másodpercenként
-13,33 fordulatot tesz meg; ez hengerenként 6,67 szívóütem/s, a négy
-hengerre összesen 26,7 szívóütem/s. A
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>,</mo><mn>0</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">3{,}0\ \text{g/s}</annotation></semantics></math>
-légtömeg elosztva 26,7 szívóütemmel
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>112</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g</mtext></mrow><annotation encoding="application/x-tex">0{,}112\ \text{g}</annotation></semantics></math>
-hengerenként, tehát az eredmény nagyságrendileg helyes. ∎</p>
-<h3 data-number="37.3.9" id="minőségellenőrzés"><span
-class="header-section-number">37.3.9</span> Minőségellenőrzés</h3>
-<p>A rendszerteszteres mérést mindig hasonlítsuk a gyártói diagnosztikai
-adatokhoz, és lehetőleg egy ismert jó jármű azonos üzemállapotban mért
-értékeihez. Az alábbi ellenőrzőlista segít:</p>
-<ol type="1">
-<li>A teszter kommunikál-e minden érintett vezérlőegységgel?</li>
-<li>Vannak-e tárolt, függőben lévő vagy állandó hibakódok?</li>
-<li>A fagyasztott keretadat milyen üzemállapotban keletkezett?</li>
-<li>A hűtőfolyadék-hőmérséklet elérte-e az üzemi tartományt?</li>
-<li>A STFT és LTFT együttes értéke a megengedett sávban van-e?</li>
-<li>A légtömeg, a fojtószelepállás és a lambda-érték követi-e az
-üzemállapot-változást?</li>
-<li>A beavatkozó teszt eredménye megfelel-e az elvárt reakciónak?</li>
-<li>Az adaptáció vagy alapbeállítás után a tanult értékek visszatértek-e
-a normál tartományba?</li>
-</ol>
-<h3 data-number="37.3.10" id="valós-életbeli-alkalmazás"><span
-class="header-section-number">37.3.10</span> Valós életbeli
+<p>Az értékek tanulási példák (ellenőrizendő: gyártói adat / hatályos
+előírás).</p>
+<p>A beállítást mindig a mérési eredmények és a szemrevételezés
+együttese alapján kell megtervezni. Ha például a jobb első kerékdőlés
+jelentősen eltér, de a bal első kerékdőlés jó, akkor először a jobb
+oldali lengőkar, szilent, gömbcsukló és rugó állapotát kell ellenőrizni.
+Az utánállítás ugyanis a sérült alkatrész cseréje nélkül nem tartja meg
+a beállított értéket; ezt a munkafolyamatot a <a
+href="au151.html">Futómű és kormány szerelése: kerékcsapágy, szilent,
+gömbcsukló, rugó, lengéscsillapító, kormánymű</a> alfejezetben
+részletesen tárgyaljuk.</p>
+<p>Az ADAS-kalibrálás kapcsolata a futóműbeméréshez akkor lép fel, ha a
+beállítás, a futóműalkatrész-csere vagy a kormányszög-érzékelő
+nullpontjának változása megváltoztatja a jármű egyenesfutási jellemzőit.
+Ilyenkor a gyártó gyakran előírja az elülső kamera, a radar, illetve a
+kormányszög-érzékelő kalibrálását is, mert a vezetőtámogató rendszer a
+jármű geometriájára vonatkoztatva dönt. A kalibrálás részleteit a <a
+href="au117.html">Vezetőtámogató rendszerek és kalibrálásuk</a>
+alfejezetben tárgyaljuk; itt elég annyi, hogy a futóműbemérési
+jegyzőkönyv és a jármű tényleges geometriai szimmetriája bemenő adat az
+ADAS-kalibráláshoz.</p>
+<p>A mérési folyamatot áttekintő lépéssor:</p>
+<figure>
+<img src="assets/au134-diagram-1.png"
+alt="Futóműbemérés munkamenete - Szemléltető folyamat; a tényleges sorrendet a mérőberendezés és a gyártói utasítás határozza meg." />
+<figcaption aria-hidden="true">Futóműbemérés munkamenete - Szemléltető
+folyamat; a tényleges sorrendet a mérőberendezés és a gyártói utasítás
+határozza meg.</figcaption>
+</figure>
+<p>Az ábra nélkül is követhető: a jármű előkészítése után a mérőfejeket
+fel kell helyezni, a tárcsaütést kompenzálni kell, a mérést el kell
+végezni, majd a hibás alkatrészek cseréje és a beállítás után a járművet
+újra mérni kell, végül a munkát jegyzőkönyvvel és próbaúttal zárjuk.</p>
+<h3 data-number="38.1.5" id="kidolgozott-példák"><span
+class="header-section-number">38.1.5</span> Kidolgozott példák</h3>
+<p><strong>Példa. Kerékösszetartás átszámítása.</strong> Adott egy
+futóműbemérési jegyzőkönyv, amelyen a gyártói megadott teljes első
+kerékösszetartás
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>10</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">0^{\circ}10&#39;</annotation></semantics></math>,
+a mérőperem-átmérő
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mn>381</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">D=381\,\text{mm}</annotation></semantics></math>.
+Számítsa át a szögértéket milliméterre a mérőperemnél.</p>
+<p><strong>Megoldás.</strong><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>10</mn><mo>′</mo></msup><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>1667</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\delta = 0^{\circ}10&#39; = 0{,}1667^{\circ}</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>1667</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>002909</mn></mrow><annotation encoding="application/x-tex">\tan(0{,}1667^{\circ}) = 0{,}002909</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>D</mi><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mi>δ</mi><mo>=</mo><mn>381</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>002909</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>11</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">s = D \cdot \tan\delta = 381\,\text{mm} \cdot 0{,}002909 = 1{,}11\,\text{mm}</annotation></semantics></math><br />
+Tehát a gyártói összetartás ezen a mérőperemen körülbelül
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">1{,}1\,\text{mm}</annotation></semantics></math>.
+Ugyanezt a szöget nagyobb, 406 mm-es mérőperemre átszámítva
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>18</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">1{,}18\,\text{mm}</annotation></semantics></math>
+adódna; ezért a mm-értéket önmagában nem használjuk. ∎</p>
+<p><strong>Példa. Tolószög hatása az első tengelynél.</strong> Egy jármű
+mérési lapján a tolószög
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>30</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\theta = 0{,}30^{\circ}</annotation></semantics></math>,
+a tengelytáv
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mn>2700</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">L = 2700\,\text{mm}</annotation></semantics></math>.
+Kérdés, mekkora oldalirányú eltérést mutat az első tengely magasságában
+a geometriai menetirány a szimmetriatengelyhez képest.</p>
+<p><strong>Megoldás.</strong><br />
+Az oldalirányú eltérés közelítőleg:<br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>y</mi><mo>=</mo><mi>L</mi><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mi>θ</mi></mrow><annotation encoding="application/x-tex">\Delta y = L \cdot \tan\theta</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>y</mi><mo>=</mo><mn>2700</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>30</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta y = 2700\,\text{mm} \cdot \tan(0{,}30^{\circ})</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>30</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>005236</mn></mrow><annotation encoding="application/x-tex">\tan(0{,}30^{\circ}) = 0{,}005236</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>y</mi><mo>=</mo><mn>2700</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>005236</mn><mo>=</mo><mn>14</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">\Delta y = 2700\,\text{mm} \cdot 0{,}005236 = 14{,}1\,\text{mm}</annotation></semantics></math><br />
+A geometriai menetirány tehát az első tengely magasságában kb. 14 mm-rel
+tér el a szimmetriatengelytől; a jármű enyhén ferdén halad, ezért
+egyenes menetben a kormányt el kell fordítani. Ez jól magyarázza a ferde
+kormányállást: az első kerekeket a geometriai menetirányhoz kell
+igazítani, miközben a vezető a karosszéria hossztengelyét próbálja az
+úthoz tartani. ∎</p>
+<h3 data-number="38.1.6" id="minőségellenőrzés"><span
+class="header-section-number">38.1.6</span> Minőségellenőrzés</h3>
+<p>A futóműbemérés minőségellenőrzése akkor megbízható, ha a
+következőket ellenőriztük:</p>
+<ul>
+<li>A jármű azonosítása és a mérőberendezés adatbázisában szereplő
+típus, alvázszám, motor- és felszereltségi kód egyezik-e a gyártói
+mérési értékekkel.</li>
+<li>A gumiabroncsnyomás hideg, a méretek azonosak, a futófelület
+egyenletes; a kerékcsavarok a gyártói nyomatékkal meghúzva.</li>
+<li>A futómű alkatrészein nincs szabad holtjáték, repedt szilent,
+elgörbült alkatrész vagy szivárgó lengéscsillapító.</li>
+<li>A mérőfejek és adapterek tiszták, károsodásmentesek; a
+keréktárcsaütés-kompenzáció lefutott.</li>
+<li>A mérés után a kiértékelő lapon a szögértékeket és nemcsak a mm-ben
+kifejezett értékeket hasonlítjuk a gyártó tűrésmezőjéhez.</li>
+<li>A beállítást követően a járművet újra mérték; a rögzítőelemeket a
+gyártói nyomatékra húzták.</li>
+<li>Próbaút során egyenes úton nincs félrehúzás, a kormány középállásban
+áll, és az ESP/ADAS-rendszer nem jelez hibát.</li>
+</ul>
+<p><strong>Előírás.</strong> A futóműbemérés mérendő és beállítandó
+értékeit a járműgyártó adatbázisa határozza meg. A beállítás csak a
+gyártói tűrésmezőkön belül tekinthető megfelelőnek. A mérőberendezést a
+gyártó utasítása szerint kell kalibrálni, és a mérési munkalapot a
+járműadatokkal, a mért értékekkel és az elvégzett javításokkal együtt
+meg kell őrizni (ellenőrizendő: aktuális gyártói adat).</p>
+<h3 data-number="38.1.7" id="valós-életbeli-alkalmazás"><span
+class="header-section-number">38.1.7</span> Valós életbeli
 alkalmazás</h3>
-<p><strong>Hibakeresési eset.</strong> Egy 1,8 literes szívó
-benzinmotoros autó ügyfélpanasza: alapjáraton enyhe remegés, a
-fogyasztás megnőtt, hibakód nincs. A rendszerteszter élő adatai a
-következőket mutatják: STFT
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>22</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+22\%</annotation></semantics></math>,
-LTFT
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>18</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+18\%</annotation></semantics></math>,
-légtömeg alapjáraton
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>1</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">2{,}1\ \text{g/s}</annotation></semantics></math>,
-keskeny sávú lambda feszültség
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>15</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">0{,}15\ \text{V}</annotation></semantics></math>,
-hűtőfolyadék-hőmérséklet
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>88</mn><mspace width="0.222em"></mspace><msup><mrow></mrow><mo>∘</mo></msup><mtext mathvariant="normal">C</mtext></mrow><annotation encoding="application/x-tex">88\ {}^{\circ}\text{C}</annotation></semantics></math>,
-fojtószelepállás
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">3\%</annotation></semantics></math>.
-A teszter nem tárol hibakódot.</p>
-<p><strong>Hipotézis.</strong> A pozitív üzemanyag-korrekció azt
-jelenti, hogy a motor szegény keveréket lát, és a vezérlő dúsítással
-próbálja kompenzálni. Az alacsony légtömeg és a szinte folyamatosan
-szegény lambda arra utal, hogy a levegő egy része a légtömegmérő
-megkerülésével jut a szívócsőbe – tehát szívócső-szivárgás (állevegő)
-valószínű.</p>
-<p><strong>Mérés és ok.</strong> A szivárgást elsősorban füstgenerátoros
-szivárgásvizsgálóval keressük, leállított motoron: a szívórendszert
-enyhe túlnyomással füsttel töltjük, és a füst a résen távozik. Ha a
-gyártó spray-s vizsgálatot enged, csak erre a célra gyártott, nem
-gyúlékony vagy a gyártó által jóváhagyott szert szabad használni, kis
-adagban, forró kipufogóelemektől és szikraforrástól távol, kéznél lévő
-tűzoltó készülékkel (ellenőrizendő: gyártói előírás); az éghető permet a
-forró kipufogócsonkon, gyújtótekercsnél vagy a generátornál
-meggyulladhat. A célzott vizsgálat során a fordulatszám és a
-lambda-érték megváltozik a szívócsőtömítés közelében. A megbontott
-tömítésen repedés látható. A szivárgáson beáramló állevegő miatt az ECU
-kevesebb befecskendezett üzemanyagot számított, de a lambdaszonda a
-szegény keveréket érzékelte, ezért folyamatosan pozitív korrekcióval
-dolgozott.</p>
-<p><strong>Javítás és ellenőrzés.</strong> A sérült tömítést gyártói
-előírás szerint kicseréljük, a szívócsövet ellenőrzött nyomatékkal
-rögzítjük. A javítás után a teszter élő adatai: STFT
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>3</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+3\%</annotation></semantics></math>,
-LTFT
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>4</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+4\%</annotation></semantics></math>,
-légtömeg alapjáraton
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>,</mo><mn>2</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">3{,}2\ \text{g/s}</annotation></semantics></math>,
-a keskeny sávú lambda feszültség váltakozik
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">0{,}3</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>7</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">V</mtext></mrow><annotation encoding="application/x-tex">0{,}7\ \text{V}</annotation></semantics></math>
-között. A hibakód-állapotok törlése után a readiness monitorok sikeresen
-lezárnak. ∎</p>
-<h3 data-number="37.3.11" id="gyakorlati-útmutató"><span
-class="header-section-number">37.3.11</span> Gyakorlati útmutató</h3>
+<p><strong>Valós eset.</strong> Egy középkategóriás személyautó balra
+húz, a kormánykerék pedig egyenes menethez semleges helyett 5–10 fokkal
+jobbra áll. Az ügyfél szerint a gumiabroncsok újak, ezért „nem lehet
+abroncshiba”.</p>
+<p>A futóműbemérés során a tolószög
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>35</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\theta = 0{,}35^{\circ}</annotation></semantics></math>,
+az első kerékösszetartás bal oldalon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>05</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">0{,}05^{\circ}</annotation></semantics></math>,
+jobb oldalon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>12</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">-0{,}12^{\circ}</annotation></semantics></math>,
+a jobb első kerékdőlés pedig
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msup><mn>1</mn><mo>∘</mo></msup><msup><mn>20</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">-1^{\circ}20&#39;</annotation></semantics></math>
+a gyártó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>30</mn><mo>′</mo></msup><mo>±</mo><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>30</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">-0^{\circ}30&#39; \pm 0^{\circ}30&#39;</annotation></semantics></math>
+tűrésével szemben (ellenőrizendő gyártói érték). A szerelő nem azonnal
+állít, hanem szemrevételezni kezd. A jobb első lengőkar alsó szilent
+gumija kilépett, a lengőkar enyhén elhajlott, a jobb hátsó keréknél
+pedig a kerékcsapágyban enyhe holtjáték érezhető.</p>
+<p>A diagnosztikai lánc a következő:</p>
+<ol type="1">
+<li><strong>Tünet:</strong> balra húz, ferde kormány, jobb első abroncs
+belső kopása.</li>
+<li><strong>Hipotézis:</strong> a jobb első kerékdőlés és a hátsó
+tengely tolószöge miatt a jármű geometriai menetiránya eltér a
+szimmetriatengelytől; az első kerékösszetartás hibája tovább növeli a
+húzást.</li>
+<li><strong>Mérés:</strong> futóműbemérő padon ellenőrzött szögértékek
+és holtjáték-vizsgálat.</li>
+<li><strong>Ok:</strong> elhajlott jobb első lengőkar, sérült szilent,
+kopott hátsó kerékcsapágy; ezek közös oka nagyobb útpadka-ütés
+lehetett.</li>
+<li><strong>Javítás:</strong> a sérült alkatrészek cseréje, majd új
+futóműbemérés, a kerékösszetartás és a hátsó tengely beállítása a
+gyártói tűrésmezőn belülre.</li>
+<li><strong>Ellenőrzés:</strong> a mérési lap már a tűrésmezőn belül
+van, próbaúton a kormány középállásban, egyenes pályán nincs félrehúzás,
+az abroncskopás újraindulva nem fokozódik.</li>
+<li><strong>Megelőzés:</strong> az ütközésre utaló mérési értékeknél
+mindig teljes futómű-ellenőrzést kell végezni, nemcsak beállítani.</li>
+</ol>
+<h3 data-number="38.1.8" id="gyakorlati-útmutató"><span
+class="header-section-number">38.1.8</span> Gyakorlati útmutató</h3>
+<p>A következő munkalap a futóműbemérés előkészítését és a mérési
+folyamatot szemlélteti tanműhelyi környezetben.</p>
+<p><strong>Cél:</strong> a kerékbeállítási és tengelyhelyzet-értékek
+mérése, kiértékelése, majd a szükséges beállítás és ellenőrzés
+elvégzése.</p>
+<p><strong>Jármű- és adatazonosítás:</strong> rendszám, alvázszám,
+típus, motorszerkezet, felszereltségi kód, gyártói mérési
+adatbázis-verzió, futómű- és gumiméret. Az adatokat a munkalapon
+rögzíteni kell.</p>
+<p><strong>Szükséges szerszámok és mérőeszközök:</strong> futóműbemérő
+mérőplatform, mérőfejek/adapterek, nyomatékkulcs, kézi nyomásmérő,
+fékpedál-rögzítő, kormányrögzítő, emelő és bakok, tolómérő vagy
+hézagmérő a szemrevételezéshez, diagnosztikai rendszerteszter az ESP- és
+kormányszög-érzékelő ellenőrzéséhez, ADAS-kalibráló eszközök, ha a
+gyártó előírja.</p>
+<p><strong>Anyagok:</strong> megfelelő rögzítőelemek a gyártói előírás
+szerint (ahol a gyártó kéri, új csavaranyagok), tisztító- és
+zsírtalanító anyagok.</p>
 <p><strong>Biztonsági korlát.</strong> A feladat tanműhelyi környezetre,
 oktató felügyeletére és a gyártói javítási utasítás betartására
 vonatkozik; a megadott értékek tanulási példák.</p>
-<p><strong>Cél:</strong> rendszerteszter csatlakoztatása, élő adatok
-értelmezése és alapbeállítás futtatása egy benzines motoron.</p>
-<p><strong>Jármű- és adatazonosítás:</strong> rögzítsd a VIN-számot, a
-motorszámot, a jármű típusát és évjáratát, a futott kilométert, valamint
-a vezérlőegység szoftverazonosítóját.</p>
-<p><strong>Szükséges szerszámok és mérőeszközök:</strong>
-rendszerteszter, járműspecifikus diagnosztikai csatlakozó,
-akkumulátor-töltő vagy tápegység (a gyártói előírás szerint), biztonsági
-védőfelszerelés.</p>
-<p><strong>Munkavédelmi és környezetvédelmi lépések:</strong> a jármű
-rögzítése rögzítőfékkel, a váltó P vagy üres állásban; a motortérben
-forgó és forró részek elkerülése; a kipufogógáz elvezetése zárt térben;
-a keletkező adatokat digitálisan, nem papíron dokumentáljuk.</p>
-<p><strong>Számozott munkalépések:</strong></p>
+<p><strong>Figyelem.</strong> Csak kocsiemelővel tartott jármű alá
+bemenni tilos; az alváz alatti munkát a gyártói emelési pontokon
+elhelyezett bakokkal kell megtámasztani. A mérőplatform mozgó részei
+között a kéz beszorulása ellen kesztyűt és odafigyelést igényel; a
+kerekek elforgatásakor a mérőfejeket és a kezet a tárcsaperemtől távol
+kell tartani.</p>
+<figure id="fig-au134-3">
+<div class="fig-interactive"><iframe src="figures/html/au134-3.html" title="Az összetartás beállítása: rögzített kormány, az ellenanya lazítása, a kormányösszekötő forgatása a kijelzőt figyelve, majd az anya meghúzása és a harang rögzítése." loading="lazy" style="width:100%;border:0;height:480px"></iframe><noscript><img src="figures/img/au134-3.png" style="width:95.0%"
+alt="Az összetartás beállítása: rögzített kormány, az ellenanya lazítása, a kormányösszekötő forgatása a kijelzőt figyelve, majd az anya meghúzása és a harang rögzítése." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/au134-3.png" style="width:95.0%"
+alt="Az összetartás beállítása: rögzített kormány, az ellenanya lazítása, a kormányösszekötő forgatása a kijelzőt figyelve, majd az anya meghúzása és a harang rögzítése." /></details></div>
+<figcaption>Az összetartás beállítása a kormányösszekötőn – képsor
+(sematikus vonalrajz)</figcaption>
+</figure>
+<p>A képsor a 10. munkalépés beállítási fogását mutatja: (1) a
+kormánykerék vízszintes középhelyzetben rögzítve; (2) a külső gömbfej
+ellenanyáját két kulccsal lazítjuk (az egyik a gömbfejet tartja), a
+gumiharang külső bilincsét oldjuk; (3) a kormányösszekötőt a laposainál
+forgatjuk, a kijelzőt figyelve, a gyártói tűrésmezőbe; (4) az ellenanyát
+nyomatékkulccsal meghúzzuk (gyártói adat), a bilincset visszahelyezzük,
+ellenőrző mérést végzünk. Ha csak az egyik oldalon állítunk, a
+kormánykerék egyenes menetben ferdén áll.</p>
+<p><strong>Munkalépések:</strong></p>
 <ol type="1">
-<li>Kapcsold le a gyújtást, majd csatlakoztasd a tesztert a
-diagnosztikai csatlakozóhoz.</li>
-<li>Kapcsold be a gyújtást, de a motort ne indítsd el.</li>
-<li>A teszteren válaszd ki a járművet, és olvasd ki a hibakódokat minden
-vezérlőegységből.</li>
-<li>Dokumentáld a hibakódokat és a fagyasztott keretadatokat.</li>
-<li>Indítsd be a motort, és várd meg az üzemi hőmérsékletet.</li>
-<li>Válaszd ki az élő adatokat: STFT, LTFT, légtömeg, lambda,
-hűtőfolyadék-hőmérséklet, fojtószelepállás.</li>
-<li>Rögzítsd az értékeket alapjáraton, majd finoman emeld a
-fordulatszámot 2500–3000 1/min értékre, és újra rögzíts.</li>
-<li>Hasonlítsd össze az értékeket a gyártói diagnosztikai adatokkal;
-eltérés esetén állíts fel hipotézist.</li>
-<li>Végezd el a szükséges beavatkozó tesztet; a működést mindig
-ellenőrizd közvetlenül is.</li>
-<li>Ha szükséges, futtasd az alapbeállítást vagy az adaptációt a gyártói
-feltételek szerint.</li>
-<li>A javítás után töröld a hibakódokat, és végezz próbautat.</li>
-<li>Ellenőrizd a readiness monitorok állapotát, és a munkalapon
-dokumentáld az eredményeket.</li>
+<li>Ellenőrizze a jármű azonosító adatait, és válassza ki a megfelelő
+mérési programot.</li>
+<li>Állítsa a járművet a mérőplatformra; rögzítse elgurulás ellen.</li>
+<li>Ellenőrizze hidegen a gumiabroncsnyomást, a méretet, a
+gumiabroncs-oldalfalon lévő jelöléseket és a futófelület állapotát; a
+hiányzó vagy eltérő keréknél javítson, mielőtt mérne.</li>
+<li>Szemrevételezéssel és holtjáték-vizsgálattal keresse a kopott,
+repedt vagy elhajlott futóműalkatrészeket; a hibás alkatrészt cserélje,
+mielőtt a beállítási munkát elvégezné.</li>
+<li>Ülepítse a futóművet (a karosszéria megfelelő lengetése, gurítás),
+majd ellenőrizze a gyártó által előírt kerékív-magasságot
+(ellenőrizendő: gyártói eljárás), mert a rugózási magasság a kerékdőlést
+és az összetartást közvetlenül befolyásolja.</li>
+<li>Helyezze fel a mérőfejeket a keréktárcsa peremére a gyártó
+adaptereivel; ügyeljen a tiszta felfekvő felületre.</li>
+<li>Rögzítse a kormányt középállásban; a rögzítőféket a mérőberendezés
+utasítása szerint kezelje. A fékpedál-rögzítőt még ne helyezze fel: a
+keréktárcsaütés-kompenzációhoz a kereket el kell forgatni
+(gurítani).</li>
+<li>Futtassa le a mérési programot; a keréktárcsaütés-kompenzációt
+végezze el a mérőberendezés utasítása szerint, majd a kormánykitéréses
+(utánfutás-, csapterpesztés-) mérés előtt, a kompenzáció UTÁN helyezze
+fel a fékpedál-rögzítőt.</li>
+<li>Olvassa le és értékelje a mérési lapot; hasonlítsa a szögértékeket a
+gyártói tűrésmezőhöz.</li>
+<li>A szükséges alkatrészcsere után végezze el a beállítást, majd mérje
+meg újra; a rögzítőelemeket a gyártói nyomatékra húzza.</li>
+<li>Készítsen jegyzőkönyvet a mért értékekről, a cserélt alkatrészekről
+és a beállítási értékekről; végezzen próbautat, és szükség esetén
+ADAS-kalibrálást.</li>
 </ol>
-<h3 data-number="37.3.12" id="tipikus-hibák"><span
-class="header-section-number">37.3.12</span> Tipikus hibák</h3>
+<p><strong>Dokumentálás:</strong> munkalap, futóműbemérési jegyzőkönyv,
+szervizkönyv, a diagnosztikai tesztkészülék mentett adatai.</p>
+<h3 data-number="38.1.9"
+id="keréktárcsaütés-kompenzáció-és-mérés-eljárás"><span
+class="header-section-number">38.1.9</span> Keréktárcsaütés-kompenzáció
+és mérés – eljárás</h3>
+<figure id="fig-au134-2">
+<div class="fig-interactive"><iframe src="figures/html/au134-2.html" title="Futóműbemérő állás: a jármű első kerekei forgótányéron, a hátsók csúszólemezen állnak, a kerekeken célpontos befogók, a kormánykerék és a fékpedál rögzítve; betét: a keréktárcsaütés-kompenzáció lépései." loading="lazy" style="width:100%;border:0;height:620px"></iframe><noscript><img src="figures/img/au134-2.png" style="width:95.0%"
+alt="Futóműbemérő állás: a jármű első kerekei forgótányéron, a hátsók csúszólemezen állnak, a kerekeken célpontos befogók, a kormánykerék és a fékpedál rögzítve; betét: a keréktárcsaütés-kompenzáció lépései." /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/au134-2.png" style="width:95.0%"
+alt="Futóműbemérő állás: a jármű első kerekei forgótányéron, a hátsók csúszólemezen állnak, a kerekeken célpontos befogók, a kormánykerék és a fékpedál rögzítve; betét: a keréktárcsaütés-kompenzáció lépései." /></details></div>
+<figcaption>A futóműbemérő állás a járművel (sematikus
+vonalrajz)</figcaption>
+</figure>
+<p>Az ábrán a vízszintesre állított mérőplatformon (1) az első kerekek
+forgótányéron (2), a hátsók csúszólemezen (3) állnak, így beállításkor a
+kerék feszültség nélkül mozdulhat; a kerékbefogókon (4) lévő célpontokat
+a kamerás oszlop (5) figyeli; a kormánykerék-rögzítő (6) középállásban
+tartja a kormányt, a fékpedál-rögzítő (7) a kerekek elgurulását gátolja;
+a számítógép (8) a gyártói értékeket adja. A (c) betét a
+keréktárcsaütés-kompenzációt mutatja: a kereket a jelzett helyzetekbe
+forgatjuk és rögzítjük. A HTML-változatban az elemekre mutatva a nevük
+és a munkalépés jelenik meg.</p>
+<p><strong>Eljárás.</strong> A mérőrendszeren végrehajtott kompenzáció
+és mérés lépései:</p>
 <ol type="1">
-<li><p><strong>Hibakód törlése az ok feltárása nélkül.</strong> A
-szerelő gyorsan törli a hibakódot, hogy a MIL ne világítson, de a
-fagyasztott keretadatokat nem olvassa ki, így elveszíti a hiba
-keletkezési körülményeit. Helyes gyakorlat: előbb a fagyasztott keret,
-aztán az élő adat, és csak a javítás után törlés.</p></li>
-<li><p><strong>Az élő adatok nézése a normál tartomány ismerete
-nélkül.</strong> A teszter számokat mutat, de a szerelő nem tudja, hogy
-a
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>,</mo><mn>0</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">3{,}0\ \text{g/s}</annotation></semantics></math>
-légtömeg alapjáraton jó-e egy 2 literes motornak vagy sem. Minden mért
-értéket a gyártói diagnosztikai adathoz kell hasonlítani, nem önmagában
-nézni.</p></li>
-<li><p><strong>A beavatkozó teszt téves értelmezése.</strong> A teszter
-például azt írja, hogy az injektor tesztje „OK”, de a szerelő nem
-hallotta a kattanást, és a fordulatszám sem esett. A teszter csak a
-vezérlő parancsát jelzi, a valós működést a járművön is ellenőrizni
-kell.</p></li>
-<li><p><strong>Adaptáció futtatása hideg motoron.</strong> A gyártói
-feltételek közé tartozhat az üzemi hőmérséklet, a fogyasztók
-lekapcsolása és a meghatározott fordulatszám. Hideg motoron az adaptáció
-hibás alapértéket taníthat meg.</p></li>
-<li><p><strong>Programozás közben az akkumulátortöltő
-elhagyása.</strong> A feszültségesés megszakíthatja a flash-írást, és a
-vezérlőegység visszafordíthatatlanul károsodhat. Mindig a gyártó által
-előírt tápegységet használjuk.</p></li>
+<li>Ellenőrizze, hogy a mérőfejek és adapterek felfekvő felületei
+tiszták-e.</li>
+<li>Emelje a kereket a mérőplatform segítségével úgy, hogy a kerék
+szabadon elfordulhasson.</li>
+<li>Indítsa el a kompenzációs programot; forgassa a kereket a gép által
+jelzett szögbe, és rögzítse.</li>
+<li>Ismételje meg a forgatási pontokat a teljes tárcsakör mentén a
+mérőrendszer utasításai szerint.</li>
+<li>Engedje vissza a kereket a platformra; ellenőrizze, hogy a mérőfej
+továbbra is stabilan ül.</li>
+<li>Végezze el a mérést a program szerint, beleértve a kormány
+elforgatását a kormányzási tengely jellemzők meghatározásához.</li>
+<li>Ellenőrizze a kivetített mérési lap értékeit; ha bármely érték a
+mérési tartományon kívül esik vagy a mérőfej hiányos jelet ad, ismételje
+meg a kompenzációt.</li>
 </ol>
-<h3 data-number="37.3.13" id="önellenőrzés"><span
-class="header-section-number">37.3.13</span> Önellenőrzés</h3>
+<h3 data-number="38.1.10" id="tipikus-hibák"><span
+class="header-section-number">38.1.10</span> Tipikus hibák</h3>
+<p><strong>Hiba. Csak mm-ben ellenőrzött kerékösszetartás.</strong> A
+szerelő a gyártói adatban megadott mm-értéket használja annak ismerete
+nélkül, hogy az melyik mérőperem-átmérőre vonatkozik. Így hibás
+beállítást kaphat. A helyes gyakorlat: a szögértéket is ellenőrizni, és
+a mérőrendszer által megadott átmérő szerint dolgozni.</p>
+<p><strong>Hiba. Kopott alkatrész felett beállítás.</strong> Ha a
+lengőkar vagy a szilent holtjátéka miatt a kerékdőlés mérési értéke nem
+állandó, a futóműbemérő padon beállított érték terhelés alatt eláll.
+Ezért először a holtjátékot és az alkatrészek állapotát, majd magát a
+beállítást kell elvégezni.</p>
+<p><strong>Hiba. A keréktárcsaütés-kompenzáció kihagyása.</strong> A
+deformált tárcsa vagy a szennyezett felfekvés hamis kerékdőlési, illetve
+összetartási hibát mutathat; a szerelő ilyenkor olyan alkatrészt cserél,
+amely nem hibás. A kompenzálási lépést minden mérés előtt végre kell
+hajtani.</p>
+<p><strong>Hiba. Azonos oldalra húzó panasz vizsgálata a tolószög
+kiolvasása nélkül.</strong> A szerelő csak az első kerékösszetartást
+ellenőrzi, pedig a ferde kormányt gyakran a hátsó tengely tolószöge
+okozza. A mérési lap minden tengelyhelyzet-értékét egyszerre kell
+értékelni.</p>
+<h3 data-number="38.1.11" id="önellenőrzés"><span
+class="header-section-number">38.1.11</span> Önellenőrzés</h3>
 <ol type="1">
-<li><strong>Igaz vagy hamis?</strong> A pozitív üzemanyag-korrekció azt
-jelenti, hogy a motor dús keverékkel jár, ezért a vezérlő szegényít.
-Indokold röviden.</li>
-<li><strong>Mi a különbség a rövid és a hosszú távú üzemanyag-korrekció
-között?</strong></li>
-<li><strong>Miért nem elég a fedélzeti hibakód alapján azonnal cserélni
-egy érzékelőt?</strong></li>
-<li><strong>Mit jelent a párhuzamos diagnosztika?</strong></li>
-<li><strong>Miért tilos egy légzsákrendszer pirotechnikai elemének
-gyújtóellenállását hagyományos ellenállásmérővel mérni?</strong></li>
-<li><strong>Egy 1,6 literes szívó benzinmotor alapjáraton
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>8</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">1{,}8\ \text{g/s}</annotation></semantics></math>
-légtömeget mutat, a STFT
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>18</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+18\%</annotation></semantics></math>,
-az LTFT
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>25</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+25\%</annotation></semantics></math>.
-Mi a legvalószínűbb hiba?</strong> (A válaszokat az alfejezet végén
-találod.)</li>
+<li><p><strong>Igaz vagy hamis?</strong> A kerékösszetartás mm-ben
+megadott értéke független a mérőperem átmérőjétől. Válasz: hamis;
+indoklás:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>D</mi><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">s = D \cdot \tan\delta</annotation></semantics></math>.</p></li>
+<li><p>Mit jelent a tolószög?<br />
+Válasz: a szimmetriatengely és a geometriai menetirány közötti
+szög.</p></li>
+<li><p>Mennyi a kerékösszetartás mm-ben, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>10</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\delta = 0{,}10^{\circ}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mn>406</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">D = 406\,\text{mm}</annotation></semantics></math>?<br />
+Válasz:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>406</mn><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>10</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>71</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">406 \cdot \tan(0{,}10^{\circ}) = 0{,}71\,\text{mm}</annotation></semantics></math>.</p></li>
+<li><p>A mérési lapon a jobb első kerékdőlés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msup><mn>1</mn><mo>∘</mo></msup><msup><mn>20</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">-1^{\circ}20&#39;</annotation></semantics></math>,
+a bal első kerékdőlés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>20</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">-0^{\circ}20&#39;</annotation></semantics></math>.
+Melyik abroncs belső vagy külső éle kopik valószínűleg?<br />
+Válasz: a jobb első kerék túl negatív dőlése miatt a belső éle kopik
+jellemzően, ha a vezető nem ellenkompenzál.</p></li>
+<li><p>Miért kell a keréktárcsaütés-kompenzáció?<br />
+Válasz: mert a tárcsa nem tökéletes sík, és az ütése hamis szögértéket
+adna.</p></li>
+<li><p>Mikor kell ADAS-kalibrálás a futóműbemérés után?<br />
+Válasz: ha a jármű gyártója előírja, jellemzően olyan beállítás vagy
+alkatrészcsere után, amely az egyenesfutást vagy a kormányszög-érzékelő
+nullpontját befolyásolja.</p></li>
 </ol>
-<h3 data-number="37.3.14" id="feladatok"><span
-class="header-section-number">37.3.14</span> Feladatok</h3>
-<p><strong>1. feladat (A).</strong> Definiáld röviden a soros
-diagnosztikát, és sorolj fel három tipikus üzemmódot a fedélzeti
-diagnosztikából.</p>
-<p><strong>2. feladat (A).</strong> Számítsd ki a tényleges
-befecskendezési időt, ha az alapérték
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>,</mo><mn>00</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext></mrow><annotation encoding="application/x-tex">3{,}00\ \text{ms}</annotation></semantics></math>,
-a rövid távú korrekció
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>5</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-5\%</annotation></semantics></math>,
-a hosszú távú korrekció
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>8</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+8\%</annotation></semantics></math>.</p>
-<p><strong>3. feladat (B).</strong> Egy 2,0 literes, négyhengeres szívó
-benzinmotor alapjáraton
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>,</mo><mn>5</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">4{,}5\ \text{g/s}</annotation></semantics></math>
-légtömeget mutat 800 1/min fordulatszámon. A gyártói adat szerint
-alapjáraton
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">2{,}5</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>,</mo><mn>0</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">4{,}0\ \text{g/s}</annotation></semantics></math>
-az elvárt érték. Számítsd ki a hengerenkénti légtömeget, és értelmezd az
-eltérést.</p>
-<p><strong>4. feladat (B).</strong> A teszter élő adatai alapjáraton:
-STFT
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>18</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-18\%</annotation></semantics></math>,
-LTFT
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>15</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-15\%</annotation></semantics></math>,
-a fojtószelepállás
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">2\%</annotation></semantics></math>,
-a hűtőfolyadék-hőmérséklet
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>90</mn><mspace width="0.222em"></mspace><msup><mrow></mrow><mo>∘</mo></msup><mtext mathvariant="normal">C</mtext></mrow><annotation encoding="application/x-tex">90\ {}^{\circ}\text{C}</annotation></semantics></math>.
-A vezető panasza: erős üzemanyagszag, fekete füst a kipufogón. Milyen
-hiba irányába keresel, és miért?</p>
-<p><strong>5. feladat (C).</strong> Egy jármű akkumulátorcseréje után a
-start-stop rendszer nem működik. Milyen diagnosztikai lépéseket végzel a
-rendszerteszterrel? Indokold, miért lehet szükség kódolásra vagy
-regisztrálásra.</p>
-<p><strong>6. feladat (D).</strong> Adott hibakeresési helyzet: a
-motorellenőrző lámpa világít, a teszter P0171 (szegény keverék, 1. bank)
-hibakódot tárol. Az élő adatok: STFT
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>25</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+25\%</annotation></semantics></math>,
-LTFT
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>22</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+22\%</annotation></semantics></math>,
-légtömeg alapjáraton
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>9</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">1{,}9\ \text{g/s}</annotation></semantics></math>,
-lambda szélessávú
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>25</mn></mrow><annotation encoding="application/x-tex">1{,}25</annotation></semantics></math>.
-A beavatkozó teszt során az EGR-szelep működik, a fojtószelep tisztának
-látszik. Fogalmazz meg hipotézist, és írd le a megerősítéshez szükséges
-mérést.</p>
-<h3 data-number="37.3.15" id="megoldások"><span
-class="header-section-number">37.3.15</span> Megoldások</h3>
+<h3 data-number="38.1.12" id="feladatok"><span
+class="header-section-number">38.1.12</span> Feladatok</h3>
+<p><strong>1. feladat (A).</strong> Határozza meg a geometriai
+menetirány és a szimmetriatengely különbségét, és nevezze meg a köztük
+lévő szög nevét.</p>
+<p><strong>2. feladat (A).</strong> Adott
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mn>406</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">D=406\,\text{mm}</annotation></semantics></math>
+mérőperem-átmérő és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>12</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\delta = 0{,}12^{\circ}</annotation></semantics></math>
+kerékösszetartási szög. Számítsa ki a mm-ben kifejezett
+kerékösszetartást két tizedesjegyre.</p>
+<p><strong>3. feladat (B).</strong> Egy mérési lap szerint a hátsó
+tolószög
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>40</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">0{,}40^{\circ}</annotation></semantics></math>
+(a tűrés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>25</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\pm 0{,}25^{\circ}</annotation></semantics></math>),
+az első kerékösszetartás bal oldalon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>10</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">+0{,}10^{\circ}</annotation></semantics></math>,
+jobb oldalon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>10</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">+0{,}10^{\circ}</annotation></semantics></math>.
+A gumiabroncsok nyomása megfelelő, a futóműalkatrészek szemrevételezése
+nem mutat holtjátékot. Mi a legvalószínűbb tünet próbaúton, és
+miért?</p>
+<p><strong>4. feladat (B).</strong> Rakja sorrendbe a következő
+munkalépéseket, és indokolja a helyes sorrendet: a) mérőfejek
+felhelyezése, b) gumiabroncsnyomás ellenőrzése, c)
+keréktárcsaütés-kompenzáció, d) futómű-jegyzőkönyv kinyomtatása, e)
+kormány középállásba állítása, f) hiba- és
+holtjáték-szemrevételezés.</p>
+<p><strong>5. feladat (C).</strong> Egy jármű tengelytávja
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mn>2600</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">L=2600\,\text{mm}</annotation></semantics></math>,
+a mért tolószög
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>20</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\theta = 0{,}20^{\circ}</annotation></semantics></math>.
+Mekkora oldalirányú eltérést mutat az első tengely magasságában a
+geometriai menetirány a szimmetriatengelytől? Értelmezze, miért okozhat
+ez ferde kormányállást egyenes menetben.</p>
+<p><strong>6. feladat (D).</strong> Egy ügyfélautó balra húz, a kormány
+jobbra áll, és a bal első abroncs külső éle gyorsabban kopik. A mérési
+lap szerint a bal első kerékdőlés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><msup><mn>1</mn><mo>∘</mo></msup><msup><mn>10</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">+1^{\circ}10&#39;</annotation></semantics></math>,
+a jobb első kerékdőlés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>20</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">-0^{\circ}20&#39;</annotation></semantics></math>,
+az első kerékösszetartás mindkét oldalon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>08</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">0^{\circ}08&#39;</annotation></semantics></math>,
+a hátsó tolószög
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>05</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">0^{\circ}05&#39;</annotation></semantics></math>.
+Milyen vizsgálatot végezzen a szerelő a beállítás előtt? Adja meg a
+legvalószínűbb alkatrész-okot és a javítási sorrendet.</p>
+<h3 data-number="38.1.13" id="megoldások"><span
+class="header-section-number">38.1.13</span> Megoldások</h3>
 <p><strong>Önellenőrzés – válaszok</strong></p>
 <ol type="1">
-<li><strong>Hamis.</strong> A pozitív üzemanyag-korrekció dúsítást
-jelent, mert a vezérlő a szegény keveréket kompenzálja.</li>
-<li>A rövid távú korrekció azonnali, pillanatnyi beavatkozás, a hosszú
-távú korrekció a tartós eltérést tanulja és tárolja.</li>
-<li>A hibakód csak a tünetet és a rendszer által észlelt eltérést jelzi,
-nem az alapvető okot; például szegény keverék hibakód mögött szivárgás,
-üzemanyagnyomás- vagy szenzorhiba is állhat.</li>
-<li>A párhuzamos diagnosztika a vezérlőegység és a kábelköteg közötti,
-jellemzően kitörőboxszal végzett közvetlen mérés, amellyel a jelek a
-vezérlő megkerülésével is ellenőrizhetők.</li>
-<li>Mert a pirotechnikai gyújtótagot az ellenállásmérő mérőárama
-véletlenül működésbe hozhatja; a mérést csak a gyártó által előírt,
-pirotechnikai eszközökhöz engedélyezett műszerrel szabad végezni.</li>
-<li>Szívócső-szivárgás (állevegő) a legvalószínűbb: a légtömegmérő
-alacsony, a korrekció pozitív, a szegény keverék miatt a vezérlő
-dúsít.</li>
+<li>Hamis; a mm-érték függ a mérőperem átmérőtől, mert
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>D</mi><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">s = D \cdot \tan\delta</annotation></semantics></math>.<br />
+</li>
+<li>A szimmetriatengely és a geometriai menetirány közötti szög.<br />
+</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>406</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>10</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>406</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>001745</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>71</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">s = 406\,\text{mm} \cdot \tan(0{,}10^{\circ}) = 406 \cdot 0{,}001745 = 0{,}71\,\text{mm}</annotation></semantics></math>.<br />
+</li>
+<li>A jobb első kerék belső éle kopik valószínűleg a túl negatív dőlés
+miatt.<br />
+</li>
+<li>A keréktárcsa ütése hamis szögértéket okoz; a kompenzálás ezt méri
+és levonja.<br />
+</li>
+<li>Ha a gyártó előírja, különösen a kormányszög-érzékelő nullpontja, a
+kamerák vagy radarok viszonyítási geometriájának változásakor.</li>
 </ol>
-<p><strong>1. feladat megoldása.</strong> A soros diagnosztika a
-vezérlőegységgel szabványos soros protokollon keresztül folytatott
-párbeszéd, amely hibakódok, élő adatok, fagyasztott keretadatok és
-tesztüzemi üzenetek lekérdezésére szolgál. Tipikus üzemmódok: Mode 01
-(élő adat), Mode 03 (hibakódok), Mode 04 (hibakód-törlés), Mode 02
-(freeze frame).</p>
-<p><strong>2. feladat megoldása.</strong> Adott:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext mathvariant="normal">alap</mtext></msub><mo>=</mo><mn>3</mn><mo>,</mo><mn>00</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext></mrow><annotation encoding="application/x-tex">t_{\text{alap}} = 3{,}00\ \text{ms}</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">STFT</mtext><mo>=</mo><mi>−</mi><mn>5</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\text{STFT} = -5\%</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">LTFT</mtext><mo>=</mo><mi>+</mi><mn>8</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\text{LTFT} = +8\%</annotation></semantics></math>.
-Keresett:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">bef</mtext></msub><annotation encoding="application/x-tex">t_{\text{bef}}</annotation></semantics></math>.</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext mathvariant="normal">bef</mtext></msub><mo>=</mo><mn>3</mn><mo>,</mo><mn>00</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>05</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>08</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3</mn><mo>,</mo><mn>00</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext><mo>⋅</mo><mn>1</mn><mo>,</mo><mn>03</mn><mo>=</mo><mn>3</mn><mo>,</mo><mn>09</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">t_{\text{bef}} = 3{,}00\ \text{ms} \left(1 - 0{,}05 + 0{,}08\right) = 3{,}00\ \text{ms} \cdot 1{,}03 = 3{,}09\ \text{ms}.</annotation></semantics></math></p>
-<p>Ellenőrzés: az összes korrekció
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>3</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+3\%</annotation></semantics></math>,
-tehát a befecskendezési idő
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">3\%</annotation></semantics></math>-kal
-nő:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>,</mo><mn>00</mn><mo>⋅</mo><mn>1</mn><mo>,</mo><mn>03</mn><mo>=</mo><mn>3</mn><mo>,</mo><mn>09</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">ms</mtext></mrow><annotation encoding="application/x-tex">3{,}00 \cdot 1{,}03 = 3{,}09\ \text{ms}</annotation></semantics></math>.
-∎</p>
-<p><strong>3. feladat megoldása.</strong> Adott:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>m</mi><mo accent="true">̇</mo></mover><mtext mathvariant="normal">levegő</mtext></msub><mo>=</mo><mn>4</mn><mo>,</mo><mn>5</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">\dot m_{\text{levegő}} = 4{,}5\ \text{g/s}</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>800</mn><mspace width="0.222em"></mspace><mn>1</mn><mi>/</mi><mtext mathvariant="normal">min</mtext></mrow><annotation encoding="application/x-tex">n = 800\ 1/\text{min}</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">i = 4</annotation></semantics></math>.
-Keresett:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mtext mathvariant="normal">henger</mtext></msub><annotation encoding="application/x-tex">m_{\text{henger}}</annotation></semantics></math>
-és értelmezés.</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mtext mathvariant="normal">henger</mtext></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mo>⋅</mo><mn>60</mn><mo>⋅</mo><mn>4</mn><mo>,</mo><mn>5</mn></mrow><mrow><mn>4</mn><mo>⋅</mo><mn>800</mn></mrow></mfrac><mo>=</mo><mfrac><mn>540</mn><mn>3200</mn></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mn>169</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">m_{\text{henger}} = \frac{2 \cdot 60 \cdot 4{,}5}{4 \cdot 800} = \frac{540}{3200} = 0{,}169\ \text{g}.</annotation></semantics></math></p>
-<p>Az eltérés: a mért légtömeg
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>,</mo><mn>5</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">4{,}5\ \text{g/s}</annotation></semantics></math>
-meghaladja a gyártói
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">2{,}5</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>,</mo><mn>0</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">4{,}0\ \text{g/s}</annotation></semantics></math>
-tartományt, ami alapjáraton például szennyezett fojtószelepre, hibás
-légtömegmérőre vagy az alapjárati levegőszabályzó elakadására utalhat
-(ellenőrizendő: gyártói diagnosztikai adat). ∎</p>
-<p><strong>4. feladat megoldása.</strong> A negatív korrekciók azt
-jelentik, hogy a vezérlő szegényít, mert a keverék túl dús. A fekete
-füst és az üzemanyagszag is dús keverékre utal. A lehetséges hibák:
-beragadt nyitott injektor, hibás hűtőfolyadék- vagy légtömeg-jeladó (a
-vezérlő túl sok üzemanyagot számol), hibás üzemanyagnyomás-szabályozó. A
-fojtószelepállás nem jelzi, hogy az alapjárat normális; a következő
-lépés a befecskendezők tesztelése, a nyomás mérése és a lambda-jel
-ellenőrzése.</p>
-<p><strong>5. feladat megoldása.</strong> Akkumulátorcsere után az
-akkumulátor-felügyeleti vezérlőben az új akkumulátor típusát,
-kapacitását, technológiáját (pl. AGM vagy EFB) regisztrálni kell, mert a
-start-stop rendszer a töltöttségi szint és az öregedési állapot alapján
-tiltja a stop funkciót. A rendszerteszterrel be kell lépni az
-akkumulátor-felügyeleti vezérlőegységbe, és a gyártói előírás szerint el
-kell végezni a regisztrációt vagy a kódolást, majd az új akkumulátor
-adaptációját.</p>
-<p><strong>6. feladat megoldása.</strong> A P0171 hibakód, a pozitív
-STFT/LTFT és a magas szélessávú lambda
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>25</mn></mrow><annotation encoding="application/x-tex">1{,}25</annotation></semantics></math>)
-egyértelműen szegény keveréket jelez. Az alacsony légtömeg
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>9</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">g/s</mtext></mrow><annotation encoding="application/x-tex">1{,}9\ \text{g/s}</annotation></semantics></math>)
-és az érzékeny üres járat miatt a legvalószínűbb a szívócső-szivárgás. A
-megerősítéshez elsősorban füstgenerátoros szivárgásvizsgálóval,
-leállított motoron keressük a szivárgást. Ha a gyártó spray-s
-vizsgálatot enged, csak jóváhagyott, nem gyúlékony szert használjunk
-tűzvédelmi óvintézkedésekkel (forró kipufogóelemektől és szikraforrástól
-távol, tűzoltó készülékkel), miközben a rövid távú korrekciót és a
-lambdát figyeljük; ha a STFT hirtelen csökken, a szivárgás helye
-megtalálható (ellenőrizendő: gyártói előírás).</p>
-<h3 data-number="37.3.16" id="rövid-összefoglaló"><span
-class="header-section-number">37.3.16</span> Rövid összefoglaló</h3>
-<p>A rendszerteszter a korszerű motordiagnosztika alapvető eszköze. A
-soros diagnosztika a fedélzeti vezérlőegységekkel szabványos
-protokollokon keresztül kommunikál: hibakódokat, fagyasztott kereteket
-és élő adatokat kérdez le, beavatkozó teszteket futtat, alapbeállítást,
-adaptációt, kódolást és programozást végez. Az élő adatok közül a rövid
-és hosszú távú üzemanyag-korrekció, a légtömeg, a lambda-érték és a
-hőmérsékletek a legfontosabbak. A pozitív korrekció dúsítást, a negatív
-szegényítést jelent; a helyes értékeket mindig a gyártói diagnosztikai
-adathoz hasonlítjuk. A fedélzeti diagnosztika áramkörvizsgálata, a
-kitörőboxos párhuzamos diagnosztika és az oszcilloszkópos
-periféria-diagnosztika akkor szükséges, ha a hiba a vezérlőegység
-jelfeldolgozása és a valós fizikai jel közötti ellentmondás miatt soros
-úton nem dönthető el. A rendszerteszter adataiból felállított hipotézis
-a későbbi dízeldiagnosztikai, levegőellátási és jeladó-vizsgálati
-alfejezetekben közvetlenül továbbvihető.</p>
-<h3 data-number="37.3.17" id="források-és-ellenőrzési-hiányok"><span
-class="header-section-number">37.3.17</span> Források és ellenőrzési
+<p><strong>1. feladat megoldása.</strong> A geometriai menetirány a
+hátsó kerékbeállítás szerint kijelölt tényleges egyenes haladási irány,
+a szimmetriatengely a jármű hosszirányú középvonala. A köztük lévő szög
+a tolószög.</p>
+<p><strong>2. feladat megoldása.</strong><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>D</mi><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">s = D \cdot \tan\delta</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>406</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>12</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">s = 406\,\text{mm} \cdot \tan(0{,}12^{\circ})</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>12</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>002094</mn></mrow><annotation encoding="application/x-tex">\tan(0{,}12^{\circ}) = 0{,}002094</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>406</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>002094</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>85</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">s = 406 \cdot 0{,}002094 = 0{,}85\,\text{mm}</annotation></semantics></math>.</p>
+<p><strong>3. feladat megoldása.</strong> A tolószög
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>40</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">0{,}40^{\circ}</annotation></semantics></math>
+meghaladja a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>25</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\pm 0{,}25^{\circ}</annotation></semantics></math>
+tűrést, és a hátsó tengely ferdeségét mutatja; az első kerékösszetartás
+szimmetrikus, tehát a jármű a geometriai menetirányhoz igazodva ferdén
+halad, a kormánykerék elfordítva áll. A legvalószínűbb tünet: egyenes
+menethez elfordított kormánykerék; folyamatos oldalirányú húzás tiszta
+tolószöghibánál nem lép fel.</p>
+<p><strong>4. feladat megoldása.</strong> Helyes sorrend: b)
+gumiabroncsnyomás ellenőrzése, f) hiba- és holtjáték-szemrevételezés, a)
+mérőfejek felhelyezése, e) kormány középállásba állítása, c)
+keréktárcsaütés-kompenzáció, d) futómű-jegyzőkönyv kinyomtatása.
+Indoklás: először a jármű előkészítése és a biztonsági/hibás állapotok
+felmérése, majd a mérőfejek felhelyezése, ezután a kormány középállásba
+rögzítése (a mérőfejek után, a kompenzáció előtt; ellenőrizendő:
+mérőberendezés-utasítás), majd a kompenzáció; a fékpedál-rögzítőt csak a
+kompenzáció UTÁN, a kormánykitéréses mérés előtt helyezzük fel, mert a
+kompenzációhoz a kerék elforgatása szükséges; végül a mérési eredmény
+dokumentálása.</p>
+<p><strong>5. feladat megoldása.</strong><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>y</mi><mo>=</mo><mi>L</mi><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mi>θ</mi></mrow><annotation encoding="application/x-tex">\Delta y = L \cdot \tan\theta</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>y</mi><mo>=</mo><mn>2600</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>20</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta y = 2600\,\text{mm} \cdot \tan(0{,}20^{\circ})</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>20</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>003491</mn></mrow><annotation encoding="application/x-tex">\tan(0{,}20^{\circ}) = 0{,}003491</annotation></semantics></math><br />
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>y</mi><mo>=</mo><mn>2600</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>003491</mn><mo>=</mo><mn>9</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">mm</mtext></mrow><annotation encoding="application/x-tex">\Delta y = 2600 \cdot 0{,}003491 = 9{,}1\,\text{mm}</annotation></semantics></math>.<br />
+A geometriai menetirány az első tengely magasságában csaknem 1 cm-rel
+tér el a szimmetriatengelytől; a jármű enyhén ferdén halad, ezért
+egyenes menetben a kormányt el kell fordítani, ami a kormánykerék ferde
+állásaként jelenik meg.</p>
+<p><strong>6. feladat megoldása.</strong> A mérési lap szerint a bal
+első kerékdőlés pozitív, tehát a bal első kerék teteje kifelé dől; ez
+okozhat külső éles abroncskopást. A beállítás előtt meg kell vizsgálni a
+bal első felfüggesztést: alsó/felső lengőkar, szilent, gömbcsukló, rugó,
+csapágy, és meg kell nézni, van-e ütközésnyom. A kerékdőlés-különbség
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><msup><mn>1</mn><mo>∘</mo></msup><msup><mn>10</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">+1^{\circ}10&#39;</annotation></semantics></math>
+a bal,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msup><mn>0</mn><mo>∘</mo></msup><msup><mn>20</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">-0^{\circ}20&#39;</annotation></semantics></math>
+a jobb oldalon, a különbség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>1</mn><mo>∘</mo></msup><msup><mn>30</mn><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">1^{\circ}30&#39;</annotation></semantics></math>)
+a pozitívabb dőlésű bal oldal felé húzza a járművet, ezért a panasz
+iránya (balra húz) összhangban van a mért értékekkel. A legvalószínűbb
+ok a bal első felfüggesztési alkatrész elhajlása vagy a felső
+torony/fészek sérülése. Javítási sorrend: a sérült alkatrész cseréje,
+majd futóműbemérés, kerékdőlés és összetartás beállítása, végül próbaút.
+Ha a gyártó előírja, ADAS-kalibrálás is szükséges.</p>
+<h3 data-number="38.1.14" id="rövid-összefoglaló"><span
+class="header-section-number">38.1.14</span> Rövid összefoglaló</h3>
+<p>A futóműbemérés a jármű egyenesfutási és kormányzási jellemzőit
+meghatározó geometriai értékek mérése és beállítása. A viszonyítási
+rendszer alapja a szimmetriatengely és a geometriai menetirány; a kettő
+közötti szög a tolószög. A mért paraméterek – kerékdőlés,
+csapterpesztés, utánfutás, kerékösszetartás, kerékelőfutás – eltérései a
+gumikopás, félrehúzás és kormányferdeség mellett gyakran konkrét
+futóműalkatrészek sérülésére utalnak. A modernebb 3D-s mérőrendszerek a
+mérőfejek és kamerák alkalmazásával a kormányzási tengely jellemzőit is
+kiszámítják; a mérés előtti keréktárcsaütés-kompenzáció nélkül a mért
+szögértékek félrevezethetők. A kerékösszetartás mm-ben kifejezett értéke
+mindig a mérőperem-átmérőhöz kötött:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>D</mi><mo>⋅</mo><mrow><mi>tan</mi><mo>&#8289;</mo></mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">s = D \cdot \tan\delta</annotation></semantics></math>.
+A mérési munka csak akkor megbízható, ha a jármű előkészítése, a
+mérőfejek elhelyezése, a hibás alkatrészek felismerése és cseréje, majd
+a beállítás utáni újramérés és próbaút is megtörténik.
+<strong>Továbbvitt eredmény.</strong> A futóműbemérés során felismert
+mérési eltérések és a hibatünetek összekapcsolása a <a
+href="au151.html">Futómű és kormány szerelése: kerékcsapágy, szilent,
+gömbcsukló, rugó, lengéscsillapító, kormánymű</a> alfejezetben a konkrét
+alkatrészcsere és beállítási sorrend megválasztásához ad alapot; a
+mérési előkészítés szabályait a <a href="au088.html">Kerekek és
+gumiabroncsok</a> alfejezetben tanult abroncsméretekkel és nyomásokkal
+együtt kell alkalmazni.</p>
+<h3 data-number="38.1.15" id="források-és-ellenőrzési-hiányok"><span
+class="header-section-number">38.1.15</span> Források és ellenőrzési
 hiányok</h3>
-<p>Forrástípusok: az EU típusjóváhagyási keretrendszer és az EOBD-re
-vonatkozó végrehajtási jogi aktusok (ellenőrizendő: (EU) 2018/858 és a
-kapcsolódó rendeletek); az ISO 15031 szabványcsalád és az SAE J1962
-diagnosztikai csatlakozó-szabvány (ellenőrizendő: hatályos változat);
-gyártói javítási utasítások és diagnosztikai kézikönyvek; a műszer- és
-mérésbiztonsági előírások. Ellenőrizendő továbbá: a légtömeg és
-hőmérséklet-tartományok, az üzemanyag-korrekciós határértékek, valamint
-a járműspecifikus kódolási és adaptációs eljárások.</p>
+<p>A futóműbemérés műszaki alapjai a járműmechanika és a méréstechnika
+stabil tudásanyagából származnak. A gyártói beállítási értékek,
+tűrésmezők, valamint a mérőrendszerre vonatkozó kalibrálási és
+kompenzálási utasítások járművenként és mérőberendezés-típusonként
+eltérnek; ezeket mindig az aktuális gyártói javítási adatbázis alapján
+kell meghatározni. Az ADAS-kalibrálási kötelezettség körét a járműgyártó
+javítási utasítása rögzíti. A hatósági műszaki vizsgálat keretében
+esetlegesen használt futómű-ellenőrzési határértékeket és vizsgálati
+módszereket a hatályos hazai előírásokhoz igazítva kell ellenőrizni. A
+fejezetben szereplő számszerű tűrésmezők, mérési példák, nyomatékok és
+beállítási értékek tanulási példák, ezért a gyakorlati felhasználás
+előtt ellenőrizendők: gyártói adat, műszerkönyvi előírás, hatályos
+jogszabály.</p>
 <nav class="pagenav bottom" aria-label="Lapozás">
-<div class="links"><a class="prev" rel="prev" href="au133.html">← 37.2 Fedélzeti diagnosztika: OBD és EOBD</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au135.html">37.4 Gázelemzés és füstölésmérés →</a></div>
+<div class="links"><a class="prev" rel="prev" href="au133.html">← 37.6 Levegőellátás, kipufogórendszer, turbófeltöltő és fogyasztásmérés diagnosztikája</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="au135.html">38.2 Lengéscsillapító-vizsgálat és kerékkiegyensúlyozás →</a></div>
 </nav>
 <script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
 </html>

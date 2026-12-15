@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vezérlőtranszformátor-próbapad</title>
+<title>Pontszerű fényforrás megvilágítása</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,19 +18,16 @@ svg text{fill:var(--fg);font-family:system-ui,sans-serif}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="Uh">Hálózati feszültség</label><select id="Uh" aria-label="Hálózati feszültség"><option value="230" selected>230 V (L–N)</option><option value="400">400 V (L1–L2)</option></select></div>
-<div class="row"><label for="Uk">Bekötött primer kapocspár</label><select id="Uk" aria-label="Bekötött primer kapocspár"><option value="230" selected>0–230 V</option><option value="400">0–400 V</option></select></div>
-<div class="row"><label for="U2n">Névleges szekunder feszültség</label><select id="U2n" aria-label="Névleges szekunder feszültség"><option value="12">12 V</option><option value="24" selected>24 V</option><option value="230">230 V</option></select></div>
-<div class="row"><label for="b">Terhelés β</label><input id="b" type="range" min="0" max="120" step="1" value="100" aria-label="Terhelés β"><output id="b_o" for="b"></output></div>
-<div class="row"><label for="cf">cos φ2</label><select id="cf" aria-label="cos φ2"><option value="1">1</option><option value="0.8" selected>0,8</option></select></div>
-<div class="row"><label for="jel">Terhelés jellege</label><select id="jel" aria-label="Terhelés jellege"><option value="ind" selected>induktív</option><option value="kap">kapacitív</option></select></div>
+<div class="row"><label for="I">Fényerősség I</label><input id="I" type="range" min="100" max="2000" step="10" value="500" aria-label="Fényerősség I"><output id="I_o" for="I"></output></div>
+<div class="row"><label for="r">Távolság r</label><input id="r" type="range" min="0.5" max="5" step="0.1" value="2.0" aria-label="Távolság r"><output id="r_o" for="r"></output></div>
+<div class="row"><label for="th">Beesési szög θ</label><input id="th" type="range" min="0" max="80" step="1" value="30" aria-label="Beesési szög θ"><output id="th_o" for="th"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 280" role="img" aria-label="0–230–400 V-os primer kapocsléc a bekötött hálózati vezetékekkel; oszlopok az üresjárási és a terhelt szekunder feszültséggel, értékelés: megfelelő, alacsony vagy túlfeszültség"></svg>
-<p class="small">A 25.1 rövidzárási példájának 100 VA-es transzformátora: u<sub>k</sub> = 7,61 %, u<sub>R</sub> = 6,2 %, u<sub>X</sub> = 4,41 % (rögzítve). Közelítő feszültségváltozás-képlet; a 0,85 · U<sub>2n</sub> behúzási határ tanulási érték (ellenőrizendő: kontaktor adatlapja). Gyakorlatban a primer kapocsléc bekötését mindig a hálózati feszültség mérése után, a gyártói kapocsrajz szerint végezd.</p>
+<svg id="v" viewBox="0 0 560 300" role="img" aria-label="Pontszerű lámpa r távolságból θ szögben világít egy felületre; a megvilágítás E = I·cosθ / r²"></svg>
+<p class="small">A pontszerű forrás közelítése akkor jó, ha a távolság legalább ötszöröse a lámpatest méretének. A 3. példa: 500 cd, 2,0 m, 30° → ≈108 lx; a 4. feladat: 800 cd, 3,0 m, 45° → ≈62,9 lx. A rajz léptékes (1 m = 45 egység), a lámpa a rajz tetején túl is lehet.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"b":"% Sn"};
+const UN={"I":"cd", "r":"m", "th":"°"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -42,37 +39,21 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const UR=6.2, UX=4.41, U2n=v.U2n, U20=U2n*v.Uh/v.Uk, cos=v.cf, sin=Math.sqrt(1-cos*cos)*(v.jel==="kap"?-1:1);
-const eps=UR*cos+UX*sin, b=v.b/100, U2=U20*(1-b*eps/100);
-// kapocsléc
-const y0=40, xs={0:90,230:170,400:250};
-el("text",{x:40,y:24,"font-size":13,"font-weight":"bold"},"Primer kapocsléc");
-[0,230,400].forEach(k=>{el("circle",{cx:xs[k],cy:y0+40,r:9,fill:css("--bg"),stroke:css("--line"),"stroke-width":2});
-  el("text",{x:xs[k],y:y0+70,"text-anchor":"middle","font-size":13},k===0?"0":k+" V");});
-el("text",{x:20,y:y0+5,"font-size":12},"hálózat "+v.Uh+" V:");
-el("line",{x1:xs[0],y1:y0+31,x2:xs[0],y2:y0+10,stroke:css("--hl"),"stroke-width":3});
-el("line",{x1:xs[v.Uk],y1:y0+31,x2:xs[v.Uk],y2:y0+10,stroke:css("--hl"),"stroke-width":3});
-el("line",{x1:xs[0],y1:y0+10,x2:xs[v.Uk],y2:y0+10,stroke:css("--hl"),"stroke-width":1,"stroke-dasharray":"3 3"});
-el("text",{x:xs[0]-6,y:y0+24,"text-anchor":"end","font-size":12},v.Uh===400?"L2":"N");
-el("text",{x:xs[v.Uk]+14,y:y0+24,"font-size":12},"L1");
-el("text",{x:330,y:24,"font-size":13,"font-weight":"bold"},"Szekunder 0–"+U2n+" V");
-// oszlopok
-const B=250,T=110,Ym=Math.max(1.9*U2n,U20*1.15), Y=u=>B-u/Ym*(B-T);
-el("line",{x1:320,x2:540,y1:B,y2:B,stroke:css("--line")});
-el("rect",{x:350,y:Y(U20),width:60,height:B-Y(U20),fill:"none",stroke:css("--line"),"stroke-width":2});
-el("rect",{x:440,y:Y(U2),width:60,height:B-Y(U2),fill:css("--hl2"),"fill-opacity":0.35,stroke:css("--line"),"stroke-width":2});
-el("text",{x:380,y:Y(U20)-6,"text-anchor":"middle","font-size":13},fmt(U20,1)+" V");
-el("text",{x:470,y:Y(U2)-6,"text-anchor":"middle","font-size":13},fmt(U2,1)+" V");
-el("text",{x:380,y:B+18,"text-anchor":"middle","font-size":12},"üresjárás");
-el("text",{x:470,y:B+18,"text-anchor":"middle","font-size":12},"terhelve");
-el("line",{x1:330,x2:530,y1:Y(U2n),y2:Y(U2n),stroke:css("--muted"),"stroke-dasharray":"6 4"});
-el("text",{x:328,y:Y(U2n)+4,"text-anchor":"end","font-size":11},"U2n");
-let ert, cl;
-if(U20>1.1*U2n){ert="TÚLFESZÜLTSÉG – TILOS: 400 V a 230 V-os kapcsokon (×"+fmt(U20/U2n,2)+"); a vasmag telítődik, a szekunder fogyasztók és a trafó károsodnak.";cl="bad";}
-else if(U2<0.85*U2n){ert="ALACSONY: U2 < 0,85 · U2n = "+fmt(0.85*U2n,1)+" V – a "+U2n+" V-os kontaktortekercs nem húz be biztosan (ellenőrizendő: tekercs-adatlap).";cl="bad";}
-else {ert="Megfelelő: U2 a névleges közelében.";cl="ok";}
-status("U20 = U2n · U<sub>hál</sub> / U<sub>kapocs</sub> = "+U2n+" · "+v.Uh+" / "+v.Uk+" = <b>"+fmt(U20,1)+" V</b>; terhelve (β = "+fmt(b,2)+", cos φ2 = "+fmt(cos,2)+
- (v.jel==="kap"?" kapacitív":" induktív")+"): ε ≈ u<sub>R</sub>·cos φ + u<sub>X</sub>·sin φ = "+fmt(eps,2)+" %, <b>U2 ≈ "+fmt(U2,1)+" V</b>. <span class='"+cl+"'>"+ert+"</span>");
+const th=v.th*Math.PI/180, E=v.I*Math.cos(th)/(v.r*v.r), E0=v.I/(v.r*v.r);
+const sc=45, Px=330, Py=250;
+el("rect",{x:60,y:Py,width:440,height:14,fill:css("--grid")});
+el("line",{x1:60,y1:Py,x2:500,y2:Py,stroke:css("--line"),"stroke-width":2});
+el("line",{x1:Px,y1:Py,x2:Px,y2:20,stroke:css("--line"),"stroke-dasharray":"6 5"});
+el("text",{x:Px+6,y:28,"font-size":13},"normális");
+const Lx=Px-sc*v.r*Math.sin(th), Ly=Py-sc*v.r*Math.cos(th);
+el("line",{x1:Lx,y1:Ly,x2:Px,y2:Py,stroke:css("--hl"),"stroke-width":3});
+el("circle",{cx:Lx,cy:Ly,r:9,fill:css("--bg"),stroke:css("--line"),"stroke-width":2});
+el("text",{x:Lx-12,y:Ly-12,"text-anchor":"end","font-size":13},"I = "+fmt(v.I,0)+" cd");
+el("text",{x:(Lx+Px)/2-10,y:(Ly+Py)/2,"text-anchor":"end","font-size":13},"r = "+fmt(v.r,1)+" m");
+const ar=45; if(v.th>0)el("path",{d:"M"+Px+","+(Py-ar)+" A"+ar+","+ar+" 0 0 0 "+(Px-ar*Math.sin(th))+","+(Py-ar*Math.cos(th)),fill:"none",stroke:css("--hl2"),"stroke-width":2});
+el("text",{x:Px+8,y:Py-ar+10,"text-anchor":"start","font-size":13},"θ = "+fmt(v.th,0)+"°");
+el("circle",{cx:Px,cy:Py,r:4,fill:css("--line")});
+status("E₀ = I / r² = "+fmt(E0,1)+" lx (merőleges beesés) · <b>E = I·cosθ / r² = "+fmt(E0,1)+" · "+fmt(Math.cos(th),3)+" ≈ "+fmt(E,1)+" lx</b>. Kétszeres távolságnál a megvilágítás a negyedére csökken.");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

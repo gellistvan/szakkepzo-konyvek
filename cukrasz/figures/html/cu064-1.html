@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Receptúra-átszámító és formaméret-kalkulátor</title>
+<title>Láncolt veszteség kalkulátor</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,20 +18,19 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="mode">Mód</label><select id="mode" aria-label="Mód"><option value="mass" selected>kívánt tömeg (g)</option><option value="diam">kerek forma Ø (cm)</option><option value="rect">téglalap keret (cm)</option><option value="qty">darabszám</option></select></div>
-<div class="row"><label for="m2">Kívánt tömeg (tömeg mód)</label><input id="m2" type="range" min="100" max="10000" step="50" value="2500" aria-label="Kívánt tömeg (tömeg mód)"><output id="m2_o" for="m2"></output></div>
-<div class="row"><label for="a1">Régi Ø / a / db</label><input id="a1" type="range" min="4" max="60" step="1" value="18" aria-label="Régi Ø / a / db"><output id="a1_o" for="a1"></output></div>
-<div class="row"><label for="b1">Régi b (keretnél)</label><input id="b1" type="range" min="4" max="60" step="1" value="20" aria-label="Régi b (keretnél)"><output id="b1_o" for="b1"></output></div>
-<div class="row"><label for="a2">Új Ø / a / db</label><input id="a2" type="range" min="4" max="120" step="1" value="24" aria-label="Új Ø / a / db"><output id="a2_o" for="a2"></output></div>
-<div class="row"><label for="b2">Új b (keretnél)</label><input id="b2" type="range" min="4" max="60" step="1" value="30" aria-label="Új b (keretnél)"><output id="b2_o" for="b2"></output></div>
-<div class="row"><label for="kr">k kerekítése 2 tizedesre</label><input id="kr" type="checkbox" checked aria-label="k kerekítése 2 tizedesre"></div>
+<div class="row"><label for="m">Végső nettó tömeg</label><input id="m" type="range" min="100" max="5000" step="10" value="800" aria-label="Végső nettó tömeg"><output id="m_o" for="m"></output></div>
+<div class="row"><label for="n">Lépések száma</label><select id="n" aria-label="Lépések száma"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></div>
+<div class="row"><label for="v1">1. lépés vesztesége</label><input id="v1" type="range" min="0" max="50" step="1" value="20" aria-label="1. lépés vesztesége"><output id="v1_o" for="v1"></output></div>
+<div class="row"><label for="v2">2. lépés vesztesége</label><input id="v2" type="range" min="0" max="50" step="1" value="25" aria-label="2. lépés vesztesége"><output id="v2_o" for="v2"></output></div>
+<div class="row"><label for="v3">3. lépés vesztesége</label><input id="v3" type="range" min="0" max="50" step="1" value="10" aria-label="3. lépés vesztesége"><output id="v3_o" for="v3"></output></div>
+<div class="row"><label for="v4">4. lépés vesztesége</label><input id="v4" type="range" min="0" max="50" step="1" value="5" aria-label="4. lépés vesztesége"><output id="v4_o" for="v4"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 300" role="img" aria-label="Receptúra-átszámító: szerkeszthető alapreceptúra, szorzószám kívánt tömegből, darabszámból vagy formaméretből, átszámított és kerekített mennyiségek sávdiagramon"></svg>
-<p class="small">Alapbeállítás: a fejezet 1. példája (1005 g-os linzerreceptúra → 2500 g, k ≈ 2,49 → 1245; 623; 498; 125; 12,5 g, összesen 2503,5 g). Kerek formánál 18 → 24 cm = 3. példa (k ≈ 1,78), keretnél 20×30 → 30×40 cm = 4. példa (k = 2), darabszámnál 40 → 120 = 2. példa (k = 3). Tanulási eszköz, nem helyettesíti a munkahelyi receptúra-nyilvántartást.</p>
+<svg id="v" viewBox="0 0 560 290" role="img" aria-label="Lépcsős oszlopsor: a bruttó tömegből lépésenként a megmaradt tömeg veszít; mellette a téves, összeadott veszteséggel számolt bruttó"></svg>
+<p class="small">Alapbeállítás: a fejezet kidolgozott példája (800 g; 20 % és 25 % → 1333,3 g bruttó; téves összeadással 1454,5 g). A 4. feladat ellenőrzése: 1500 g, 35 % és 20 % → 2884,6 g ≈ 2,885 kg.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"m2":"g", "a1":"", "b1":"", "a2":"", "b2":""};
+const UN={"m":"g", "v1":"%", "v2":"%", "v3":"%", "v4":"%"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -43,35 +42,30 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-if(!window.REC){window.REC=[["Liszt",500],["Vaj",250],["Porcukor",200],["Tojássárgája",50],["Só",5]];
- const box=document.createElement("div");box.id="rec";box.innerHTML='<div class="small">Alapreceptúra (szerkeszthető: név és tömeg g-ban; üres név = kihagyva)</div>'+
-  REC.map((r,i)=>'<div class="row"><input id="n'+i+'" value="'+r[0]+'" aria-label="'+(i+1)+'. nyersanyag neve"><input id="g'+i+'" type="number" min="0" step="0.5" value="'+r[1]+'" aria-label="'+(i+1)+'. nyersanyag tömege (g)"><span class="small">g</span></div>').join("");
- document.body.insertBefore(box,document.getElementById("status"));
- box.querySelectorAll("input").forEach(x=>x.addEventListener("input",draw));}
-const base=[];for(let i=0;i<5;i++){const n=document.getElementById("n"+i).value.trim(),g=+document.getElementById("g"+i).value||0;if(n&&g>0)base.push([n,g]);}
-const tot=base.reduce((a,b)=>a+b[1],0);
-let k, how;
-if(v.mode=="mass"){k=v.m2/tot;how="k = m<sub>kívánt</sub>/m<sub>alap</sub> = "+fmt(v.m2,0)+" g / "+fmt(tot,1)+" g";}
-else if(v.mode=="diam"){k=Math.pow(v.a2/v.a1,2);how="k = (D<sub>új</sub>/D<sub>régi</sub>)² = ("+v.a2+"/"+v.a1+")²";}
-else if(v.mode=="rect"){k=(v.a2*v.b2)/(v.a1*v.b1);how="k = "+v.a2+"·"+v.b2+" / ("+v.a1+"·"+v.b1+")";}
-else {k=v.a2/v.a1;how="k = n<sub>kívánt</sub>/n<sub>alap</sub> = "+v.a2+"/"+v.a1;}
-if(v.kr) k=Math.round(k*100)/100;
-const gy=x=>x<20?Math.floor(x*2+0.5)/2:Math.floor(x+0.5);
-if(!base.length){status("Adj meg legalább egy nyersanyagot.");return;}
-const mx=Math.max(...base.map(b=>Math.max(b[1],b[1]*k)));
-let sumP=0;
-base.forEach((b,i)=>{const y=14+i*44, nv=b[1]*k, p=gy(nv); sumP+=p;
- el("text",{x:10,y:y+14,"font-size":13},b[0]);
- el("rect",{x:120,y:y,width:Math.max(1,b[1]/mx*260),height:14,fill:"none",stroke:css("--line"),"stroke-width":1.5});
- el("rect",{x:120,y:y+17,width:Math.max(1,nv/mx*260),height:14,fill:css("--hl"),opacity:0.6,stroke:css("--line"),"stroke-width":1.5});
- el("text",{x:390,y:y+12,"font-size":12,fill:css("--muted")},fmt(b[1],b[1]%1?1:0)+" g (alap)");
- el("text",{x:390,y:y+29,"font-size":12},fmt(nv,2)+" g → ");
- el("text",{x:488,y:y+29,"font-size":13,"font-weight":"bold"},fmt(p,p%1?1:0)+" g");});
-const yS=14+base.length*44+8;
-el("text",{x:10,y:yS+14,"font-size":13,"font-weight":"bold"},"Összesen: "+fmt(tot,1)+" g → "+fmt(tot*k,2)+" g (pontos), "+fmt(sumP,1)+" g (gyakorlati)");
-const dev=(sumP-tot*k)/(tot*k)*100;
-status("<b>"+how+(v.kr?" ≈ ":" = ")+fmt(k,v.kr?2:4)+"</b>. Gyakorlati kerekítés: 20 g alatt 0,5 g-ra, fölötte 1 g-ra (tojásnál a darabszámról a technológia dönt). Ellenőrző összesítés: eltérés "+fmt(dev,2)+" % "+(Math.abs(dev)<=1?'<span class="ok">(rendben, ≤ 1 %)</span>':'<span class="bad">(> 1 %: keresd a hibát!)</span>'));
-
+const n=+v.n, vs=[v.v1,v.v2,v.v3,v.v4].slice(0,n);
+let h=1; vs.forEach(x=>h*=1-x/100);
+const br=v.m/h, steps=[br]; vs.forEach(x=>steps.push(steps[steps.length-1]*(1-x/100)));
+const sumv=vs.reduce((a,b)=>a+b,0), wrong=sumv<100?v.m/(1-sumv/100):NaN;
+const all=[...steps]; if(isFinite(wrong)) all.push(wrong);
+const mx=Math.max(...all)*1.12, H=220, y0=250, bw=60, gap=(540-(all.length)*bw)/(all.length+1);
+const sy=x=>y0-x/mx*H;
+el("line",{x1:20,x2:550,y1:y0,y2:y0,stroke:css("--line")});
+steps.forEach((s,i)=>{const x=20+gap+(i)*(bw+gap);
+  if(i>0){el("rect",{x:x,y:sy(steps[i-1]),width:bw,height:sy(s)-sy(steps[i-1]),fill:"none",stroke:css("--line"),"stroke-dasharray":"2 3"});
+          el("text",{x:x+bw/2,y:sy(steps[i-1])-4,"font-size":10,"text-anchor":"middle",fill:css("--muted")},"−"+fmt(steps[i-1]-s,1));}
+  el("rect",{x:x,y:sy(s),width:bw,height:y0-sy(s),fill:css("--hl"),opacity:0.65,stroke:css("--line")});
+  el("text",{x:x+bw/2,y:sy(s)+15,"font-size":11,"text-anchor":"middle","font-weight":"bold"},fmt(s,1));
+  el("text",{x:x+bw/2,y:y0+15,"font-size":11,"text-anchor":"middle"},i==0?"bruttó":(i+". lépés után"));
+  if(i>0) el("text",{x:x+bw/2,y:y0+29,"font-size":10,"text-anchor":"middle",fill:css("--muted")},"−"+fmt(vs[i-1],0)+" %");});
+if(isFinite(wrong)){const x=20+gap+steps.length*(bw+gap);
+  el("rect",{x:x,y:sy(wrong),width:bw,height:y0-sy(wrong),fill:"none",stroke:css("--bad"),"stroke-width":2,"stroke-dasharray":"6 3"});
+  el("text",{x:x+bw/2,y:sy(wrong)-4,"font-size":11,"text-anchor":"middle",fill:css("--bad")},fmt(wrong,1));
+  el("text",{x:x+bw/2,y:y0+15,"font-size":11,"text-anchor":"middle",fill:css("--bad")},"TÉVES");
+  el("text",{x:x+bw/2,y:y0+29,"font-size":10,"text-anchor":"middle",fill:css("--bad")},"összeadva");}
+let t="h<sub>össz</sub> = "+vs.map(x=>fmt(1-x/100,2)).join(" · ")+" = <b>"+fmt(h,4)+"</b>; v<sub>össz</sub> = "+fmt((1-h)*100,1)+" %. Bruttó = "+fmt(v.m,0)+" g / "+fmt(h,4)+" = <b>"+fmt(br,1)+" g</b> ("+fmt(br/1000,3)+" kg).";
+if(isFinite(wrong)) t+=' <span class="bad">Téves összeadással ('+fmt(sumv,0)+" %): "+fmt(wrong,1)+" g, eltérés "+fmt(wrong-br,1)+" g ("+fmt((wrong-br)/br*100,1)+" %).</span>";
+else t+=' <span class="bad">Az összeadott veszteség ≥ 100 % – az összeadás itt értelmetlen eredményt adna.</span>';
+status(t);
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);

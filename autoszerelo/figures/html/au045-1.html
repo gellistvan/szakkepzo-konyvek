@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RL-kör be- és kikapcsolása</title>
+<title>Forgó mágneses mező</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,18 +18,18 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="R">Ellenállás R</label><input id="R" type="range" min="20" max="500" step="5" value="100" aria-label="Ellenállás R"><output id="R_o" for="R"></output></div>
-<div class="row"><label for="L">Induktivitás L</label><input id="L" type="range" min="0.02" max="1" step="0.01" value="0.2" aria-label="Induktivitás L"><output id="L_o" for="L"></output></div>
-<div class="row"><label for="U">Tápfeszültség U</label><input id="U" type="range" min="6" max="28" step="0.5" value="12" aria-label="Tápfeszültség U"><output id="U_o" for="U"></output></div>
-<div class="row"><label for="dt">Megszakítási idő Δt</label><input id="dt" type="range" min="10" max="500" step="10" value="50" aria-label="Megszakítási idő Δt"><output id="dt_o" for="dt"></output></div>
-<div class="row"><label for="dio">Szabadonfutó dióda beépítve</label><input id="dio" type="checkbox" checked aria-label="Szabadonfutó dióda beépítve"></div>
+<div class="row"><label for="wt">Időpillanat ωt</label><input id="wt" type="range" min="0" max="360" step="5" value="0" aria-label="Időpillanat ωt"><output id="wt_o" for="wt"></output></div>
+<div class="row"><label for="play">Lejátszás (animáció)</label><input id="play" type="checkbox" aria-label="Lejátszás (animáció)"></div>
+<div class="row"><label for="swap">Fázissorrend csere (L2 ↔ L3)</label><input id="swap" type="checkbox" aria-label="Fázissorrend csere (L2 ↔ L3)"></div>
+<div class="row"><label for="f">Frekvencia f</label><input id="f" type="range" min="10" max="400" step="10" value="50" aria-label="Frekvencia f"><output id="f_o" for="f"></output></div>
+<div class="row"><label for="p">Póluspárok száma p</label><select id="p" aria-label="Póluspárok száma p"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="6">6</option></select></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 380" role="img" aria-label="Relétekercs árama és a kapcsoló feszültsége be- és kikapcsoláskor, szabadonfutó diódával és anélkül"></svg>
-<p class="small">Számított, szemléltető görbék (ideális RL-kör, a dióda nyitófeszültsége 0,7 V, a megszakítás Δt alatt lineáris). A valós tüske nagyságát a kapcsoló, a szórt kapacitás és a beépített védelem korlátozza; nem mért érték.</p>
+<svg id="v" viewBox="0 0 560 300" role="img" aria-label="Csillag- és háromszögkapcsolás fázis- és vonali feszültségekkel; három eltolt tekercs áramaiból forgó eredő mágneses tér"></svg>
+<p class="small">Idealizált modell: szinuszos áramok, térben 120°-ra lévő tekercsek, egy póluspár rajza. A póluspár-szám csak a kijelzett n_s értéket változtatja.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"R":"Ω", "L":"H", "U":"V", "dt":"µs"};
+const UN={"wt":"°", "f":"Hz"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -41,31 +41,27 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const R=v.R,L=v.L,U=v.U,dt=v.dt*1e-6,tau=L/R,I0=U/R,toff=5*tau,tend=10*tau,t0=-tau;
-const X0=70,X1=540,X=t=>X0+(X1-X0)*(t-t0)/(tend-t0);
-const iAt=t=>{const ioff=I0*(1-Math.exp(-toff/tau));if(t<0)return 0;if(t<toff)return I0*(1-Math.exp(-t/tau));
-  return v.dio?ioff*Math.exp(-(t-toff)/tau):Math.max(0,ioff*(1-(t-toff)/dt));};
-const spike=U+L*I0*(1-Math.exp(-5))/dt, uMax=40;
-const uAt=t=>{if(t<0)return U;if(t<toff)return 0;if(v.dio)return iAt(t)>1e-4*I0?U+0.7:U;return (t<toff+dt)?spike:U;};
-function panel(y0,h,ymax,lab,fn,unit,sc){
-  const Y=q=>y0+h-h*Math.min(q,ymax)/ymax;
-  el("rect",{x:X0,y:y0,width:X1-X0,height:h,fill:"none",stroke:css("--line")});
-  [0,0.5,1].forEach(f=>el("text",{x:X0-6,y:Y(f*ymax)+4,"font-size":11,"text-anchor":"end"},fmt(f*ymax*sc,f*ymax*sc<10?1:0)));
-  el("text",{x:14,y:y0+h/2,"font-size":12,"text-anchor":"middle",transform:"rotate(-90 14 "+(y0+h/2)+")"},lab);
-  [0,toff].forEach(t=>el("line",{x1:X(t),x2:X(t),y1:y0,y2:y0+h,stroke:css("--muted"),"stroke-dasharray":"3 3"}));
-  let d="",n=900;for(let k=0;k<=n;k++){let t=t0+(tend-t0)*k/n;
-    if(!v.dio&&t>toff&&t<toff+dt+(tend-t0)/n)t=toff+Math.min(dt,(t-toff));d+=(k?"L":"M")+X(t).toFixed(1)+" "+Y(fn(t)).toFixed(1);}
-  el("path",{d:d,fill:"none",stroke:css("--hl"),"stroke-width":2.2});
-}
-panel(20,140,I0*1.2,"i (mA)",iAt,"mA",1000);
-panel(200,140,uMax,"u kapcsoló (V)",t=>{if(!v.dio&&t>=toff&&t<toff+Math.max(dt,(tend-t0)/400))return spike;return uAt(t);},"V",1);
-el("text",{x:X(0)+4,y:34,"font-size":12},"bekapcsolás");el("text",{x:X(toff)+4,y:34,"font-size":12},"kikapcsolás");
-el("text",{x:(X0+X1)/2,y:372,"font-size":12,"text-anchor":"middle"},"idő: "+fmt(t0*1e3,1)+" … "+fmt(tend*1e3,1)+" ms (a kikapcsolás 5τ után)");
-if(!v.dio)el("text",{x:X(toff)+8,y:216,"font-size":12,fill:css("--bad")},"tüske ≈ "+fmt(spike,0)+" V – a skálán kívül");
-else el("text",{x:X(toff)+8,y:216,"font-size":12},"korlátozva: U + 0,7 V = "+fmt(U+0.7,1)+" V");
-status("τ = L/R = <b>"+fmt(tau*1e3,2)+" ms</b>, I₀ = U/R = <b>"+fmt(I0*1e3,0)+" mA</b>, 3τ = "+fmt(3*tau*1e3,2)+" ms alatt 95 %. "+
-  (v.dio?"<span class='ok'>Diódával</span> a kapcsoló feszültsége kikapcsoláskor kb. "+fmt(U+0.7,1)+" V, az áram a diódán át τ szerint cseng le."
-        :"<span class='bad'>Dióda nélkül</span> a tekercs L·ΔI/Δt ≈ "+fmt(L*I0/dt,0)+" V-ot indukál; a kapcsolón ≈ "+fmt(spike,0)+" V tüske jelenik meg (szemléltető becslés: lineáris megszakítás Δt alatt)."));
+if(v.play&&!window._tm){window._tm=setInterval(()=>{const s=document.getElementById("wt");s.value=(+s.value+5)%360;draw();},70);}
+if(!v.play&&window._tm){clearInterval(window._tm);window._tm=null;}
+const w=v.wt*Math.PI/180,cx=140,cy=150,R=110,ord=v.swap?[0,2,1]:[0,1,2],names=["U","V","W"],cols=[css("--hl"),css("--hl2"),css("--ok")];
+el("circle",{cx:cx,cy:cy,r:R,fill:"none",stroke:css("--grid"),"stroke-width":14});
+let bx=0,by=0;const I=[];
+for(let k=0;k<3;k++){const th=k*2*Math.PI/3,c=Math.cos(th),s=-Math.sin(th),i=Math.cos(w-ord[k]*2*Math.PI/3);I.push(i);bx+=i*c;by+=i*s;
+  el("text",{x:cx+(R+22)*c,y:cy+(R+22)*s+5,"font-size":14,"text-anchor":"middle",fill:cols[k]},names[k]);
+  el("line",{x1:cx,y1:cy,x2:cx+60*i*c,y2:cy+60*i*s,stroke:cols[k],"stroke-width":2,"stroke-dasharray":"5 3"});}
+el("line",{x1:cx,y1:cy,x2:cx+60*bx,y2:cy+60*by,stroke:css("--fg"),"stroke-width":5});
+el("circle",{cx:cx+60*bx,cy:cy+60*by,r:5,fill:css("--fg")});
+// idődiagram a három áramról, kurzorral
+const X0=300,X1=520,Y0=40,Y1=260,X=a=>X0+(X1-X0)*a/360,Y=q=>(Y0+Y1)/2-(Y1-Y0)/2.4*q;
+el("rect",{x:X0,y:Y0,width:X1-X0,height:Y1-Y0,fill:"none",stroke:css("--line")});
+for(let k=0;k<3;k++){let d="";for(let a=0;a<=360;a+=4){d+=(a?"L":"M")+X(a).toFixed(1)+" "+Y(Math.cos(a*Math.PI/180-ord[k]*2*Math.PI/3)).toFixed(1);}
+  el("path",{d:d,fill:"none",stroke:cols[k],"stroke-width":2,"stroke-dasharray":["","6 3","2 3"][k]});
+  el("text",{x:X1+3,y:Y0+14+16*k,"font-size":12,fill:cols[k]},"i_"+names[k]);}
+el("line",{x1:X(v.wt),x2:X(v.wt),y1:Y0,y2:Y1,stroke:css("--bad"),"stroke-width":2});
+el("text",{x:(X0+X1)/2,y:Y1+18,"font-size":12,"text-anchor":"middle"},"ωt: 0 … 360°");
+el("text",{x:(X0+X1)/2,y:24,"font-size":12,"text-anchor":"middle"},"tekercsáramok (normált)");
+const ns=60*v.f/v.p;
+status("Eredő tér: nagysága állandó (1,5 × egy tekercs csúcsa), iránya <b>"+fmt(((Math.atan2(-by,bx)*180/Math.PI)+360)%360,0)+"°</b>; forgásirány: <b>"+(v.swap?"az óramutatóval egyező (fázissorrend cserélve)":"az óramutatóval ellentétes")+"</b>. Szinkron fordulatszám n<sub>s</sub> = 60·f/p = <b>"+fmt(ns,0)+" 1/min</b>.");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

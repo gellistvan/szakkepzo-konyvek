@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Főzött krém hűtése: idő–hőmérséklet</title>
+<title>Szaporodási görbék: duplázódási idő</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,15 +18,16 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="dd">Rétegvastagság (edény)</label><input id="dd" type="range" min="2" max="10" step="0.5" value="3" aria-label="Rétegvastagság (edény)"><output id="dd_o" for="dd"></output></div>
-<div class="row"><label for="tm">Hűtőközeg hőmérséklete</label><input id="tm" type="range" min="0" max="25" step="1" value="4" aria-label="Hűtőközeg hőmérséklete"><output id="tm_o" for="tm"></output></div>
+<div class="row"><label for="t1">Duplázódási idő, szobahő (25 °C)</label><input id="t1" type="range" min="0.5" max="4" step="0.25" value="2" aria-label="Duplázódási idő, szobahő (25 °C)"><output id="t1_o" for="t1"></output></div>
+<div class="row"><label for="t2">Duplázódási idő, hűtő (5 °C)</label><input id="t2" type="range" min="2" max="16" step="1" value="8" aria-label="Duplázódási idő, hűtő (5 °C)"><output id="t2_o" for="t2"></output></div>
+<div class="row"><label for="hh">Vizsgált időtartam</label><input id="hh" type="range" min="2" max="12" step="1" value="8" aria-label="Vizsgált időtartam"><output id="hh_o" for="hh"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 320" role="img" aria-label="Főzött krém hűlési görbéje 60 °C-ról; a csúszkákkal az edény vastagsága és a hűtőközeg hőmérséklete állítható, a 2 órás és 6 órás határ látszik"></svg>
-<p class="small">Szemléltető modell: T(t) = Tk + (60 − Tk)·e^(−t/τ), τ = 0,1·d² óra (d cm-ben); a 3 cm-es rétegre kalibrálva (20 °C ≈ 1,1 óra, 5 °C ≈ 3,6 óra), nem mért adat. A határok (60 → 20 °C 2 órán belül, összesen 6 órán belül 5 °C alá) tanulási értékek (ellenőrizendő).</p>
+<svg id="v" viewBox="0 0 560 320" role="img" aria-label="Baktériumszám-növekedés két hőmérsékleten; a csúszkákkal a duplázódási idők és a vizsgált időtartam állítható"></svg>
+<p class="small">Szemléltető modell (cu009, 3. feladat): N = N0·2^(t/tg), lappangási szakasz nélkül; a duplázódási idők szemléltető értékek, nem hatósági adatok. A cu008 generációs ideje (20–30 perc) a bal oldali csúszkán kipróbálható (0,5 óra).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"dd":"cm", "tm":"°C"};
+const UN={"t1":"óra", "t2":"óra", "hh":"óra"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -50,16 +51,17 @@ function axes(R,m,xt,yt,xl,yl){
   el("text",{x:12,y:R.y+R.h/2,"font-size":12,"text-anchor":"middle",transform:"rotate(-90 12 "+(R.y+R.h/2)+")"},yl);}
 function line(m,pts,o){el("polyline",Object.assign({points:pts.map(p=>m.sx(p[0])+","+m.sy(p[1])).join(" "),fill:"none",stroke:css("--line"),"stroke-width":2.2},o||{}));}
 
-    const tau=0.1*v.dd*v.dd, Tk=v.tm, TM=8, R={x:60,y:15,w:470,h:240}, m=mk(R,0,TM,0,70);
-    function T(t){return Tk+(60-Tk)*Math.exp(-t/tau);}
-    function tr(x){return x>Tk?-tau*Math.log((x-Tk)/(60-Tk)):Infinity;}
-    axes(R,m,[[0,"0"],[2,"2"],[4,"4"],[6,"6"],[8,"8"]],[[0,"0"],[20,"20"],[40,"40"],[60,"60"]],"idő (óra)","maghőmérséklet (°C)");
-    [[2,0],[6,0]].forEach(g=>el("line",{x1:m.sx(g[0]),y1:R.y,x2:m.sx(g[0]),y2:R.y+R.h,stroke:css("--hl2"),"stroke-dasharray":"5 3"}));
-    [20,5].forEach(g=>el("line",{x1:R.x,y1:m.sy(g),x2:R.x+R.w,y2:m.sy(g),stroke:css("--hl2"),"stroke-dasharray":"5 3"}));
-    const pts=[];for(let t=0;t<=TM;t+=0.05)pts.push([t,T(t)]);line(m,pts);
-    const a=tr(20), b=tr(5), okA=a<=2, okB=b<=6;
-    status("Réteg: <b>"+fmt(v.dd,1)+" cm</b>, hűtőközeg <b>"+v.tm+" °C</b>. 20 °C-ra: <b>"+(isFinite(a)?fmt(a,1)+" óra":"soha")+"</b> ("+(okA?"a 2 órás határon belül":"túllépi a 2 órás határt")+"); 5 °C-ra: <b>"+(isFinite(b)?fmt(b,1)+" óra":"nem éri el")+"</b> ("+(okB?"a 6 órás határon belül":"túllépi a 6 órás határt")+"). Alapérték (3 cm, 4 °C): 20 °C ≈ 1,1 óra, 5 °C ≈ 3,6 óra.");
-    
+const TM=12, YM=Math.pow(2,Math.min(8,TM/v.t1)), R={x:60,y:15,w:470,h:240}, L=Math.log2(Math.max(2,Math.pow(2,TM/v.t1)));
+const m=mk(R,0,TM,0,L);
+const xt=[];for(let t=0;t<=TM;t+=2)xt.push([t,String(t)]);
+const yt=[];for(let k=0;k<=L;k+=Math.max(1,Math.round(L/6)))yt.push([k,fmt(Math.pow(2,k),0)]);
+axes(R,m,xt,yt,"idő (óra)","N / N0 (log skála)");
+const p1=[],p2=[];for(let t=0;t<=TM;t+=0.25){p1.push([t,t/v.t1]);p2.push([t,t/v.t2]);}
+line(m,p1);line(m,p2,{"stroke-dasharray":"6 4",stroke:css("--hl2")});
+el("line",{x1:m.sx(v.hh),y1:R.y,x2:m.sx(v.hh),y2:R.y+R.h,stroke:css("--hl"),"stroke-width":2});
+const a=Math.pow(2,v.hh/v.t1), b=Math.pow(2,v.hh/v.t2);
+status("<b>"+v.hh+" óra</b> alatt szobahőmérsékleten (duplázódási idő "+fmt(v.t1,2)+" óra) <b>"+fmt(a,1)+"-szoros</b>, hűtőben (duplázódási idő "+fmt(v.t2,0)+" óra) <b>"+fmt(b,1)+"-szoros</b> a baktériumszám; a különbség "+fmt(a/b,1)+"-szeres. Alapértelmezés: 8 óra → 16× és 2× (3. feladat).");
+
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);

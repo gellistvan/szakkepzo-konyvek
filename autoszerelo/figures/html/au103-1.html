@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Intelligens töltés: célfeszültség menethelyzetenként</title>
+<title>Segédindítás: bekötés és lekötés</title>
 <style>
 :root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--cell:#fff;--cellhl:#d9d9d9;--line:#000;--code:#f3f3f3}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--cell:#262626;--cellhl:#4a4a4a;--line:#ddd;--code:#2a2a2a}}
@@ -36,14 +36,14 @@ svg text{font-family:system-ui,sans-serif}
 <div class="ctl"></div>
 <div id="status" aria-live="polite"></div>
 <div class="wrap">
-  <svg id="v" viewBox="0 0 560 300" role="img" aria-label="Az intelligens töltés célfeszültsége gyorsításkor csökken, lassításkor 15 V fölé emelkedik."></svg>
+  <svg id="v" viewBox="0 0 560 300" role="img" aria-label="Segédindítás: 1. piros a lemerült +-ra, 2. piros a segítő +-ra, 3. fekete a segítő −-ra, 4. fekete a lemerült jármű motortestére, távol az akkumulátortól."></svg>
   <pre id="code" aria-label="Pszeudokód"></pre>
 </div>
-<p class="small">Szemléltető idődiagram, a fejezet értékeivel; a szakaszok időtartama kitalált, a tényleges célfeszültséget az energiamenedzsment adja (gyártói adat, ellenőrizendő).</p>
+<p class="small">Tanulási példa; a gyártói kezelési utasítás (pl. kijelölt segédindító pont, start-stop rendszer) az irányadó. Védőszemüveg, saválló kesztyű; nyílt láng és szikra tilos.</p>
 <script>
 // ---- Adat: lépések (a Python-szkript számolja ki és illeszti be, a könyv példájával egyezően) ----
 // Minden lépés: {msg: "állapotsor szövege", line: kiemelt pszeudokódsor indexe vagy -1, ...saját mezők}
-let STEPS = [{"k": 0, "msg": "1. Álló motor: Start-stop: a motor áll, a generátor nem tölt: a hálózatot az akkumulátor táplálja (≈ 12,6 V) – ez nem hiba."}, {"k": 1, "msg": "2. Gyorsítás: Gyorsításkor a rendszer leveszi a generátor terhelését, hogy a motor teljesítménye a kerekekre jusson: 12,3–12,9 V."}, {"k": 2, "msg": "3. Egyenletes haladás: Egyenletes haladásnál a hőmérséklettől függő célértékre tölt: 14,0–14,8 V (hideg akkunál magasabb)."}, {"k": 3, "msg": "4. Lassítás: Lassításkor, motorfékezéskor a generátor terhelését növeli (rekuperáció): rövid ideig ≈ 15 V, akár fölé is."}, {"k": 4, "msg": "5. Álló motor: Újra áll a motor: ismét akkumulátor-feszültség. A változó feszültség az energiamenedzsment működése."}];
+let STEPS = [{"c": [], "msg": "Kiinduló helyzet: a segítő jármű motorja áll, a két jármű nem ér össze, a kábelfogók nem érnek egymáshoz."}, {"c": [1], "k": 1, "msg": "1. Piros kábel a lemerült akkumulátor pozitív pólusára (30)."}, {"c": [1, 2], "k": 2, "msg": "2. Piros kábel a segítő akkumulátor pozitív pólusára – a + ág kész."}, {"c": [1, 2, 3], "k": 3, "msg": "3. Fekete kábel a segítő akkumulátor negatív pólusára (31)."}, {"c": [1, 2, 3, 4], "k": 4, "msg": "4. Fekete kábel a lemerült jármű motortestére, távol az akkumulátortól – NEM a negatív pólusra: az utolsó csatlakozás szikrája így nem a durranógáz közelében keletkezik."}, {"c": [1, 2, 3, 4], "run": 1, "msg": "Indítás: a segítő jármű motorja jár, majd a lemerült jármű indul (a gyártói előírás szerint)."}, {"c": [1, 2, 3], "k": 4, "off": 1, "msg": "Lekötés 1.: először a fekete kábel a motortestről – az esetleges szikra itt is távol van az akkumulátortól."}, {"c": [1, 2], "k": 3, "off": 1, "msg": "Lekötés 2.: fekete kábel le a segítő akkumulátor negatív pólusáról."}, {"c": [1], "k": 2, "off": 1, "msg": "Lekötés 3.: piros kábel le a segítő akkumulátor pozitív pólusáról."}, {"c": [], "k": 1, "off": 1, "msg": "Lekötés 4.: végül a piros kábel le a lemerült akkumulátor pozitív pólusáról. A kábelfogók ne érjenek össze."}];
 const CODE = [];          // pszeudokód sorai (üres lista: a panel elrejtve)
 
 // ---- Rajzolás: ezt a függvényt kell az ábrához igazítani ----
@@ -63,26 +63,32 @@ function render(s){
   });
 }
 
-const PH=[[0, 15, "álló motor", 12.6, 12.6], [15, 35, "gyorsítás", 12.3, 12.9], [35, 80, "egyenletes haladás", 14.0, 14.8], [80, 105, "lassítás", 15.0, 15.0], [105, 120, "álló motor", 12.6, 12.6]];
-function X(t){return 60+t*4.0;} function Y(u){return 270-(u-11.8)*55;}
+const P={"hp": [1.3, 2.6], "hm": [3.3, 2.6], "dp": [9.1, 2.6], "dm": [11.1, 2.6], "eng": [6.1, 3.4]}, ENDS={1:"dp",2:"hp",3:"hm",4:"eng"};
+function X(x){return 20+x*50;} function Y(y){return 300-y*50;}
 function render(s){
-  svg.setAttribute("viewBox","0 0 560 330"); svg.innerHTML="";
-  const line=css("--line")||"#000";
-  for(let u=12;u<=15.5;u+=0.5){el("line",{x1:X(0),x2:X(120),y1:Y(u),y2:Y(u),stroke:css("--grid")||"#ccc","stroke-width":0.7,"stroke-dasharray":"2 3"});
-    el("text",{x:52,y:Y(u)+4,"text-anchor":"end","font-size":11},String(u.toFixed(1)).replace(".",","));}
-  el("text",{x:14,y:150,"font-size":12,transform:"rotate(-90 14 150)","text-anchor":"middle"},"feszültség (V)");
-  for(let t=0;t<=120;t+=20)el("text",{x:X(t),y:290,"text-anchor":"middle","font-size":11},String(t));
-  el("text",{x:X(60),y:310,"text-anchor":"middle","font-size":12},"idő (s)");
-  PH.forEach((p,i)=>{const cur=i===s.k;
-    el("rect",{x:X(p[0]),y:8,width:(p[1]-p[0])*4,height:26,fill:cur?(css("--cellhl")||"#ffd54f"):"none",stroke:line,"stroke-width":cur?2.5:1});
-    el("text",{x:X((p[0]+p[1])/2),y:25,"text-anchor":"middle","font-size":11,"font-weight":cur?"bold":"normal"},p[2]);
-    if(p[4]>p[3])el("rect",{x:X(p[0]),y:Y(p[4]),width:(p[1]-p[0])*4,height:(p[4]-p[3])*55,fill:"#bbb","fill-opacity":0.5,stroke:line,"stroke-width":0.6});
-    const m=(p[3]+p[4])/2; el("line",{x1:X(p[0]),x2:X(p[1]),y1:Y(m),y2:Y(m),stroke:line,"stroke-width":3});
-    if(i<PH.length-1){const n=PH[i+1];el("line",{x1:X(p[1]),x2:X(p[1]),y1:Y(m),y2:Y((n[3]+n[4])/2),stroke:line,"stroke-width":3});}});
-  const p=PH[s.k], m=(p[3]+p[4])/2, tx=X((p[0]+p[1])/2);
-  el("circle",{cx:tx,cy:Y(m),r:9,fill:css("--bad")||"#c62828",stroke:line,"stroke-width":1.5});
-  const lab = p[4]>p[3] ? (String(p[3].toFixed(1))+"–"+String(p[4].toFixed(1))+" V") : (p[2].startsWith("lassítás")?"≈ 15 V":String(p[3].toFixed(1))+" V");
-  el("text",{x:tx,y:Y(p[4])-14,"text-anchor":"middle","font-size":14,"font-weight":"bold"},lab.replace(/\./g,","));
+  svg.setAttribute("viewBox","0 0 700 380"); svg.innerHTML="";
+  const line=css("--line")||"#000", fg=css("--fg")||"#000";
+  const box=(x,y,w,h,f,t)=>{el("rect",{x:X(x),y:Y(y+h),width:w*50,height:h*50,rx:8,fill:f,stroke:line,"stroke-width":2});
+     if(t)el("text",{x:X(x+w/2),y:Y(y)+18,"text-anchor":"middle","font-size":13},t);};
+  box(0.6,0.6,3.4,2.0,"#ececec","segítő akkumulátor"); box(8.4,0.6,3.4,2.0,"#ececec","lemerült akkumulátor");
+  box(5.0,0.0,2.2,3.4,"#f6f6f6","motorblokk (test)");
+  for(const k in P){const [x,y]=P[k];el("rect",{x:X(x)-12,y:Y(y)-17,width:24,height:17,fill:"#999",stroke:line});
+    if(k!=="eng")el("text",{x:X(x),y:Y(y)+22,"text-anchor":"middle","font-size":14,"font-weight":"bold"},k.endsWith("p")?"+ (30)":"− (31)");}
+  const on=new Set(s.c);
+  function cable(a,b,yy,red,ka,kb){const A=P[a],B=P[b];const ca=on.has(ka),cb=on.has(kb);
+    const st={fill:"none",stroke:red?"#c62828":"#111","stroke-width":red?8:5,"stroke-dasharray":red?"":"10 6","stroke-linecap":"round"};
+    if(ca&&cb){el("polyline",Object.assign({points:[X(A[0]),Y(A[1]+0.35),X(A[0]),Y(yy),X(B[0]),Y(yy),X(B[0]),Y(B[1]+0.35)].join(" ")},st));}
+    else if(ca||cb){const E=ca?A:B;const lx=E[0]+(ca?1.3:-1.3);
+      el("polyline",Object.assign({points:[X(E[0]),Y(E[1]+0.35),X(E[0]),Y(yy),X(lx),Y(yy),X(lx),Y(yy-0.9)].join(" ")},st));
+      el("rect",{x:X(lx)-9,y:Y(yy-0.9),width:18,height:22,fill:red?"#c62828":"#111",stroke:line});}}
+  cable("dp","hp",4.6,true,1,2); cable("hm","eng",3.9,false,3,4);
+  // tilos kapcsolat jele
+  const [mx,my]=P["dm"]; el("text",{x:X(mx),y:Y(my+1.0),"text-anchor":"middle","font-size":26,fill:css("--bad")||"#b71c1c","font-weight":"bold"},"✗");
+  el("text",{x:X(mx),y:Y(my+1.6),"text-anchor":"middle","font-size":12},"ide NEM (szikra!)");
+  if(s.k){const [x,y]=P[ENDS[s.k]];el("circle",{cx:X(x)+(s.k===4?38:26),cy:Y(y)-(s.k===4?24:52),r:16,fill:s.off?"#fff":"#ffd54f",stroke:line,"stroke-width":2.5});
+    el("text",{x:X(x)+(s.k===4?38:26),y:Y(y)-(s.k===4?19:47),"text-anchor":"middle","font-size":15,"font-weight":"bold",fill:"#111"},String(s.k));}
+  if(s.run){el("text",{x:X(2.3),y:Y(5.6),"text-anchor":"middle","font-size":15,"font-weight":"bold"},"motor jár ↻");}
+  el("text",{x:X(6.5),y:Y(-1.1),"text-anchor":"middle","font-size":13},"piros: folytonos vastag (+)   fekete: szaggatott (−)");
 }
 
 

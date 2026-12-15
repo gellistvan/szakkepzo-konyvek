@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ollós csap harmadolása</title>
+<title>Úszó betét a keretben</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,14 @@ svg text{fill:var(--fg);font-family:system-ui,sans-serif}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="lepes">Lépés</label><input id="lepes" type="range" min="1" max="5" step="1" value="1" aria-label="Lépés"><output id="lepes_o" for="lepes"></output></div>
-<div class="row"><label for="vast">Lécvastagság v</label><input id="vast" type="range" min="15" max="40" step="1" value="20" aria-label="Lécvastagság v"><output id="vast_o" for="vast"></output></div>
-<div class="row"><label for="b">Lécszélesség b</label><input id="b" type="range" min="40" max="100" step="5" value="60" aria-label="Lécszélesség b"><output id="b_o" for="b"></output></div>
+<div class="row"><label for="u">fanedvesség</label><input id="u" type="range" min="6" max="14" step="0.5" value="10" aria-label="fanedvesség"><output id="u_o" for="u"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 300" role="img" aria-label="Ollós csapos sarokkötés: a vízszintes léc középső harmada csap, a függőleges léc villás végébe illeszkedik; lépésenként."></svg>
-<p class="small">Harmadolási szabály: csap = villaág = v/3 (ellenőrizendő: szerkezettani szakkönyv). Sraffozott/szaggatott = hulladék, szürke = villás léc.</p>
+<svg id="v" viewBox="0 0 640 300" role="img" aria-label="A betét szélessége a fanedvességgel változik; a horonyfenéknél hagyott hézag felveszi a mozgást."></svg>
+<p class="small">Tájékoztató számítás: zsugorodási együttható 0,3 %/% (ellenőrizendő, fafaj- és anyagfüggő; stabilizált bútorlapnál kisebb), gyártási fanedvesség 10 % (feltételezés), hézag oldalanként 2,5 mm.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"lepes":"", "vast":"mm", "b":"mm"};
+const UN={"u":"%"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -39,34 +37,24 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const vv=v.vast, b=v.b, k=v.lepes, t=vv/3, sc=Math.min(6, 150/vv);
-const names=["","1. Felrajzolás: vállvonal körbe, csap- és villavonalak (v/3)","2. A csappofák fűrészelése a hulladékoldalon",
- "3. A vállak levágása: a pofák leesnek, marad a csap","4. A villa kifűrészelése és kivésése mindkét oldalról félig",
- "5. Összeillesztés: a csap a villában, a sarok kívül síkban zár"];
-el("text",{x:20,y:24,"font-size":14,"font-weight":"bold"},names[k]);
-function strip(x,y,w,h,kind){const a={x:x,y:y,width:w,height:h,stroke:css("--line"),"stroke-width":1.4};
-  if(kind==="waste"){a.fill="none";a["stroke-dasharray"]="5 3";}
-  else if(kind==="v"){a.fill=css("--grid");}
-  else a.fill="none";
-  if(kind!=="gone")el("rect",a);}
-// csapos léc homlokvége (bütü) balra, villás léc vége jobbra
-const ox=60, oy=60, H=b*1.6;
-el("text",{x:ox+vv*sc/2,y:oy+H+22,"text-anchor":"middle","font-size":12},"csapos léc bütüje");
-el("text",{x:330+vv*sc/2,y:oy+H+22,"text-anchor":"middle","font-size":12},"villás léc bütüje");
-if(k<5){
-  for(let i=0;i<3;i++){const kind = i===1 ? "h" : (k>=3 ? "gone" : "waste"); strip(ox+i*t*sc,oy,t*sc,H,kind);}
-  if(k>=2&&k<3){for(const i of [1,2])el("line",{x1:ox+i*t*sc,y1:oy-8,x2:ox+i*t*sc,y2:oy+H+8,stroke:css("--hl2"),"stroke-width":3});}
-  for(let i=0;i<3;i++){const kind = i===1 ? (k>=4 ? "gone" : "waste") : "v"; strip(330+i*t*sc,oy,t*sc,H,kind);}
-  if(k===1){for(const i of [1,2]){el("line",{x1:ox+i*t*sc,y1:oy,x2:ox+i*t*sc,y2:oy+H,stroke:css("--hl"),"stroke-width":2});
-    el("line",{x1:330+i*t*sc,y1:oy,x2:330+i*t*sc,y2:oy+H,stroke:css("--hl"),"stroke-width":2});}}
-} else {
-  // összeillesztve: felülnézet
-  const X=200, Y=oy;
-  strip(X,Y,t*sc,H,"v"); strip(X+t*sc,Y,t*sc,H,"h"); strip(X+2*t*sc,Y,t*sc,H,"v");
-  el("text",{x:X+1.5*t*sc,y:Y+H+22,"text-anchor":"middle","font-size":12},"felülnézet: ág – csap – ág");
-}
-status("Lécvastagság v = "+fmt(vv,0)+" mm → csapvastagság = villaág = v/3 = <b>"+fmt(t,1)+" mm</b> (a vésőmérethez kerekítve, pl. "+
- (Math.round(t/2)*2)+" mm); csaphossz = a villás léc szélessége = <b>"+fmt(b,0)+" mm</b>, villamélység = "+fmt(b,0)+" mm.");
+const line=css("--line")||"#000";
+const B=500, LEC=70, HOR=10, BET=10, HZ=2.5, K=0.003, U0=10, V=22;
+const b0=B-2*LEC+2*(HOR-HZ), b=b0*(1+K*(v.u-U0)), gap=HZ-(b-b0)/2, ul=HOR-gap;
+const sc=6, X=40, Y=60;
+// metszet: bal és jobb oszlopléc, a betét két széle
+el("rect",{x:X,y:Y,width:LEC*sc*0.6,height:V*sc,fill:"#fff",stroke:line,"stroke-width":2});
+const gx=X+LEC*sc*0.6-HOR*sc;
+el("rect",{x:gx,y:Y+(V-BET)/2*sc,width:HOR*sc,height:BET*sc,fill:"#fff",stroke:line});
+const px=gx+gap*sc, col = gap<0 ? "#e57373" : (ul<5 ? "#ffcc80" : "#d9d9d9");
+el("rect",{x:Math.min(px,gx),y:Y+(V-BET)/2*sc,width:300,height:BET*sc,fill:col,stroke:line});
+el("line",{x1:gx,y1:Y+V*sc+20,x2:gx+Math.max(gap,0)*sc,y2:Y+V*sc+20,stroke:line,"stroke-width":3});
+el("text",{x:gx,y:Y+V*sc+40,"font-size":13},"hézag a horony alján: "+fmt(gap,2)+" mm");
+el("text",{x:gx+120,y:Y-12,"font-size":13},"a betét "+fmt(ul,2)+" mm-t ül a horonyban");
+el("text",{x:X,y:Y+V*sc+70,"font-size":13},"betétszélesség: "+fmt(b,1)+" mm (gyártáskor "+fmt(b0,1)+" mm, "+fmt(U0,0)+" %-on)");
+const msg = gap<0 ? "<span class='bad'>A betét a horony aljának feszül: szétnyomhatja a keret kötéseit!</span>" :
+           (ul<5 ? "<span class='bad'>A betét kevesebb mint 5 mm-t ül a horonyban: kiugorhat, rés látszik.</span>" :
+            "<span class='ok'>A betét szabadon mozog a horonyban (úszó betét).</span>");
+status("Fanedvesség: <b>"+fmt(v.u,1)+" %</b>. "+msg);
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

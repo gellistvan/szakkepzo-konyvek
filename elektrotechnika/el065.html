@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>21.1 Az adatlap olvasása – Elektronika és elektrotechnika
+kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz7">VII. RÉSZ – Tervezési szabályok és szabványok</a> › <a href="index.html#elch20">21 Adatlap, derating és hőtervezés</a></p>
+<div class="links"><a class="prev" rel="prev" href="el064.html">← 20.4 Érzékelők illesztése és a jelút hibaköltségvetése</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el066.html">21.2 Derating, tűrésanalízis és megbízhatóság →</a></div>
+</nav>
+<h2 data-number="21.1" id="el065"><span
+class="header-section-number">21.1</span> Az adatlap olvasása</h2>
+<p>Eddig sok adatlapi számot használtál: a dióda nyitófeszültségét, a
+MOSFET
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+értékét (<a href="el045.html">A MOSFET működése és adatlapja</a> első
+olvasási szabályai), a logikai szintek garantált értékeit, a tekercs
+telítési áramát. Ezeket a szabályokat már alkalmaztuk; itt rendszerbe
+foglaljuk, és a hangsúly azon van, amit eddig nem néztünk: az adatkártya
+sablonja, a revízió és errata kezelése, az alkalmazási rajz kritikus
+olvasása. Most megtanulod, hogy egy adatlapban (datasheet)
+<strong>melyik számra szabad tervezni, és melyikre nem</strong>. Az
+alfejezet végére:</p>
+<ul>
+<li>megkülönbözteted az abszolút határértéket az ajánlott üzemi
+feltételektől;</li>
+<li>a garantált (min/max) értékre tervezel, és észreveszed, ha egy szám
+csak tipikus, csak görbéről olvasható, vagy más mérési feltételre
+vonatkozik;</li>
+<li>egy alkatrész tervezési paramétereit adatkártyára gyűjtöd
+feltétellel és hivatkozással.</li>
+</ul>
+<p>Ami ehhez kell: <a href="el016.html">A multiméter</a>, <a
+href="el021.html">Teljesítmény, hőfoktényező, feszültségtűrés és
+típusok</a>, <a href="el027.html">Valós induktivitás és
+ferritgyöngy</a>, <a href="el045.html">A MOSFET működése és
+adatlapja</a>, <a href="el048.html">Biztonságos működési tartomány,
+lavina és induktív terhelés</a> és <a
+href="el056.html">Teljesítménymérleg, lineáris szabályzó és LDO</a>.</p>
+<h3 data-number="21.1.1" id="motiváció"><span
+class="header-section-number">21.1.1</span> Motiváció</h3>
+<p>A szenzormodul 3,3 V-os sínjét egy lineáris szabályzó (LDO) állítja
+elő az 5 V-os sínről. Az interneten talált alkatrész első oldala ezt
+hirdeti: „500 mA, 100 mV dropout, 60 µA nyugalmi áram, 65 dB
+zavarelnyomás”. A modul legfeljebb kb. 198 mA-t kér a 3,3 V-os sínről.
+Elsőre minden rendben.</p>
+<p>Csakhogy a hirdetett 100 mV nem biztos, hogy a te példányodra, a te
+hőmérsékleteden is igaz. Az 500 mA sem azt jelenti, hogy a tok ennyit
+gond nélkül elvisel. A jó kérdés nem az, hogy „mit tud ez az IC”, hanem
+az, hogy <strong>mit ígér a gyártó, milyen feltételek
+között</strong>.</p>
+<h3 data-number="21.1.2" id="szemlélet"><span
+class="header-section-number">21.1.2</span> Szemlélet</h3>
+<p>Az adatlap olyan, mint egy szerződés. A határokat (min, max) a gyártó
+vállalja, de csak a mellé írt feltételek között. A tipikus érték inkább
+termékleírás: „a darabok nagy része körülbelül ilyen”. Az abszolút
+határértékek a károkozás küszöbei: ezeket átlépve a gyártó semmit sem
+vállal. Az analógia annyiban sántít, hogy a gyártó a „szerződést”
+egyoldalúan módosíthatja (új változat), és egyes pontok mögött nincs
+darabonkénti ellenőrzés.</p>
+<p>Az ábra egy kitalált alkatrész, az <strong>XL3300</strong> (3,3 V-os
+LDO) adatlapjának vázát mutatja. Ilyen termék nem létezik, minden száma
+<strong>mintaadat</strong>, de a felépítés a valódi adatlapokét
+követi.</p>
+<figure id="fig-el065-adatlap-anatomia">
+<img src="figures/img/el065-adatlap-anatomia.png" style="width:95.0%"
+alt="Nyolc keretes blokk: fejléc és összefoglaló, abszolút határértékek, ajánlott üzemi feltételek, elektromos jellemzők min, tipikus és max oszloppal, jellemző görbe, alkalmazási rajz, tok- és hőadatok, valamint állapot, revízió és errata; mindegyikhez rövid figyelmeztetés" />
+<figcaption>Egy fiktív LDO-adatlap nyolc jellegzetes része (mintaadat,
+nem valódi termék)</figcaption>
+</figure>
+<h4 data-number="21.1.2.1" id="az-adatlap-részei"><span
+class="header-section-number">21.1.2.1</span> Az adatlap részei</h4>
+<ol type="1">
+<li><strong>Fejléc és összefoglaló.</strong> Mire való, a fő számok. Itt
+szerepelnek a legkedvezőbb értékek, gyakran feltétel nélkül.
+Előválogatásra jó, tervezésre nem.</li>
+<li><strong>Abszolút határértékek</strong> (absolute maximum
+ratings).</li>
+<li><strong>Ajánlott üzemi feltételek</strong> (recommended operating
+conditions).</li>
+<li><strong>Elektromos jellemzők</strong> (electrical characteristics):
+táblázat minimum, tipikus és maximum oszloppal, a fejlécben és
+lábjegyzetekben a mérési feltételekkel.</li>
+<li><strong>Jellemző görbék</strong> (typical characteristics): hogyan
+változik egy érték a hőmérséklettel, árammal, frekvenciával.</li>
+<li><strong>Alkalmazási rajz és ajánlott alkatrészek</strong>
+(application information).</li>
+<li><strong>Tok, lábkiosztás, hőadatok</strong> (package, thermal
+information).</li>
+<li><strong>Állapot, változásjegyzék, errata.</strong></li>
+</ol>
+<h4 data-number="21.1.2.2" id="revízió-állapot-errata"><span
+class="header-section-number">21.1.2.2</span> Revízió, állapot,
+errata</h4>
+<p>Minden adatlapnak van <strong>változata</strong> (revision) és
+dátuma; a végén lévő változásjegyzék megmondja, mi módosult. A termék
+állapota lehet <strong>előzetes</strong> (preliminary: az értékek még
+változhatnak), <strong>gyártásban lévő</strong> (active), <strong>új
+tervbe nem ajánlott</strong> (NRND, not recommended for new designs)
+vagy <strong>kifutott</strong> (obsolete). Előzetes vagy NRND alkatrészt
+új tervbe csak tudatos döntéssel teszünk. Az <strong>errata</strong> a
+gyártó által elismert, ismert hibák listája, gyakran külön dokumentum;
+mikrovezérlőknél rendszeresen hosszú. Az XL3300 kitalált errata-pontja
+például: „nagyon lassan felfutó engedélyezőjelnél a kimenet többször
+ki-be kapcsolhat”. Az ilyesmi a kapcsolási rajzon is nyomot hagy
+(például Schmitt-bemenet vagy meredekebb engedélyezőjel kell).</p>
+<h3 data-number="21.1.3"
+id="formalizmus-abszolút-határ-üzemi-tartomány-és-garantált-érték"><span
+class="header-section-number">21.1.3</span> Formalizmus: abszolút határ,
+üzemi tartomány és garantált érték</h3>
+<h4 data-number="21.1.3.1"
+id="abszolút-határérték-és-ajánlott-üzem"><span
+class="header-section-number">21.1.3.1</span> Abszolút határérték és
+ajánlott üzem</h4>
+<p><strong>Definíció.</strong> Az <strong>abszolút határérték</strong>
+(absolute maximum rating) olyan igénybevétel, amelynek átlépése
+maradandó károsodást vagy rejtett megbízhatóságromlást okozhat. A
+határon belül, de az ajánlott tartományon kívül a gyártó nem garantálja
+a működést.</p>
+<p><strong>Definíció.</strong> Az <strong>ajánlott üzemi
+feltételek</strong> az a tartomány, amelyben az elektromos jellemzők
+táblázata (ha mást nem ír) érvényes, és amelyben az alkatrész
+rendeltetésszerűen használható.</p>
+<p>Három zónát kapsz tehát:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Zóna</th>
+<th>Példa az XL3300 bemenetén</th>
+<th>Mit várhatsz?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ajánlott üzem</td>
+<td>2,5 … 5,5 V</td>
+<td>a megadott adatok érvényesek</td>
+</tr>
+<tr>
+<td>a kettő között</td>
+<td>5,5 … 6,5 V</td>
+<td>valószínűleg nem megy tönkre, de nincs garancia</td>
+</tr>
+<tr>
+<td>abszolút határon túl</td>
+<td>6,5 V felett vagy −0,3 V alatt</td>
+<td>károsodhat, akár azonnal</td>
+</tr>
+</tbody>
+</table>
+<p>Néhány fontos következmény:</p>
+<ul>
+<li><strong>Az abszolút határ nem üzemi tartomány.</strong> A tartósan
+6,4 V-on járó LDO „még a határ alatt” hibás terv.</li>
+<li>A határ közelében tartott alkatrész gyorsabban öregszik; a károsodás
+lehet fokozatos és láthatatlan.</li>
+<li>A határok <strong>egyenként</strong> értendők: abból, hogy a
+feszültség és az áram külön-külön a megengedett alatt van, még nem
+következik, hogy együtt is rendben van. A MOSFET-nél ezért kell a
+biztonságos működési tartomány (SOA) görbéje, az LDO-nál pedig a
+hőmérséklet számítása.</li>
+<li>A tranziensek (bekapcsolás, induktív lekapcsolás, hosszú vezeték
+csengése) is beleszámítanak: az 1 µs-os túllépés is túllépés, hacsak az
+adatlap kifejezetten mást nem enged.</li>
+</ul>
+<p>Az abszolút határértékek között gyakran ott az
+<strong>ESD-osztály</strong>: mekkora elektrosztatikus kisülést visel el
+az alkatrész a kezelés során. A két gyakori modell a HBM (human body
+model, emberi test) és a CDM (charged device model, a feltöltött
+alkatrész kisülése) – az XL3300-nál ±2 kV, illetve ±500 V (mintaadat; a
+vizsgálati módszert a JEDEC JS-001 és JS-002 írja le, ellenőrizendő: a
+hatályos kiadás). Ez a beültetés közbeni túlélésre vonatkozik,
+<strong>nem</strong> a készülék csatlakozóján érkező kisülésre; arról az
+<a href="el074.html">ESD- és túlfeszültség-védelem az áramkörben</a>
+szól.</p>
+<p><strong>Továbbvitt eredmény.</strong> Az abszolút határérték nem
+üzemi tartomány: a tervet az ajánlott üzemi feltételeken belül kell
+tartani, és a tranzienseket is ellenőrizni kell. Erre épít a <a
+href="el066.html">Derating, tűrésanalízis és megbízhatóság</a> és az <a
+href="el074.html">ESD- és túlfeszültség-védelem az áramkörben</a>.</p>
+<h4 data-number="21.1.3.2"
+id="minimum-tipikus-maximum-és-a-feltételek"><span
+class="header-section-number">21.1.3.2</span> Minimum, tipikus, maximum
+és a feltételek</h4>
+<p>Az XL3300 elektromos jellemzőinek egy része (mintaadat; feltétel, ha
+nincs más írva:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>J</mi></msub><annotation encoding="application/x-tex">T_J</annotation></semantics></math>
+= −40 … 125 °C):</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>Jellemző</th>
+<th>min</th>
+<th>tip</th>
+<th>max</th>
+<th>Feltétel</th>
+<th>Fajta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kimeneti feszültség</td>
+<td>3,234 V</td>
+<td>3,300 V</td>
+<td>3,366 V</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><annotation encoding="application/x-tex">U_{be}</annotation></semantics></math>
+= 3,8…5,5 V; 1…500 mA</td>
+<td>tesztelt</td>
+</tr>
+<tr>
+<td>dropout</td>
+<td>–</td>
+<td>100 mV</td>
+<td>180 mV</td>
+<td>200 mA</td>
+<td>tesztelt</td>
+</tr>
+<tr>
+<td>dropout</td>
+<td>–</td>
+<td>250 mV</td>
+<td>450 mV</td>
+<td>500 mA</td>
+<td>tesztelt</td>
+</tr>
+<tr>
+<td>nyugalmi áram</td>
+<td>–</td>
+<td>60 µA</td>
+<td>100 µA</td>
+<td>terhelés nélkül</td>
+<td>tesztelt</td>
+</tr>
+<tr>
+<td>áramkorlát</td>
+<td>550 mA</td>
+<td>800 mA</td>
+<td>–</td>
+<td>–</td>
+<td>tesztelt</td>
+</tr>
+<tr>
+<td>PSRR (1 kHz)</td>
+<td>–</td>
+<td>65 dB</td>
+<td>–</td>
+<td>200 mA; <strong>25 °C</strong></td>
+<td>csak tipikus</td>
+</tr>
+<tr>
+<td>termikus lekapcsolás</td>
+<td>–</td>
+<td>165 °C</td>
+<td>–</td>
+<td>–</td>
+<td>tervezéssel, nem tesztelt</td>
+</tr>
+</tbody>
+</table>
+<p>A dropout a legkisebb bemenet–kimenet feszültségkülönbség, amellyel a
+szabályzó még szabályoz; a PSRR (power supply rejection ratio) azt
+mutatja, mennyire nyomja el a bemeneti zavart (mindkettő: <a
+href="el056.html">Teljesítménymérleg, lineáris szabályzó és
+LDO</a>).</p>
+<p><strong>Definíció.</strong> A <strong>garantált érték</strong> olyan
+minimum vagy maximum, amelyet a gyártó a megadott feltételek között
+minden szállított darabra vállal. Háttere lehet darabonkénti vizsgálat
+(tesztelt), vagy mintavétel és tervezési megfontolás („guaranteed by
+design/characterization”, tervezéssel garantált, nem tesztelt). A
+<strong>tipikus érték</strong> egy jellemző, középső érték, többnyire 25
+°C-on; semmilyen darabra nem ígéret.</p>
+<p>A tervezési szabály egy mondat: <strong>mindig a rád nézve
+kedvezőtlen oldal garantált határát használd.</strong> Ha a követelmény
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>≤</mo><mi>L</mi></mrow><annotation encoding="application/x-tex">x \le L</annotation></semantics></math>
+(valami nem lehet túl nagy), akkor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mtext mathvariant="normal">max</mtext></msub><mo>≤</mo><mi>L</mi></mrow><annotation encoding="application/x-tex">x_{\text{max}} \le L</annotation></semantics></math>
+kell; ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>≥</mo><mi>L</mi></mrow><annotation encoding="application/x-tex">x \ge L</annotation></semantics></math>,
+akkor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mtext mathvariant="normal">min</mtext></msub><mo>≥</mo><mi>L</mi></mrow><annotation encoding="application/x-tex">x_{\text{min}} \ge L</annotation></semantics></math>.
+A megmaradó tartalékot relatív alakban is kiírhatjuk:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mfrac><mrow><mi>L</mi><mo>−</mo><msub><mi>x</mi><mtext mathvariant="normal">max</mtext></msub></mrow><mi>L</mi></mfrac></mrow><annotation encoding="application/x-tex">m = \frac{L - x_{\text{max}}}{L}</annotation></semantics></math></p>
+<p>Itt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+ugyanabban az egységben van, ezért
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+dimenzió nélküli. A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mtext mathvariant="normal">max</mtext></msub><mo>≤</mo><mi>L</mi></mrow><annotation encoding="application/x-tex">x_{\text{max}} \le L</annotation></semantics></math>
+alakra érvényes; pozitív
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+azt jelenti, hogy marad tartalék.</p>
+<p>Gondolkodj előre: egy tervben 120 mV dropoutot feltételezel 200
+mA-en, mert „a tipikus 100 mV, adtam rá 20 % ráhagyást”. A darabok hány
+százalékánál lesz ez kevés?</p>
+<figure id="fig-el065-tipikus-garantalt">
+<div class="fig-interactive"><iframe src="figures/html/el065-tipikus-garantalt.html" title="Két haranggörbe a dropout szórására: az A tételnél a 120 milivolt feletti darabok aránya 16 százalék, a 125 milivolt átlagú B tételnél 60 százalék; mindkettő a 180 milivoltos maximumon belül marad" loading="lazy" style="width:100%;border:0;height:480px"></iframe><noscript><img src="figures/img/el065-tipikus-garantalt.png" style="width:90.0%"
+alt="Két haranggörbe a dropout szórására: az A tételnél a 120 milivolt feletti darabok aránya 16 százalék, a 125 milivolt átlagú B tételnél 60 százalék; mindkettő a 180 milivoltos maximumon belül marad" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el065-tipikus-garantalt.png" style="width:90.0%"
+alt="Két haranggörbe a dropout szórására: az A tételnél a 120 milivolt feletti darabok aránya 16 százalék, a 125 milivolt átlagú B tételnél 60 százalék; mindkettő a 180 milivoltos maximumon belül marad" /></details></div>
+<figcaption>A tipikus érték, egy feltételezett tervezési érték és a
+garantált maximum két szemléltető gyártási tételnél (kitalált
+eloszlás)</figcaption>
+</figure>
+<p>A válasz: <strong>az adatlapból nem lehet megmondani</strong>. Az
+ábra kitalált eloszlásával az A tételnél 16 %, a kissé eltolódott B
+tételnél 60 % – pedig mindkét tétel hibátlan, hiszen minden darab a 180
+mV-os maximum alatt van. A gyártó csak a határt ígéri; az átlag, a
+szórás és az eloszlás alakja gyártási tételenként változhat. A 180 mV-ra
+tervezett kapcsolás mindkét tétellel működik.</p>
+<p>A másik csapda a <strong>feltétel</strong>. A táblázat PSRR-sora 25
+°C-ra és 1 kHz-re szól: a buck konverter 500 kHz-es hullámosságáról
+semmit sem mond. Ugyanígy a MOSFET-nél a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+csak a megadott
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS}</annotation></semantics></math>
+mellett garantált.</p>
+<h4 data-number="21.1.3.3" id="görbék-és-hőmérséklet-tartományok"><span
+class="header-section-number">21.1.3.3</span> Görbék és
+hőmérséklet-tartományok</h4>
+<p>A jellemző görbék szinte mindig <strong>tipikus</strong> értékeket
+mutatnak. Arra jók, hogy lásd a tendenciát (merre és mennyit változik
+valami). Bevett mérnöki gyakorlat a garantált 25 °C-os értéket a tipikus
+görbéről leolvasott <strong>arányszámmal</strong> átszámítani más
+hőmérsékletre, de ez már becslés, tartalékot kér.</p>
+<p>Az alkatrészeket gyakran hőmérsékleti osztályba sorolják; szokásos,
+de gyártónként eltérő határok: kereskedelmi 0 … 70 °C, ipari −40 … 85
+°C, gépjárműipari −40 … 125 °C. A gépjárműipari minősítéshez az AEC-Q
+dokumentumcsalád tartozik (például AEC-Q100 integrált áramkörökre;
+ellenőrizendő: a hatályos kiadás fogalmai és fokozatai) – ez vizsgálati
+követelményrendszer, nem pusztán szélesebb hőmérséklet. A szenzormodul
+környezete −20 … 60 °C: <strong>kereskedelmi tartományú alkatrész ehhez
+nem elég</strong>, mert −20 °C-on kívül esik.</p>
+<h4 data-number="21.1.3.4"
+id="az-alkalmazási-rajz-kiindulópont-nem-bizonyíték"><span
+class="header-section-number">21.1.3.4</span> Az alkalmazási rajz:
+kiindulópont, nem bizonyíték</h4>
+<figure>
+<img src="assets/el065-diagram-1.png"
+alt="Az XL3300 alkalmazási rajza a szenzormodulban - C_1 és C_2 értékét a saját feszültség- és hőmérséklet-viszonyaidra ellenőrizd" />
+<figcaption aria-hidden="true">Az XL3300 alkalmazási rajza a
+szenzormodulban - C_1 és C_2 értékét a saját feszültség- és
+hőmérséklet-viszonyaidra ellenőrizd</figcaption>
+</figure>
+<p>A rajzon az EN (engedélyező) láb a bemenetre van kötve, tehát a
+szabályzó mindig bekapcsolt. Az adatlap 1 µF <strong>tényleges</strong>
+kimeneti kapacitást kér; a 2,2 µF-os névleges érték a kerámiakondenzátor
+DC-bias, hőmérséklet- és tűrésveszteségére hagy helyet (<a
+href="el024.html">Kondenzátorfajták és dielektrikumok</a>). A gyártó
+rajza egy adott mérési környezetben működött; a te bemeneti vezetéked,
+hőmérsékleted és terhelésed más lehet.</p>
+<h4 data-number="21.1.3.5" id="a-tervezési-adatkártya"><span
+class="header-section-number">21.1.3.5</span> A tervezési
+adatkártya</h4>
+<p><strong>Definíció.</strong> A <strong>tervezési adatkártya</strong>
+egy alkatrész rövid kigyűjtése a konkrét tervhez: csak azok a
+paraméterek, amelyektől a terv helyessége függ, mindegyikhez az érték, a
+feltétel, a fajtája (tesztelt, tervezéssel garantált, tipikus, görbe) és
+a hivatkozás (oldal, táblázat, adatlapváltozat).</p>
+<p>Sablon:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Mező</th>
+<th>Kitöltendő</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>alkatrész, gyártói rendelési kód, tok</td>
+<td>a pontos változat, nem csak a családnév</td>
+</tr>
+<tr>
+<td>adatlap változata és dátuma; termékállapot</td>
+<td>errata ellenőrizve?</td>
+</tr>
+<tr>
+<td>abszolút határok és a terv legrosszabb igénybevétele</td>
+<td>tranzienssel együtt</td>
+</tr>
+<tr>
+<td>ajánlott üzemi feltételek</td>
+<td>minden belül van?</td>
+</tr>
+<tr>
+<td>tervezési paraméterek</td>
+<td>min/max, feltétel, forrás</td>
+</tr>
+<tr>
+<td>csak tipikus adatok, amelyekre mégis támaszkodsz</td>
+<td>hogyan fedezed: tartalék vagy mérés</td>
+</tr>
+<tr>
+<td>nyitott kérdések</td>
+<td>gyártói megkeresés, prototípus-mérés</td>
+</tr>
+</tbody>
+</table>
+<p>A kitöltött kártya a terv bizonyítéka: egy átvizsgáló
+visszakeresheti, melyik szám honnan jött.</p>
+<p><strong>Továbbvitt eredmény.</strong> Garantált értékre tervezünk, a
+rád nézve kedvezőtlen oldalról, a feltételek ellenőrzésével, és a
+kigyűjtött számokat adatkártyán rögzítjük forrással. Ezt a módszert
+használja a <a href="el066.html">Derating, tűrésanalízis és
+megbízhatóság</a>, a <a href="el078.html">Követelményektől a
+blokkdiagramig</a>, a <a href="el081.html">Tervezési átvizsgálás és
+átadás a NYÁK-tervezésnek</a>, valamint az <a href="el082.html">1.
+záróprojekt: védett tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a>, a <a
+href="el083.html">2. záróprojekt: érzékelő-illesztő és mérőlánc</a> és a
+<a href="el084.html">3. záróprojekt: MOSFET-es meghajtó induktív
+terheléshez</a>.</p>
+<h3 data-number="21.1.4"
+id="kézi-számpélda-az-ldo-és-a-mosfet-adatkártyája"><span
+class="header-section-number">21.1.4</span> Kézi számpélda: az LDO és a
+MOSFET adatkártyája</h3>
+<p><strong>A) Az XL3300 a 3,3 V-os sínen.</strong> Feltevés (a példa
+saját adata): az 5 V-os sín 4,85 … 5,15 V között van (±3 %). A 3,3 V-os
+sín legnagyobb árama a teljesítménymérleg szerint 198 mA.</p>
+<ol type="1">
+<li><em>Abszolút határ:</em> 5,15 V &lt; 6,5 V – rendben.</li>
+<li><em>Ajánlott üzem:</em> 5,15 V ≤ 5,5 V és 4,85 V ≥ 3,8 V (a kimeneti
+feszültség sorának feltétele) – rendben.</li>
+<li><em>Dropout:</em> a 198 mA a 200 mA-es mérési pont alatt van, a
+dropout az árammal nő, ezért a 180 mV-os maximum biztonságos. A
+legkisebb szükséges bemenet
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>366</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>180</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>546</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi></mrow><annotation encoding="application/x-tex">3{,}366\,\mathrm{V} + 0{,}180\,\mathrm{V} = 3{,}546\,\mathrm{V}</annotation></semantics></math>,
+a rendelkezésre álló 4,85 V. A tartalék
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>85</mn><mo>−</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>546</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>304</mn></mrow><annotation encoding="application/x-tex">4{,}85 - 3{,}546 = 1{,}304</annotation></semantics></math>
+V.</li>
+<li><em>Áramkorlát:</em> a garantált 550 mA &gt; 198 mA; a tartalék a
+képességhez viszonyítva
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>550</mn><mo>−</mo><mn>198</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>550</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>64</mn></mrow><annotation encoding="application/x-tex">m = (550 - 198)/550 = 0{,}64</annotation></semantics></math>
+(minimum-típusú követelménynél
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>−</mo><mi>L</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mi>x</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub></mrow><annotation encoding="application/x-tex">m = (x_{min} - L)/x_{min}</annotation></semantics></math>,
+a nevező a garantált képesség, nem a határ). Fordított irányú
+követelmény (a korlát legyen elég nagy), ezért a
+<strong>minimumot</strong> vettük.</li>
+<li><em>Hőmérséklet:</em> a veszteség a legrosszabb esetben</li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>15</mn><mo>−</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>234</mn><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>198</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">A</mi><mo>+</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>15</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mo>⋅</mo><mn>100</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">A</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>380</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">W</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">P = (5{,}15 - 3{,}234)\,\mathrm{V}\cdot 0{,}198\,\mathrm{A} + 5{,}15\,\mathrm{V}\cdot 100\,\mu\mathrm{A} = 0{,}380\,\mathrm{W}.</annotation></semantics></math></p>
+<p>Az adatlap hőadatai: SOT-23-5 tokban
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><annotation encoding="application/x-tex">R_{\theta JA}</annotation></semantics></math>
+= 180 K/W, WSON-6 tokban 65 K/W (mintaadat). A hőellenállás megmutatja,
+hány kelvinnel melegszik a félvezető lapka (záróréteg, junction)
+wattonként a környezethez képest, tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>=</mo><msub><mi>T</mi><mi>A</mi></msub><mo>+</mo><mi>P</mi><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub></mrow><annotation encoding="application/x-tex">T_J = T_A + PR_{\theta JA}</annotation></semantics></math>.
+A 60 °C-os környezetben SOT-23-5-tel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>380</mn><mo>⋅</mo><mn>180</mn><mo>=</mo><mn>128</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">60 + 0{,}380 \cdot 180 = 128{,}4</annotation></semantics></math>
+°C, WSON-6-tal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>380</mn><mo>⋅</mo><mn>65</mn><mo>=</mo><mn>84</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">60 + 0{,}380 \cdot 65 = 84{,}7</annotation></semantics></math>
+°C. Mértékegység: W · K/W = K.</p>
+<p><strong>Eredmény:</strong> a SOT-23-5 túllépi a 125 °C-os ajánlott
+határt (bár az abszolút 150 °C alatt marad), tehát a WSON-6 változatot
+választjuk. Az adatlapi
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><annotation encoding="application/x-tex">R_{\theta JA}</annotation></semantics></math>
+korlátairól a <a href="el067.html">Hőtervezés és vezetőmelegedés</a>
+szól.</p>
+<p><strong>B) Az MN1 MOSFET 3,3 V-os kapulábról.</strong> A szolenoidot
+az MN1 kapcsolja, a mikrovezérlő GPIO-ja hajtja
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">U_{GS} \approx 3{,}3</annotation></semantics></math>
+V). Az adatlap
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+maximumot csak 2,5 V-on (50 mΩ) és 4,5 V-on (35 mΩ) ad. A 3,3 V-os pont
+nincs garantálva, ezért a <strong>kisebb</strong>, még garantált
+kapufeszültség értékét vesszük: 50 mΩ. A tipikus görbéről leolvasható
+kb. 41 mΩ csak tájékoztatás. 100 °C-os záróréteg-hőmérsékleten a tipikus
+hőfokgörbe 1,36-os szorzót ad, így a tervezési érték
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>50</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>36</mn><mo>=</mo><mn>68</mn></mrow><annotation encoding="application/x-tex">50 \cdot 1{,}36 = 68</annotation></semantics></math>
+mΩ, a veszteség 1 A-en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><mi>R</mi><mo>=</mo><mn>1</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>068</mn><mo>=</mo><mn>68</mn></mrow><annotation encoding="application/x-tex">P = I^2R = 1 \cdot 0{,}068 = 68</annotation></semantics></math>
+mW. Józanész-ellenőrzés: a tipikus 25 °C-os 41 mW-hoz képest ez 66 %-kal
+több – ennyit rejtene el, ha az összefoglaló kedvező számait
+használnád.</p>
+<figure>
+<img src="assets/el065-diagram-2.png"
+alt="Alacsony oldali kapcsoló a szolenoidhoz - 3,3 V-os meghajtásnál az MN1 R_DS(on) a 2,5 V-os garantált pontból számítandó" />
+<figcaption aria-hidden="true">Alacsony oldali kapcsoló a szolenoidhoz -
+3,3 V-os meghajtásnál az MN1 R_DS(on) a 2,5 V-os garantált pontból
+számítandó</figcaption>
+</figure>
+<h3 data-number="21.1.5" id="kód"><span
+class="header-section-number">21.1.5</span> Kód</h3>
+<p>A könyv ehhez a fejezethez tartozó modulja
+(<code>elkit.extra_elch20</code>) tartalmazza a fiktív adatlapot és egy
+adatkártyát, amely a garancia nélküli adatot megjelöli.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch20 <span class="im">as</span> ex</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>card <span class="op">=</span> ex.DataCard(ex.xl3300())</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>card.operating(<span class="st">&quot;u_in&quot;</span>, <span class="fl">4.85</span>, <span class="fl">5.15</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>card.operating(<span class="st">&quot;i_out&quot;</span>, <span class="fl">0.198</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>card.parameter(<span class="st">&quot;u_out&quot;</span>, <span class="st">&quot;max&quot;</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>card.parameter(<span class="st">&quot;u_do_200&quot;</span>, <span class="st">&quot;max&quot;</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>card.parameter(<span class="st">&quot;i_lim&quot;</span>, <span class="st">&quot;min&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>card.parameter(<span class="st">&quot;psrr&quot;</span>, <span class="st">&quot;min&quot;</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(card.table())</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> pack, th <span class="kw">in</span> ex.XL3300_THERMAL.items():</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> (<span class="fl">5.15</span> <span class="op">-</span> <span class="fl">3.234</span>) <span class="op">*</span> <span class="fl">0.198</span> <span class="op">+</span> <span class="fl">5.15</span> <span class="op">*</span> <span class="fl">100e-6</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>pack<span class="sc">:&lt;9}</span><span class="ss"> P = </span><span class="sc">{</span>p<span class="sc">:.3f}</span><span class="ss"> W, T_J = </span><span class="sc">{</span><span class="dv">60</span> <span class="op">+</span> p <span class="op">*</span> th[<span class="st">&#39;r_ja&#39;</span>]<span class="sc">:.1f}</span><span class="ss"> °C&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>XL3300 (fiktív), C változat, gyártásban
+tétel                           érték                       hivatkozás        minősítés
+bemeneti feszültség             5.15 V (ajánlott ≤ 5.5 V)   abs. 6.5 V        rendben
+kimeneti áram                   198 mA (ajánlott ≤ 500 mA)  abs. 800 mA       rendben
+U_ki, teljes tartomány          max 3.366 V                 5. old., 2. sor   tesztelt
+dropout, 200 mA                 max 180 mV                  5. old., 3. sor   tesztelt
+áramkorlát                      min 550 mA                  5. old., 6. sor   tesztelt
+PSRR, 1 kHz                     tip. 65 dB                  6. old., 1. sor   NINCS GARANCIA
+SOT-23-5  P = 0.380 W, T_J = 128.4 °C
+WSON-6    P = 0.380 W, T_J = 84.7 °C</code></pre>
+<p>A PSRR-sor jelzése a lényeg: ha a mérőláncnak szüksége van rá, vagy
+tartalékot kell tervezni (például külön szűrő), vagy a prototípuson
+mérni kell.</p>
+<h3 data-number="21.1.6" id="próbáld-ki"><span
+class="header-section-number">21.1.6</span> Próbáld ki</h3>
+<p>Az interaktív ábrák a HTML-kiadásban futnak; PDF-ben a statikus képek
+ugyanazt az alaphelyzetet mutatják.</p>
+<ol type="1">
+<li>A tipikus–garantált lapon hagyd a feltevést 120 mV-on, és told a
+tétel átlagát 100 mV-ról 125 mV-ra. Figyeld a rosszabb darabok arányát:
+kb. 16 %-ról 60 % körülire nő (a véletlen mintán néhány százalékot
+ingadozik). Magyarázat: a feltevést semmi nem garantálja.</li>
+<li>Állítsd a feltevést 180 mV-ra: bekapcsolt végteszttel nulla a rossz
+darab, bármilyen átlagnál. Kapcsold ki a végtesztet: megjelennek rossz
+darabok. Mit jelent ez a „tervezéssel garantált, nem tesztelt” sorokra?
+(Ott a garancia a gyártó folyamatának ismeretén nyugszik, nem
+darabonkénti szűrésen.)</li>
+<li>Oldd meg az alábbi kvízt, mielőtt a magyarázatokat elolvasod.</li>
+</ol>
+<figure id="fig-el065-adatlap-kviz">
+<div class="fig-interactive"><iframe src="figures/html/el065-adatlap-kviz.html" title="Táblázat a fiktív XL3300 minimum, tipikus és maximum értékeivel; a HTML-változatban ötkérdéses kvíz tartozik hozzá" loading="lazy" style="width:100%;border:0;height:1200px"></iframe><noscript><img src="figures/img/el065-adatlap-kviz.png" style="width:90.0%"
+alt="Táblázat a fiktív XL3300 minimum, tipikus és maximum értékeivel; a HTML-változatban ötkérdéses kvíz tartozik hozzá" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el065-adatlap-kviz.png" style="width:90.0%"
+alt="Táblázat a fiktív XL3300 minimum, tipikus és maximum értékeivel; a HTML-változatban ötkérdéses kvíz tartozik hozzá" /></details></div>
+<figcaption>Kvíz: melyik adatlapi számmal tervezel? (fiktív
+XL3300)</figcaption>
+</figure>
+<h3 data-number="21.1.7" id="tipikus-hibák"><span
+class="header-section-number">21.1.7</span> Tipikus hibák</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tünet</th>
+<th>Ok</th>
+<th>Javítás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A prototípus jó, a sorozat egy része nem indul alacsony tápon</td>
+<td>tipikus dropoutra tervezés</td>
+<td>a garantált maximummal számolni a teljes
+hőmérséklet-tartományon</td>
+</tr>
+<tr>
+<td>Alkatrész hónapok múlva meghibásodik</td>
+<td>tartós üzem az abszolút határ közelében, vagy rövid tranziens a
+határon túl</td>
+<td>ajánlott tartományon belül maradni; tranziensre fogás, derating</td>
+</tr>
+<tr>
+<td>A MOSFET forró, pedig „35 mΩ-os”</td>
+<td>a 4,5 V-os érték 3,3 V-os meghajtásnál</td>
+<td>a meghajtófeszültségnek megfelelő vagy annál kisebb tesztpont
+értéke</td>
+</tr>
+<tr>
+<td>A mért zaj jóval nagyobb az adatlapinál</td>
+<td>tipikus PSRR más frekvencián és hőmérsékleten</td>
+<td>feltételek elolvasása, szűrő, mérés</td>
+</tr>
+<tr>
+<td>Az alkalmazási rajz másolata gerjed</td>
+<td>a kondenzátor tényleges kapacitása vagy ESR-je a feltételen
+kívül</td>
+<td>a DC-bias és hőmérséklet utáni értéket ellenőrizni</td>
+</tr>
+<tr>
+<td>A rendelt alkatrész másképp viselkedik</td>
+<td>más utótagú változat vagy új adatlap-revízió, errata</td>
+<td>a rendelési kódot és a revíziót a kártyára írni</td>
+</tr>
+</tbody>
+</table>
+<p>Gyakori félreértés: „a tipikus érték a darabok többségére igaz, ezért
+jó közelítés”. Közelítésnek igen, <strong>garanciának nem</strong>: a
+tipikus értéktől a darabok kb. fele a rossz irányban tér el, és ha a
+terv a tipikusnál éppen kijön, a másik fele hibás lehet.</p>
+<h3 data-number="21.1.8" id="önellenőrzés"><span
+class="header-section-number">21.1.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mi a különbség az abszolút határérték és az ajánlott üzemi
+feltételek között?</li>
+<li>Mit jelent, ha egy sorban csak a tipikus oszlop van kitöltve?</li>
+<li>Melyik oldalt használod, ha a követelmény: „a kimenet legalább 3,2 V
+legyen”?</li>
+<li>Miért nem elég az adatlap első oldala a tervezéshez?</li>
+<li>Mire vonatkozik az alkatrész HBM ESD-adata, és mire nem?</li>
+<li>Mit kell a tervezési adatkártyára a számok mellé írni?</li>
+</ol>
+<h3 data-number="21.1.9" id="feladatok"><span
+class="header-section-number">21.1.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Az XL3300 bemenetére 5,8 V jut. Minősítsd az
+állapotot, és indokold.</li>
+<li><strong>(A)</strong> A terhelés 200 mA. Mekkora a legkisebb bemeneti
+feszültség, amelyre a dropout garantáltan elég a 3,366 V-os felső
+kimeneti határ mellett? Miért kell a 3,8 V-os feltételt is nézni?</li>
+<li><strong>(B)</strong> A DS1 Schottky-dióda mintaadata:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mi>R</mi></msub><annotation encoding="application/x-tex">U_R</annotation></semantics></math>
+legfeljebb 40 V, átlagáram legfeljebb 2 A. A szenzormodulban a bemenet
+legfeljebb 16 V, a tesztimpulzus csúcsa 30 V, a szolenoid árama 1 A.
+Töltsd ki a határokra vonatkozó sorokat és a százalékos igénybevételt.
+Mit hiányolsz még az adatlapról?</li>
+<li><strong>(B)</strong> Az MN1 5 V-os kapumeghajtóval (legalább 4,75 V)
+kapcsol 2 A-t. Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>-nal
+és veszteséggel tervezel 100 °C-os záróréteg mellett (hőfokszorzó 1,36,
+mintaadat)?</li>
+<li><strong>(B)</strong> Egy referencia-IC adatlapja: kezdeti pontosság
+max ±0,1 % (25 °C), hőfokfüggés tip. 10 ppm/K, max 50 ppm/K. Mekkora a
+legrosszabb hiba −20 … 60 °C között? Mekkora hibát „látnál”, ha a
+tipikus hőfokfüggést vennéd?</li>
+<li><strong>(C, programozós)</strong> Írj függvényt, amely
+<code>(min, tip, max, követelmény_iránya, határ)</code> alapján megadja,
+teljesül-e a követelmény garantáltan, csak tipikusan, vagy egyáltalán
+nem. Próbáld ki az XL3300 dropout- és PSRR-sorain (120 mV-os és 60 dB-es
+követelmény).</li>
+</ol>
+<h3 data-number="21.1.10" id="rövid-összefoglaló"><span
+class="header-section-number">21.1.10</span> Rövid összefoglaló</h3>
+<p>Az adatlap számai nem egyenértékűek. Az <strong>abszolút
+határérték</strong> a károsodás küszöbe, nem üzemi tartomány; tervezni
+az <strong>ajánlott üzemi feltételeken</strong> belül szabad,
+tranziensekkel együtt. A táblázat <strong>minimuma és maximuma</strong>
+garancia (teszteléssel vagy tervezéssel), de csak a megadott feltételek
+között; a <strong>tipikus érték</strong> és a <strong>görbe</strong> nem
+ígéret. Mindig a rád nézve kedvezőtlen oldal garantált határával
+számolunk; ha ilyen nincs, tartalékot vagy mérést tervezünk. Az
+alkalmazási rajz kiindulópont, nem bizonyíték. A változatot, a
+termékállapotot és az erratát ellenőrizzük, a tervezési paramétereket
+<strong>adatkártyára</strong> írjuk értékkel, feltétellel, fajtával és
+hivatkozással – ez kell a <a href="el066.html">Derating, tűrésanalízis
+és megbízhatóság</a>, <a href="el078.html">Követelményektől a
+blokkdiagramig</a> és <a href="el081.html">Tervezési átvizsgálás és
+átadás a NYÁK-tervezésnek</a>–<a href="el084.html">3. záróprojekt:
+MOSFET-es meghajtó induktív terheléshez</a> alfejezethez. Az abszolút
+határ és az üzemi tartomány különbségére a <a
+href="el066.html">Derating, tűrésanalízis és megbízhatóság</a> és az <a
+href="el074.html">ESD- és túlfeszültség-védelem az áramkörben</a>
+épít.</p>
+<h3 data-number="21.1.11" id="megoldások"><span
+class="header-section-number">21.1.11</span> Megoldások</h3>
+<h4 data-number="21.1.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">21.1.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>Az abszolút határ átlépése károsodást okozhat; az ajánlott tartomány
+az, ahol a megadott adatok érvényesek. A kettő közti sávban nincs
+garancia.</li>
+<li>Nincs vállalt határ: tájékoztató adat. Ha a terv múlik rajta,
+tartalék, mérés vagy más alkatrész kell.</li>
+<li>A kimeneti feszültség <strong>minimumát</strong>, mert a kicsi érték
+sérti a követelményt.</li>
+<li>Ott gyakran a legkedvezőbb, tipikus, feltétel nélküli számok
+állnak.</li>
+<li>A kezelés és gyártás közbeni elektrosztatikus kisülés túlélésére egy
+szabványos vizsgálati modellel; a készülék csatlakozóin érkező zavarok
+elleni védettséget nem igazolja.</li>
+<li>A mérési feltételt, a fajtát (tesztelt, tervezéssel garantált,
+tipikus, görbe), a forrást (oldal, táblázat) és az adatlap
+változatát.</li>
+</ol>
+<h4 data-number="21.1.11.2" id="feladatmegoldások"><span
+class="header-section-number">21.1.11.2</span> Feladatmegoldások</h4>
+<ol type="1">
+<li>5,8 V &lt; 6,5 V: az abszolút határt nem lépi túl, de &gt; 5,5 V,
+tehát az <strong>ajánlott tartományon kívül</strong> van. A terv hibás:
+sem a kimeneti feszültség, sem a dropout adata nem garantált, és csökken
+a tartalék a károsodásig (0,7 V).</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi><mo>,</mo><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>366</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>180</mn><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>546</mn></mrow><annotation encoding="application/x-tex">U_{be,min} = 3{,}366 + 0{,}180 = 3{,}546</annotation></semantics></math>
+V a dropout alapján. A kimeneti feszültség garanciája viszont csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>≥</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>8</mn></mrow><annotation encoding="application/x-tex">U_{be} \ge 3{,}8</annotation></semantics></math>
+V-tól érvényes, ezért a szigorúbb 3,8 V a tervezési alsó határ.</li>
+<li>Zárófeszültség: üzemben 16 V / 40 V = 40 %; a tesztimpulzus alatt 30
+V / 40 V = 75 % (feltéve, hogy a dióda katódja a bemenetre van kötve,
+tehát ezt látja). Áram: 1 A / 2 A = 50 %. Hiányzik: az átlagáram
+érvényességi feltétele (milyen hőmérsékletű lábon vagy tokon), a
+nyitófeszültség maximuma a használt áramon, a záróirányú szivárgás magas
+hőmérsékleten, és a csúcsáram-határ.</li>
+<li>4,75 V ≥ 4,5 V, tehát a 4,5 V-os garantált érték használható: 35 mΩ.
+Melegen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>35</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>36</mn><mo>=</mo><mn>47</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">35 \cdot 1{,}36 = 47{,}6</annotation></semantics></math>
+mΩ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mn>2</mn><mn>2</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>0476</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>190</mn></mrow><annotation encoding="application/x-tex">P = 2^2 \cdot 0{,}0476 = 0{,}190</annotation></semantics></math>
+W. Megjegyzés: a hőfokszorzó tipikus, ezért érdemes tartalékot
+hagyni.</li>
+<li>A 25 °C-tól legtávolabbi pont −20 °C:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>T</mi><mo>=</mo><mn>45</mn></mrow><annotation encoding="application/x-tex">\Delta T = 45</annotation></semantics></math>
+K. Legrosszabb eset:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mspace width="0.167em"></mspace><mi>%</mi><mo>+</mo><mn>45</mn><mo>⋅</mo><mn>50</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">ppm</mtext><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mspace width="0.167em"></mspace><mi>%</mi><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>225</mn><mspace width="0.167em"></mspace><mi>%</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>325</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">0{,}1\,\% + 45 \cdot 50\,\text{ppm} = 0{,}1\,\% + 0{,}225\,\% = 0{,}325\,\%</annotation></semantics></math>.
+Tipikussal:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>045</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>145</mn></mrow><annotation encoding="application/x-tex">0{,}1 + 0{,}045 = 0{,}145</annotation></semantics></math>
+% – kevesebb mint a fele, garancia nélkül. (Egyes adatlapok a
+hőfokfüggést más definícióval, „doboz” módszerrel adják meg; a
+definíciót is ellenőrizni kell.)</li>
+<li>Egy lehetséges megoldás:</li>
+</ol>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> verdict(lo, typ, hi, sense, limit):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;sense: &#39;&lt;=&#39; (nem lehet nagyobb) vagy &#39;&gt;=&#39; (nem lehet kisebb).&quot;&quot;&quot;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    worst <span class="op">=</span> hi <span class="cf">if</span> sense <span class="op">==</span> <span class="st">&quot;&lt;=&quot;</span> <span class="cf">else</span> lo</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    ok <span class="op">=</span> <span class="kw">lambda</span> v: v <span class="op">&lt;=</span> limit <span class="cf">if</span> sense <span class="op">==</span> <span class="st">&quot;&lt;=&quot;</span> <span class="cf">else</span> v <span class="op">&gt;=</span> limit</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> worst <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot;garantáltan teljesül&quot;</span> <span class="cf">if</span> ok(worst) <span class="cf">else</span> <span class="st">&quot;nem garantált: a határ sérti&quot;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;csak tipikusan teljesül&quot;</span> <span class="cf">if</span> ok(typ) <span class="cf">else</span> <span class="st">&quot;tipikusan sem teljesül&quot;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;dropout ≤ 120 mV:&quot;</span>, verdict(<span class="va">None</span>, <span class="dv">100</span>, <span class="dv">180</span>, <span class="st">&quot;&lt;=&quot;</span>, <span class="dv">120</span>))</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;PSRR ≥ 60 dB:    &quot;</span>, verdict(<span class="va">None</span>, <span class="dv">65</span>, <span class="va">None</span>, <span class="st">&quot;&gt;=&quot;</span>, <span class="dv">60</span>))</span></code></pre></div>
+<pre class="text"><code>dropout ≤ 120 mV: nem garantált: a határ sérti
+PSRR ≥ 60 dB:     csak tipikusan teljesül</code></pre>
+<p>Az első sorban a tipikus 100 mV teljesítené a követelményt, a
+garantált maximum nem – a tervnek a maximum számít.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el064.html">← 20.4 Érzékelők illesztése és a jelút hibaköltségvetése</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el066.html">21.2 Derating, tűrésanalízis és megbízhatóság →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

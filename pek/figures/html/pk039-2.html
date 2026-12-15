@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Az élesztő gázképzése és a tésztahőmérséklet</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(120px,190px) 1fr minmax(70px,120px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%}select,button{font:inherit;padding:2px 8px}
+#st{margin:8px 0;min-height:4em}.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif;fill:var(--fg)}
+table{border-collapse:collapse}td,th{border:1px solid var(--grid);padding:2px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+.small{font-size:12px;color:var(--muted)}</style></head><body>
+<div class="row"><label for="T">tésztahőmérséklet (°C)</label><input id="T" type="range" min="15" max="50" step="1" value="28" aria-label="tésztahőmérséklet (°C)"><output id="T_o" for="T"></output></div><div id="st" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 230" role="img" aria-label="Az élesztő gázképzése a hőmérséklet függvényében: tetőzik 35 °C körül, 40 °C fölött csökken."></svg>
+<p class="small">Szemléltető tanulási modell, nem mért adat: a görbe 35 °C körül tetőzik, 40–45 °C fölött az élesztő károsodik (zöld sáv: 24–28 °C technológiai tartomány, piros: károsodás). A pontos érték üzemenként, próbasütéssel mérendő.</p>
+<script>function draw(){S.innerHTML="";
+const P=[[15, 45], [20, 70], [25, 100], [30, 145], [35, 200], [38, 190], [40, 150], [42, 100], [45, 40], [50, 5]];
+function g(T){for(let i=1;i<P.length;i++){if(T<=P[i][0]){const a=P[i-1],b=P[i];return a[1]+(b[1]-a[1])*(T-a[0])/(b[0]-a[0]);}}return P[P.length-1][1];}
+const T=V("T");document.getElementById("T_o").textContent=T+" °C";
+const R={x:50,y:20,w:480,h:170};const sx=t=>R.x+(t-15)/35*R.w, sy=v=>R.y+R.h-v/220*R.h;
+el("line",{x1:R.x,y1:R.y+R.h,x2:R.x+R.w,y2:R.y+R.h,stroke:css("--line")});el("line",{x1:R.x,y1:R.y,x2:R.x,y2:R.y+R.h,stroke:css("--line")});
+for(let t=15;t<=50;t+=5){el("text",{x:sx(t),y:R.y+R.h+14,"font-size":11,"text-anchor":"middle"},t);}
+for(let v=0;v<=200;v+=50){el("text",{x:R.x-6,y:sy(v)+4,"font-size":11,"text-anchor":"end"},v);el("line",{x1:R.x,y1:sy(v),x2:R.x+R.w,y2:sy(v),stroke:css("--grid"),"stroke-width":0.6});}
+el("text",{x:R.x+R.w/2,y:R.y+R.h+30,"font-size":12,"text-anchor":"middle"},"tésztahőmérséklet (°C)");
+el("rect",{x:sx(24),y:R.y,width:sx(28)-sx(24),height:R.h,fill:css("--ok"),"fill-opacity":0.12});
+el("rect",{x:sx(40),y:R.y,width:sx(50)-sx(40),height:R.h,fill:css("--bad"),"fill-opacity":0.12});
+let pl=[];for(let t=15;t<=50;t+=0.5)pl.push(sx(t)+","+sy(g(t)));
+el("polyline",{points:pl.join(" "),fill:"none",stroke:css("--hl"),"stroke-width":2.4});
+const gv=g(T);el("circle",{cx:sx(T),cy:sy(gv),r:6,fill:css("--hl2")});
+let msg;if(T>=45)msg='<span class="bad">45 °C fölött az élesztő károsodik, a gázképzés gyorsan leáll.</span>';
+else if(T>=40)msg='<span class="bad">40 °C fölött az élesztő már károsodik: a gáztermelés nem nő, hanem csökken.</span>';
+else if(T>=24&&T<=28)msg='<span class="ok">A tésztahőmérséklet technológiai sávja (24–28 °C): egyenletes érés, jó íz és gáztartás.</span>';
+else if(T>28&&T<=35)msg="A gázképzés gyorsabb, de az érés kevésbé egyenletes, az íz szegényebb.";
+else msg="Lassabb gázképzés: több idő vagy több élesztő kell.";
+ST.innerHTML="Az első órában keletkező gáz (relatív, 25 °C = 100): <b>"+fmt(gv,0)+"</b><br>"+msg;
+}</script>
+<script>
+const NS="http://www.w3.org/2000/svg",S=document.getElementById("v"),ST=document.getElementById("st");
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(t,a,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;S.appendChild(e);return e;}
+function fmt(x,d){return x.toLocaleString("hu-HU",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function V(id){return parseFloat(document.getElementById(id).value);}
+function bars(items,x0,y0,w,h,maxv,unit,d){ // horizontal bars: [label,value,colorvar]
+  const bh=h/items.length;items.forEach((it,i)=>{const bw=Math.max(1,it[1]/maxv*w);
+  el("rect",{x:x0,y:y0+i*bh+4,width:bw,height:bh-10,fill:css(it[2]||"--hl"),"fill-opacity":0.55,stroke:css("--line")});
+  el("text",{x:x0+4,y:y0+i*bh+bh/2+3,"font-size":12},it[0]+": "+fmt(it[1],d===undefined?2:d)+" "+unit);});}
+document.querySelectorAll("input,select").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script><script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body></html>

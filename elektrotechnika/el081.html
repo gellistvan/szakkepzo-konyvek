@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>25.4 Tervezési átvizsgálás és átadás a NYÁK-tervezésnek –
+Elektronika és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz8">VIII. RÉSZ – A tervezési folyamat és záróprojektek</a> › <a href="index.html#elch24">25 A tervezési folyamat: követelménytől az átvizsgálásig</a></p>
+<div class="links"><a class="prev" rel="prev" href="el080.html">← 25.3 Szimuláció és ellenőrzés</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el082.html">26.1 1. záróprojekt: védett tápegység 12 V-ról 5 V-ra és 3,3 V-ra →</a></div>
+</nav>
+<h2 data-number="25.4" id="el081"><span
+class="header-section-number">25.4</span> Tervezési átvizsgálás és
+átadás a NYÁK-tervezésnek</h2>
+<p>A követelmények, a rajz, a kényszerlista és a szimuláció kész.
+Mielőtt a terv a NYÁK-tervezőhöz kerülne, <strong>módszeresen
+átnézzük</strong>, és összeállítjuk, mit kap kézhez. Ennek az
+alfejezetnek a végére:</p>
+<ul>
+<li>végigellenőrzöl egy kapcsolási rajzot a könyv ellenőrzőlistájával,
+és a hibákat <strong>súlyosság</strong> szerint rangsorolod;</li>
+<li>összeállítod az <strong>átadási csomagot</strong> (darabjegyzék
+attribútumokkal, kényszerlista, számítási és szimulációs jegyzőkönyv,
+nyitott kérdések);</li>
+<li>meg tudod magyarázni, miért olcsóbb a hibát a rajz szintjén
+megtalálni, és melyik ellenőrzés végezhető csak a NYÁK-terv vagy a
+prototípus után.</li>
+</ul>
+<p>Építünk a <a href="guide.html#el001">Tanulási útvonalak és belépő
+teszt</a>, a <a href="el055.html">Mikrovezérlő GPIO illesztése
+terhelésekhez</a>, <a href="el065.html">Az adatlap olvasása</a>, a <a
+href="el066.html">Derating, tűrésanalízis és megbízhatóság</a>, a <a
+href="el067.html">Hőtervezés és vezetőmelegedés</a>, a <a
+href="el068.html">Szigetelési távolság és kúszóút</a>, a <a
+href="el069.html">Megfelelőség: CE, irányelvek, RoHS és a
+termékbiztonság logikája</a> és a VII. rész EMC-, földelési, szűrési,
+védelmi és integritási alfejezetei (<a href="el070.html">Az EMC alapjai:
+forrás, csatolás, vevő</a>–<a href="el077.html">Tápintegritás és
+hidegítés</a>), valamint a <a href="el080.html">Szimuláció és
+ellenőrzés</a> eredményeire.</p>
+<h3 data-number="25.4.1" id="motiváció"><span
+class="header-section-number">25.4.1</span> Motiváció</h3>
+<p>Két alfejezet két jó döntése: a +3V3 sín hidegítéséhez a <a
+href="el077.html">Tápintegritás és hidegítés</a> 100 µF-os polimer
+kondenzátort választott, mert az tartja a célimpedanciát; <a
+href="el065.html">Az adatlap olvasása</a> pedig kigyűjtötte a 3,3 V-os
+LDO (a fiktív XL3300) adatait – köztük azt, hogy a kimenetén
+<strong>legfeljebb 47 µF</strong> tényleges kapacitás lehet. Mindkét
+döntés helyes a saját szempontjából, együtt viszont az adatlapi
+tartományon kívül eső, esetleg begerjedő szabályzót adnak. Az ilyen
+<strong>ellentmondást</strong> senki sem látja, aki egyszerre csak egy
+részletet néz. Ehhez kell az átvizsgálás.</p>
+<h3 data-number="25.4.2" id="szemlélet"><span
+class="header-section-number">25.4.2</span> Szemlélet</h3>
+<p>A tervezési átvizsgálás olyan, mint a pilóta indulás előtti
+ellenőrzőlistája: nem a tudás hiányát pótolja, hanem azt, hogy fáradtan,
+megszokásból se maradjon ki semmi. A hasonlat ott sántít, hogy a lista
+csak az <strong>ismert</strong> hibafajtákat fogja meg; ami új, azt a
+második, friss szem és a kérdezés találja meg.</p>
+<figure id="fig-el081-hiba-koltseg">
+<img src="figures/img/el081-hiba-koltseg.png" style="width:85.0%"
+alt="Növekvő oszlopok logaritmikus skálán számok nélkül: követelmény, kapcsolási rajz, NYÁK-terv, prototípus, sorozat, terepen; a javítás egy mondat átírásától a visszahívásig" />
+<figcaption>A hibajavítás költsége a tervezési fázis függvényében
+(minőségi ábra)</figcaption>
+</figure>
+<p>Az ábra arányai <strong>szemléltetőek, nem mért adatok</strong>; az
+irány viszont következik a folyamatból: minden későbbi fázis ráépít a
+korábbira, ezért egy kapcsolási rajzi hiba javítása a prototípus után
+már a lapot, a beszerzést és a méréseket is érinti.</p>
+<h3 data-number="25.4.3"
+id="formalizmus-átvizsgálás-súlyosság-átadás"><span
+class="header-section-number">25.4.3</span> Formalizmus: átvizsgálás,
+súlyosság, átadás</h3>
+<h4 data-number="25.4.3.1" id="a-tervezési-átvizsgálás"><span
+class="header-section-number">25.4.3.1</span> A tervezési
+átvizsgálás</h4>
+<p><strong>Definíció.</strong> A <strong>tervezési átvizsgálás</strong>
+(design review) a terv szervezett, írásos ellenőrzése a következő fázis
+előtt, előre ismert szempontok szerint, a szerzőtől lehetőleg független
+résztvevővel.</p>
+<p>Menete: (1) a szerző a csomagot <strong>előre</strong> elküldi; (2)
+az átvizsgálók a listával és a követelményekkel átnézik; (3) a
+megbeszélés a <strong>megállapításokat</strong> rögzíti, a megoldást nem
+ott találják ki; (4) minden megállapítás felelőst, döntést és lezárást
+kap; (5) javítás után az érintett számításokat <strong>újra
+lefuttatják</strong>. Egyedül dolgozva is érdemes: egy nap szünet után,
+a listával, a követelmények felől visszafelé haladva.</p>
+<h4 data-number="25.4.3.2" id="az-ellenőrzőlista"><span
+class="header-section-number">25.4.3.2</span> Az ellenőrzőlista</h4>
+<p>A könyv listája (<code>elkit.review</code>, 57 tétel) kilenc
+fejezetből áll; minden tételhez súlyosság, ellenőrzési fázis és a
+hivatkozott alfejezet tartozik.</p>
+<figure id="fig-el081-checklista">
+<div class="fig-interactive"><iframe src="figures/html/el081-checklista.html" title="Táblázat: táp 11, be- és kimenetek 8, alkatrészek 7, analóg 6, digitális 4, EMC 7, biztonság 5, tesztelhetőség 4, dokumentáció 5 tétel; összesen 57, ebből 50 már a rajzon ellenőrizhető" loading="lazy" style="width:100%;border:0;height:720px"></iframe><noscript><img src="figures/img/el081-checklista.png" style="width:95.0%"
+alt="Táblázat: táp 11, be- és kimenetek 8, alkatrészek 7, analóg 6, digitális 4, EMC 7, biztonság 5, tesztelhetőség 4, dokumentáció 5 tétel; összesen 57, ebből 50 már a rajzon ellenőrizhető" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el081-checklista.png" style="width:95.0%"
+alt="Táblázat: táp 11, be- és kimenetek 8, alkatrészek 7, analóg 6, digitális 4, EMC 7, biztonság 5, tesztelhetőség 4, dokumentáció 5 tétel; összesen 57, ebből 50 már a rajzon ellenőrizhető" /></details></div>
+<figcaption>Az ellenőrzőlista fejezetei; a HTML-változatban
+kipipálható</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Fejezet</th>
+<th>Tipikus kérdés</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>táp</td>
+<td>védelem, sorrend, mérleg, tekercstelítés, LDO hő, hidegítés</td>
+</tr>
+<tr>
+<td>be-/kimenetek</td>
+<td>jelszintek, lebegő bemenet, reset-állapot, induktív befogás,
+ESD</td>
+</tr>
+<tr>
+<td>alkatrészek</td>
+<td>abszolút határ, derating, hő, tényleges kapacitás</td>
+</tr>
+<tr>
+<td>analóg</td>
+<td>hibaköltségvetés, stabilitás, antialiasing, referencia</td>
+</tr>
+<tr>
+<td>digitális</td>
+<td>órajel, lezárás, felhúzók, programozás</td>
+</tr>
+<tr>
+<td>EMC</td>
+<td>források és utak, csillagpont, forró hurkok, szűrés</td>
+</tr>
+<tr>
+<td>biztonság</td>
+<td>szigetelési határ, energiaforrások, megfelelőség</td>
+</tr>
+<tr>
+<td>tesztelhetőség</td>
+<td>tesztpontok, leválasztható blokkok, bekapcsolási protokoll</td>
+</tr>
+<tr>
+<td>dokumentáció</td>
+<td>jelölők, BOM, kényszerlista, jegyzőkönyvek, nyitott kérdések</td>
+</tr>
+</tbody>
+</table>
+<h4 data-number="25.4.3.3" id="súlyosság-és-döntési-napló"><span
+class="header-section-number">25.4.3.3</span> Súlyosság és döntési
+napló</h4>
+<p><strong>Definíció.</strong> A megállapítás
+<strong>súlyossága</strong>:</p>
+<ul>
+<li><strong>kritikus:</strong> károsodást, biztonsági veszélyt vagy
+működésképtelenséget okozhat;</li>
+<li><strong>fontos:</strong> sérti a követelményt vagy a megbízhatóságot
+csökkenti;</li>
+<li><strong>ajánlott:</strong> javítaná a tervet, de nélküle is
+megfelel.</li>
+</ul>
+<p>Egy megállapítás állapota <strong>nyitott</strong>,
+<strong>javítva</strong> vagy <strong>elfogadva</strong>. Az elfogadás
+indoklást kíván (miért nem kell javítani), és a döntési naplóba kerül;
+egy <em>kell</em> követelmény sérülését nem lehet elfogadni a
+követelmény módosítása nélkül. Az átadás feltétele: nincs nyitott
+kritikus vagy fontos tétel, és minden dokumentum megvan.</p>
+<h4 data-number="25.4.3.4" id="a-darabjegyzék-bom"><span
+class="header-section-number">25.4.3.4</span> A darabjegyzék (BOM)</h4>
+<p><strong>Kötelező attribútumok:</strong> referenciajelölő, érték,
+tűrés, tok, gyártói cikkszám, névleges és legrosszabb üzemi feszültség,
+áram vagy teljesítmény, kondenzátornál dielektrikum, <strong>második
+forrás</strong>, <strong>életciklus</strong> (aktív, NRND, elavult),
+RoHS-nyilatkozat, DNP-jelölés. Ezekből a derating gépileg ellenőrizhető
+(<a href="el066.html">Derating, tűrésanalízis és megbízhatóság</a>); az
+elhasználódó elemeket (elektrolit, relé, optocsatoló) külön,
+élettartamra is meg kell nézni.</p>
+<h4 data-number="25.4.3.5"
+id="mit-lehet-a-rajzon-és-mit-csak-később"><span
+class="header-section-number">25.4.3.5</span> Mit lehet a rajzon, és mit
+csak később?</h4>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Fázis</th>
+<th>Példa a listából</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rajz (50 tétel)</td>
+<td>védelem, szintek, derating, kényszerlista</td>
+</tr>
+<tr>
+<td>layout (3 tétel)</td>
+<td>lábkiosztás és rajzolat egyezése, forró hurkok, légköz és
+kúszóút</td>
+</tr>
+<tr>
+<td>prototípus (4 tétel)</td>
+<td>hullámosság és terhelésugrás mérése, EMC-előmérés, első bekapcsolás,
+hőkamera</td>
+</tr>
+</tbody>
+</table>
+<p>A fázis nem azt jelenti, hogy a kérdés addig ráér. A
+layout-tételekhez a rajzfázisban kell a <strong>bemenő adatot</strong>
+átadni (a kényszert, a szigetelési követelményt, a tokot), a
+prototípus-tételekhez pedig a rajzra kell a mérés feltételeit tenni:
+tesztpontot, leválasztó 0 Ω-os átkötést, kihagyott szűrőhelyet. A rajzon
+ellenőrizhetetlen kérdés így sem vész el: a nyitott kérdések listájára
+kerül, felelőssel.</p>
+<h4 data-number="25.4.3.6" id="mit-ellenőriz-a-gép-mit-az-ember"><span
+class="header-section-number">25.4.3.6</span> Mit ellenőriz a gép, mit
+az ember?</h4>
+<p>A gépi ellenőrzés (a rajzprogram elektromos szabályellenőrzése, a
+BOM-derating, a kényszerlista teljessége) gyors és fáradhatatlan, de
+csak azt látja, amit adatként megkapott: ha a legrosszabb üzemi
+feszültséget valaki 5 V-nak írta 16 V helyett, a gép boldogan elfogadja.
+Az embernek a <strong>feltevéseket</strong> kell vizsgálnia: honnan jön
+a szám, melyik sarokra vonatkozik, és mi történik hibaállapotban
+(zárlat, fordított bekötés, kihúzott csatlakozó, reset). Jó kérdés
+minden megállapítás előtt: „mi lenne, ha ez az érték a másik szélén
+lenne?”</p>
+<p>A prototípus <strong>első bekapcsolása</strong> is tervezett (<a
+href="el017.html">Labortáp, áramkorlát és függvénygenerátor</a>):
+labortápról, 12 V-on, 100 mA-es áramkorláttal, külső fogyasztó és
+terhelés nélkül; a várt áram 38,2 mA (tipikus), legfeljebb 61,9 mA. Az
+EMC-előmérés (a végleges vizsgálat előtti tájékozódó mérés) és a
+hőkamerás ellenőrzés ezután következik; a könyv ezeket csak
+kitekintésként említi.</p>
+<h4 data-number="25.4.3.7" id="az-átadási-csomag"><span
+class="header-section-number">25.4.3.7</span> Az átadási csomag</h4>
+<p><strong>Definíció.</strong> Az <strong>átadási csomag</strong>
+azoknak a dokumentumoknak a verziózott összessége, amelyekből a
+NYÁK-tervező szóbeli magyarázat nélkül dolgozhat, és amelyekkel a
+döntések visszakereshetők.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Dokumentum</th>
+<th>Tartalma</th>
+<th>Honnan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kapcsolási rajz</td>
+<td>lapok, jelölők, hálózatnevek, megjegyzések</td>
+<td><a href="el079.html">Kapcsolási rajz konvenciói és a NYÁK-tervezőnek
+átadott kényszerek</a></td>
+</tr>
+<tr>
+<td>BOM</td>
+<td>a fenti attribútumokkal</td>
+<td><a href="el022.html">Tokozások: furatszerelt és SMD</a>, <a
+href="el065.html">Az adatlap olvasása</a></td>
+</tr>
+<tr>
+<td>kényszerlista</td>
+<td>hálózatosztályonként</td>
+<td><a href="el079.html">Kapcsolási rajz konvenciói és a NYÁK-tervezőnek
+átadott kényszerek</a></td>
+</tr>
+<tr>
+<td>számítási jegyzőkönyv</td>
+<td>SZM-sorok, feltevésekkel</td>
+<td><a href="el078.html">Követelményektől a blokkdiagramig</a></td>
+</tr>
+<tr>
+<td>szimulációs jegyzőkönyv</td>
+<td>SIM-sorok, modellkorlátokkal</td>
+<td><a href="el080.html">Szimuláció és ellenőrzés</a></td>
+</tr>
+<tr>
+<td>nyitott kérdések</td>
+<td>mit, ki, meddig, blokkoló-e</td>
+<td>ez az alfejezet</td>
+</tr>
+</tbody>
+</table>
+<p>Mellé tartozik a követelménylista, a blokkdiagram, a döntési napló és
+az első bekapcsolás terve. A <strong>nyitott kérdés</strong> (például:
+mekkora a láb szivárgása 60 °C-on?) nem hiba, ha van felelőse és
+határideje; a blokkoló kérdés viszont megakasztja az átadást.</p>
+<p><strong>Továbbvitt eredmény.</strong> Az átvizsgálás súlyosság
+szerint rögzített, lezárt megállapításokat ad; átadható az a terv,
+amelyben nincs nyitott kritikus vagy fontos tétel, megvan a hat
+dokumentum (rajz, BOM, kényszerlista, számítási és szimulációs
+jegyzőkönyv, nyitott kérdések), és nincs blokkoló kérdés. Ezt az
+ellenőrzőlistát és csomagot használja az <a href="el082.html">1.
+záróprojekt: védett tápegység 12 V-ról 5 V-ra és 3,3 V-ra</a>, a <a
+href="el083.html">2. záróprojekt: érzékelő-illesztő és mérőlánc</a>, a
+<a href="el084.html">3. záróprojekt: MOSFET-es meghajtó induktív
+terheléshez</a> és a <a href="el085.html">Vegyes
+vizsgafeladatsor</a>.</p>
+<h3 data-number="25.4.4"
+id="kézi-számpélda-egy-rajzrészlet-átvizsgálása"><span
+class="header-section-number">25.4.4</span> Kézi számpélda: egy
+rajzrészlet átvizsgálása</h3>
+<figure>
+<img src="assets/el081-diagram-1.png"
+alt="Átvizsgálandó rajzrészlet (szándékos hibákkal) - bal oldalon a szolenoid meghajtója, jobb oldalon a 3,3 V-os LDO" />
+<figcaption aria-hidden="true">Átvizsgálandó rajzrészlet (szándékos
+hibákkal) - bal oldalon a szolenoid meghajtója, jobb oldalon a 3,3 V-os
+LDO</figcaption>
+</figure>
+<p>(Az LDO mellett a +3V3 sínen még a mikrovezérlő 4×100 nF-ja, egy 1
+µF, és a ferrit mögött a +3V3A sziget 1 µF + 10 µF kondenzátora
+van.)</p>
+<p><strong>1. megállapítás (IO-05).</strong> Az L1-en nincs szabadonfutó
+dióda. Lekapcsoláskor a tárolt energia a 16 V-os, hideg sarok 1,62
+A-ével
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>L</mi><msup><mi>I</mi><mn>2</mn></msup><mo>=</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>02</mn><mo>⋅</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><msup><mn>62</mn><mn>2</mn></msup><mo>=</mo><mn>26</mn></mrow><annotation encoding="application/x-tex">\tfrac12 L I^2 = \tfrac12\cdot 0{,}02\cdot 1{,}62^2 = 26</annotation></semantics></math>
+mJ, ami több, mint az MN1 20 mJ-os lavinaenergiája (mintaadat, <a
+href="el048.html">Biztonságos működési tartomány, lavina és induktív
+terhelés</a>). <strong>Kritikus.</strong></p>
+<p><strong>2. megállapítás (IO-02).</strong> A reset alatti belső
+felhúzóval (min. 25 kΩ)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>G</mi></msub><mo>=</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>⋅</mo><mn>100</mn><mi>/</mi><mn>125</mn><mo>=</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>64</mn></mrow><annotation encoding="application/x-tex">U_G = 3{,}3\cdot100/125 = 2{,}64</annotation></semantics></math>
+V, a küszöb fölött: a szolenoid bekapcsol. <strong>Kritikus</strong>;
+javítás: 4,7 kΩ.</p>
+<p><strong>3. megállapítás (ALK-01).</strong> Az LDO a kimenetén
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>+</mo><mn>1</mn><mo>+</mo><mn>4</mn><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>+</mo><mn>1</mn><mo>+</mo><mn>10</mn><mo>=</mo><mn>112</mn></mrow><annotation encoding="application/x-tex">100 + 1 + 4\cdot0{,}1 + 1 + 10 = 112</annotation></semantics></math>
+µF névleges (kb. 110 µF tényleges) kapacitást lát, az adatlapi tartomány
+felső határa 47 µF. <strong>Kritikus.</strong> A felső határt a
+legnagyobb lehetséges <strong>tényleges</strong> értékre kell
+ellenőrizni (névleges + tűrés). Javítás: 22 µF-os polimer (ESR kb. 60
+mΩ): névlegesen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>22</mn><mo>+</mo><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo>=</mo><mn>34</mn><mtext mathvariant="normal">,</mtext><mn>4</mn></mrow><annotation encoding="application/x-tex">22 + 12{,}4 = 34{,}4</annotation></semantics></math>
+µF, ±20 %-os tűréssel legfeljebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>⋅</mo><mn>34</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo>≈</mo><mn>41</mn></mrow><annotation encoding="application/x-tex">1{,}2\cdot 34{,}4 \approx 41</annotation></semantics></math>
+µF ≤ 47 µF, és a <a href="el077.html">Tápintegritás és hidegítés</a>
+célimpedancia-számítása szerint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><mo stretchy="false" form="prefix">|</mo><mi>/</mi><msub><mi>Z</mi><mtext mathvariant="normal">cél</mtext></msub><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>89</mn><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">|Z|/Z_{\text{cél}} = 0{,}89 \lt 1</annotation></semantics></math>.
+Ez a D-06 döntés.</p>
+<p><strong>4. megállapítás (TESZT-01).</strong> A LOAD hálózaton nincs
+tesztpont (és a rajzrészleten a drain neve sincs kiírva).
+<strong>Fontos.</strong></p>
+<p><strong>A darabjegyzék három sora kézzel</strong> (a minta-BOM,
+MLCC-határ 60 %, ellenállás 50 %): a bemeneti elektrolit 25 V-os, a
+tesztimpulzus 30 V – a névleges érték fölött, <strong>kritikus</strong>,
+amíg nem igazoljuk, hogy a TVS alacsonyabban fogja; az 5 V-os kimeneti
+22 µF/6,3 V terhelése
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi>/</mi><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>=</mo><mn>79</mn></mrow><annotation encoding="application/x-tex">5/6{,}3 = 79</annotation></semantics></math>
+% (<strong>fontos</strong>); a 2 kΩ-os LED-előtét 0603-ban
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>98</mn><mi>/</mi><mn>100</mn><mo>=</mo><mn>98</mn></mrow><annotation encoding="application/x-tex">98/100 = 98</annotation></semantics></math>
+% teljesítményterhelés (<strong>fontos</strong>, 1206-ra
+cserélendő).</p>
+<p><strong>5. A korábbiakból:</strong> a K-09 árammérési követelmény
+sérül (5,6 % &gt; 5 %, <a href="el078.html">Követelményektől a
+blokkdiagramig</a>) – <strong>fontos</strong>, és a rajz módosítása
+nélkül nem zárható le: a döntést a 2. záróprojekt hozza meg: a <a
+href="el083.html">2. záróprojekt: érzékelő-illesztő és mérőlánc</a>
+külön, 3,0 V-os referenciával 3,9 %-ra viszi a hibát, és ezzel
+lezárja.</p>
+<p>Rangsor: három kritikus (1–3), két fontos (4–5). Átadás tehát a
+javítások után sem lehetséges, amíg az 5. nyitott.</p>
+<h3 data-number="25.4.5"
+id="kód-bom-ellenőrző-és-átadási-feltétel"><span
+class="header-section-number">25.4.5</span> Kód: BOM-ellenőrző és
+átadási feltétel</h3>
+<p>A rajzon ellenőrizendő tételek a listából szűrhetők:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> review</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>rajz <span class="op">=</span> review.checklist(phases<span class="op">=</span>[<span class="st">&quot;rajz&quot;</span>])</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>krit <span class="op">=</span> review.checklist(phases<span class="op">=</span>[<span class="st">&quot;rajz&quot;</span>], severities<span class="op">=</span>[<span class="st">&quot;kritikus&quot;</span>])</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(rajz), <span class="st">&quot;tétel a rajzon, ebből&quot;</span>, <span class="bu">len</span>(krit), <span class="st">&quot;kritikus&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.format_checklist([i <span class="cf">for</span> i <span class="kw">in</span> krit <span class="cf">if</span> i.<span class="bu">id</span> <span class="kw">in</span> (<span class="st">&quot;IO-02&quot;</span>, <span class="st">&quot;IO-05&quot;</span>, <span class="st">&quot;ALK-01&quot;</span>)]))</span></code></pre></div>
+<pre class="text"><code>50 tétel a rajzon, ebből 13 kritikus
+== be-/kimenetek ==
+[ ] IO-02     Minden MOSFET-gate és vezérlőbemenet meghatározott szintű reset alatt is?
+              (kritikus, rajz; el045, el055)
+[ ] IO-05     Minden induktív terhelésnek van-e szabadonfutó vagy fogó útja? (kritikus, rajz;
+              el048, el084)
+== alkatrészek ==
+[ ] ALK-01    Egyetlen alkatrész sem éri el az abszolút határértékét semmilyen üzemállapotban?
+              (kritikus, rajz; el065)</code></pre>
+<p>A mintaként mellékelt, szándékosan hibás darabjegyzék
+(<code>data/review_bom_minta.csv</code>) vizsgálata:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>bom <span class="op">=</span> review.load_bom()</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>talalat <span class="op">=</span> review.check_bom(bom)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.count_by_severity(talalat))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.format_findings([f <span class="cf">for</span> f <span class="kw">in</span> talalat <span class="cf">if</span> f.severity <span class="op">==</span> <span class="st">&quot;kritikus&quot;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>                              <span class="kw">or</span> f.ref <span class="kw">in</span> (<span class="st">&quot;C2&quot;</span>, <span class="st">&quot;R1&quot;</span>, <span class="st">&quot;U2&quot;</span>)]))</span></code></pre></div>
+<pre class="text"><code>{&#39;kritikus&#39;: 1, &#39;fontos&#39;: 11, &#39;ajánlott&#39;: 7}
+kritikus C1     tranziens 30 V &gt; névleges 25 V (igazold a fogófeszültséggel, vagy válassz
+                nagyobbat)
+fontos   C2     feszültség: 5/6.3 V = 79%, az irányelv szerint legfeljebb 60%
+fontos   R1     teljesítmény: 0.098/0.1 W = 98%, az irányelv szerint legfeljebb 50%
+fontos   U2     hőmérséklet 105 °C, a tartalék 20 °C &lt; 25 °C
+ajánlott C2     X5R 79% DC-feszültségen: ellenőrizd a tényleges kapacitást az adatlapgörbén
+ajánlott U2     RoHS-nyilatkozat nincs rögzítve
+összesen: 1 kritikus, 3 fontos, 2 ajánlott</code></pre>
+<p>(A minta-BOM jelölői – C1, C2, R1 – a BOM saját sorai, nem azonosak a
+fenti rajzrészlet C1, C2, R1 elemeivel.) A javításokat a sorokon
+végezzük el, majd <strong>újra</strong> ellenőrzünk. Az elavuló (NRND)
+mikrovezérlő helyett egy aktív, 105 °C-os változat kerül a listára, így
+a hőmérsékleti tartalék is megfelel. A C1 30 V-os tranziensénél nem
+alkatrészcsere kell, hanem igazolás: a TVS az impulzust 22 V-ra fogja
+(puffer nélküli, óvatos érték; a teljes láncban kb. 21 V, <a
+href="el082.html">1. záróprojekt: védett tápegység 12 V-ról 5 V-ra és
+3,3 V-ra</a>) (<a href="el057.html">Tápbemeneti védelmek: biztosíték,
+polaritás, túlfeszültség, áramlökés</a>), ezért a legrosszabb tranziens
+ennyi. Az elektrolitra a könyv egyetlen szabálya (<a
+href="el066.html">Derating, tűrésanalízis és megbízhatóság</a>): a
+tartós feszültség legfeljebb 80 %, a rövid, fogott tranziens legfeljebb
+100 % (vagy a gyártó surge-feszültsége); itt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>22</mn><mi>/</mi><mn>25</mn><mo>=</mo><mn>88</mn></mrow><annotation encoding="application/x-tex">22/25 = 88</annotation></semantics></math>
+%
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">\le 100</annotation></semantics></math>
+%, tehát megfelel (a gyártó surge-adatát az adatlapon ellenőrizni
+kell).</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dataclasses <span class="im">import</span> replace</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>fix <span class="op">=</span> {<span class="st">&quot;C1&quot;</span>: <span class="bu">dict</span>(u_transient<span class="op">=</span><span class="fl">22.0</span>, note<span class="op">=</span><span class="st">&quot;TVS-fogás igazolva (el057)&quot;</span>),</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>       <span class="st">&quot;C2&quot;</span>: <span class="bu">dict</span>(u_rating<span class="op">=</span><span class="fl">10.0</span>), <span class="st">&quot;C4&quot;</span>: <span class="bu">dict</span>(dielectric<span class="op">=</span><span class="st">&quot;X7R&quot;</span>, mpn<span class="op">=</span><span class="st">&quot;MINTA-C104&quot;</span>),</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>       <span class="st">&quot;J1&quot;</span>: <span class="bu">dict</span>(mpn<span class="op">=</span><span class="st">&quot;MINTA-J1&quot;</span>, package<span class="op">=</span><span class="st">&quot;2p&quot;</span>), <span class="st">&quot;L1&quot;</span>: <span class="bu">dict</span>(i_rating<span class="op">=</span><span class="fl">3.0</span>),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>       <span class="st">&quot;R1&quot;</span>: <span class="bu">dict</span>(package<span class="op">=</span><span class="st">&quot;1206&quot;</span>, p_rating<span class="op">=</span><span class="fl">0.25</span>), <span class="st">&quot;R3&quot;</span>: <span class="bu">dict</span>(package<span class="op">=</span><span class="st">&quot;0603&quot;</span>),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>       <span class="st">&quot;U1&quot;</span>: <span class="bu">dict</span>(lifecycle<span class="op">=</span><span class="st">&quot;aktív&quot;</span>, mpn<span class="op">=</span><span class="st">&quot;MINTA-MCU2&quot;</span>, t_max<span class="op">=</span><span class="fl">105.0</span>),   <span class="co"># 105 °C-os változat</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>       <span class="st">&quot;U2&quot;</span>: <span class="bu">dict</span>(package<span class="op">=</span><span class="st">&quot;WSON-6&quot;</span>, t_est<span class="op">=</span><span class="fl">85.0</span>, rohs<span class="op">=</span><span class="va">True</span>, lifecycle<span class="op">=</span><span class="st">&quot;aktív&quot;</span>)}</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>javitott <span class="op">=</span> [replace(it, <span class="op">**</span>fix.get(it.ref, {})) <span class="cf">for</span> it <span class="kw">in</span> bom]</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>maradt <span class="op">=</span> review.check_bom(javitott)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.count_by_severity(maradt))</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.format_findings(maradt))</span></code></pre></div>
+<pre class="text"><code>{&#39;kritikus&#39;: 0, &#39;fontos&#39;: 0, &#39;ajánlott&#39;: 6}
+ajánlott C2     X5R 50% DC-feszültségen: ellenőrizd a tényleges kapacitást az adatlapgörbén
+ajánlott C4     nincs második forrás
+ajánlott D1     nincs második forrás
+ajánlott J1     nincs második forrás
+ajánlott U1     nincs második forrás
+ajánlott Y1     nincs második forrás
+összesen: 0 kritikus, 0 fontos, 6 ajánlott</code></pre>
+<p>A megmaradó „ajánlott” tételeknél indoklás kell (például: a
+csatlakozónak elfogadjuk az egy forrást). Végül a +3V3 döntés és az
+átadási feltétel:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> textwrap</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> pdn, extra_elch23 <span class="im">as</span> k, extra_elch24 <span class="im">as</span> x</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>c <span class="op">=</span> k.jeloltek()</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>zt <span class="op">=</span> pdn.target_from_tolerance(<span class="fl">3.3</span>, k.TURES_3V3, k.DELTA_I)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> cp, esr <span class="kw">in</span> ((<span class="fl">100e-6</span>, <span class="fl">0.025</span>), (<span class="fl">22e-6</span>, <span class="fl">0.060</span>)):</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    ag <span class="op">=</span> [replace(c[<span class="st">&quot;100 uF polimer&quot;</span>], c<span class="op">=</span>cp, esr<span class="op">=</span>esr), c[<span class="st">&quot;1 uF 0402&quot;</span>],</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>          replace(c[<span class="st">&quot;100 nF 0402&quot;</span>], count<span class="op">=</span><span class="dv">4</span>)]</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>cp <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:3.0f}</span><span class="ss"> µF: |Z|/Z_cél = &quot;</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;</span><span class="sc">{</span>pdn<span class="sc">.</span>worst_ratio(ag, zt, k.F_PDN_MIN, k.F_PDN_MAX, k.REG)<span class="sc">:.2f}</span><span class="ss">, kimeneti C = &quot;</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;</span><span class="sc">{</span>x<span class="sc">.</span>ldo_output_capacitance(cp) <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:.1f}</span><span class="ss"> µF névleges, &quot;</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;</span><span class="sc">{</span>x<span class="sc">.</span>ldo_output_capacitance(cp, <span class="fl">0.2</span>) <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:.1f}</span><span class="ss"> µF +20 %-kal (≤ </span><span class="sc">{</span>x<span class="sc">.</span>LDO_C_OUT_MAX <span class="op">*</span> <span class="fl">1e6</span><span class="sc">:.0f}</span><span class="ss">)&quot;</span>)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>F <span class="op">=</span> review.Finding</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>rajzi <span class="op">=</span> [F(<span class="st">&quot;Q1&quot;</span>, <span class="st">&quot;kritikus&quot;</span>, <span class="st">&quot;IO-05&quot;</span>, <span class="st">&quot;hiányzó szabadonfutó dióda&quot;</span>, <span class="st">&quot;javítva&quot;</span>, <span class="st">&quot;DS1&quot;</span>),</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>         F(<span class="st">&quot;R2&quot;</span>, <span class="st">&quot;kritikus&quot;</span>, <span class="st">&quot;IO-02&quot;</span>, <span class="st">&quot;100 kΩ lehúzó belső felhúzóval&quot;</span>, <span class="st">&quot;javítva&quot;</span>, <span class="st">&quot;4,7 kΩ&quot;</span>),</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>         F(<span class="st">&quot;C2&quot;</span>, <span class="st">&quot;kritikus&quot;</span>, <span class="st">&quot;ALK-01&quot;</span>, <span class="st">&quot;LDO kimeneti C &gt; 47 µF&quot;</span>, <span class="st">&quot;javítva&quot;</span>, <span class="st">&quot;22 µF, D-06&quot;</span>),</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>         F(<span class="st">&quot;TP&quot;</span>, <span class="st">&quot;fontos&quot;</span>, <span class="st">&quot;TESZT-01&quot;</span>, <span class="st">&quot;nincs tesztpont a LOAD-on&quot;</span>, <span class="st">&quot;javítva&quot;</span>, <span class="st">&quot;TP3&quot;</span>),</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>         F(<span class="st">&quot;K-09&quot;</span>, <span class="st">&quot;fontos&quot;</span>, <span class="st">&quot;AN-01&quot;</span>, <span class="st">&quot;árammérés 5,6 % &gt; 5 % (2. záróprojekt)&quot;</span>)]</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>ok, okok <span class="op">=</span> x.handover(rajzi <span class="op">+</span> maradt, review.HANDOVER)</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;átadható:&quot;</span>, ok, okok)</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> q <span class="kw">in</span> x.MODULE_QUESTIONS:</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(textwrap.fill(<span class="ss">f&quot;</span><span class="sc">{</span>q<span class="sc">.</span><span class="bu">id</span><span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>q<span class="sc">.</span>owner<span class="sc">}</span><span class="ss">, </span><span class="sc">{</span>q<span class="sc">.</span>needed_by<span class="sc">}</span><span class="ss">): </span><span class="sc">{</span>q<span class="sc">.</span>text<span class="sc">}</span><span class="ss">&quot;</span>, <span class="dv">92</span>,</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>                        subsequent_indent<span class="op">=</span><span class="st">&quot;      &quot;</span>))</span></code></pre></div>
+<pre class="text"><code>100 µF: |Z|/Z_cél = 0.31, kimeneti C = 112.4 µF (≤ 47)
+ 22 µF: |Z|/Z_cél = 0.89, kimeneti C = 34.4 µF névleges, 41.3 µF +20 %-kal (≤ 47)
+átadható: False [&#39;1 nyitott fontos megállapítás&#39;]
+NY-01 (megrendelő, prototípus): Milyen ESD-vizsgálati szintet ír elő a megrendelő a
+      csatlakozókra?
+NY-02 (tervező, layout): Mekkora a mikrovezérlő lábszivárgása 60 °C-on (adatlap)?
+NY-03 (NYÁK-tervező, layout): Milyen hőellenállás érhető el az LDO alatt a tervezett lapon?
+NY-04 (tervező, layout): Elbírja-e a 12 V / 2 A adapter a 16 V-os, hideg sarok 1,85 A-ét?</code></pre>
+<p>A végeredmény helyesen <strong>nem átadható</strong>: a K-09 nyitott.
+A döntés (D-06) után a kényszerlista 3V3 sora is módosul
+(<code>x.constraints_after_review()</code>). A K-09-et a <a
+href="el083.html">2. záróprojekt: érzékelő-illesztő és mérőlánc</a>, a
+NY-04-et az <a href="el082.html">1. záróprojekt: védett tápegység 12
+V-ról 5 V-ra és 3,3 V-ra</a> zárja le.</p>
+<h3 data-number="25.4.6" id="próbáld-ki"><span
+class="header-section-number">25.4.6</span> Próbáld ki</h3>
+<ol type="1">
+<li>A lapon válaszd a „rajz” fázist, jelölj mindent rendben, kivéve az
+IO-02-t. <em>Kulcs:</em> egyetlen nyitott kritikus tétel is
+blokkol.</li>
+<li>Válts „prototípus” fázisra: melyik négy tétel nem ellenőrizhető
+papíron, és miért?</li>
+<li>A kézi számpélda rajzrészletét a „be-/kimenetek” fejezettel vizsgáld
+végig; kattints az IO-05 hivatkozására, és ellenőrizd a
+megállapítást.</li>
+<li>Gondold végig: mely tételekre válaszolnál „nem vonatkozik”-ot a
+szenzormodulnál, és mit írnál mellé indokul?</li>
+</ol>
+<h3 data-number="25.4.7" id="tipikus-hibák"><span
+class="header-section-number">25.4.7</span> Tipikus hibák</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tünet</th>
+<th>Ok</th>
+<th>Javítás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>„Átnéztük, rendben”, a hiba mégis a prototípuson jön elő</td>
+<td>formális átvizsgálás lista és követelmények nélkül</td>
+<td>tételenként válasz, bizonyítékkal</td>
+</tr>
+<tr>
+<td>A javítás új hibát hoz</td>
+<td>a módosítás után nem futtatták újra a számításokat</td>
+<td>az érintett SZM/SIM-sorok újra</td>
+</tr>
+<tr>
+<td>Sok „elfogadva” indoklás nélkül</td>
+<td>a határidő nyomása</td>
+<td>indok, felelős; <em>kell</em> követelmény nem fogadható el</td>
+</tr>
+<tr>
+<td>Beszerzéskor nem elérhető alkatrész</td>
+<td>nincs életciklus és második forrás a BOM-ban</td>
+<td>kötelező attribútumok</td>
+</tr>
+<tr>
+<td>„A layout majd megoldja”</td>
+<td>a rajzon nem rögzített követelmény</td>
+<td>kényszerlista; a layout-fázis tételei külön jelölve</td>
+</tr>
+</tbody>
+</table>
+<p>Gyakori félreértés: „ha az ellenőrzőlista minden tétele zöld, a terv
+jó”. A lista a <strong>legalacsonyabb</strong> szint: a megadott
+kérdésekre válaszol, de nem helyettesíti a követelmények nyomon
+követését és a mérést.</p>
+<h3 data-number="25.4.8" id="önellenőrzés"><span
+class="header-section-number">25.4.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Mi a különbség a kritikus és a fontos megállapítás között?</li>
+<li>Milyen feltételekkel adható át a terv?</li>
+<li>Nevezz meg két olyan ellenőrzést, amely csak a prototípuson
+végezhető el.</li>
+<li>Miért kell a BOM-ba az életciklus és a második forrás?</li>
+<li>Miért nem a megbeszélésen találják ki a megoldásokat?</li>
+</ol>
+<h3 data-number="25.4.9" id="feladatok"><span
+class="header-section-number">25.4.9</span> Feladatok</h3>
+<ol type="1">
+<li><strong>(A)</strong> Sorold súlyosság szerint: a) hiányzik egy
+tesztpont feliratának tűrése; b) a TVS fogófeszültsége a buck IC
+abszolút határa fölött; c) a +5V hullámosságára nincs számítás.</li>
+<li><strong>(A)</strong> Melyik fázisban ellenőrizhető: a) a programozó
+csatlakozó megléte; b) a forró hurok mérete; c) a hullámosság tényleges
+értéke?</li>
+<li><strong>(B)</strong> Egy 10 µF, 6,3 V, X5R kondenzátort 5 V-os sínre
+terveztek. Mit mond a derating-irányelv, és mit javasolsz?</li>
+<li><strong>(B)</strong> Döntsd el: átadható-e a terv, ha egyetlen
+nyitott „ajánlott” és egy blokkoló nyitott kérdés van, a dokumentumok
+pedig teljesek?</li>
+<li><strong>(C, kód)</strong> Futtasd újra a minta-BOM ellenőrzését
+szigorúbb elektrolit-szabállyal (a névleges feszültség 60 %-a). Mely sor
+kerül újonnan a listára, és mit javasolsz?</li>
+<li><strong>(C, kód)</strong> Írj függvényt, amely az ellenőrzőlistából
+kigyűjti az adott alfejezetre hivatkozó tételeket, és futtasd <a
+href="el072.html">Földelési stratégiák és visszatérő áramutak</a>
+alfejezetre (földelés).</li>
+</ol>
+<h3 data-number="25.4.10" id="rövid-összefoglaló"><span
+class="header-section-number">25.4.10</span> Rövid összefoglaló</h3>
+<p>A tervezési átvizsgálás előre ismert szempontok szerint, írásban
+ellenőrzi a tervet, mielőtt továbbmegy; a hibát itt még egy rajz
+módosítása javítja. A könyv listája kilenc fejezet 57 tétele
+súlyossággal és fázissal: a legtöbb már a rajzon, néhány csak a layouton
+vagy a prototípuson ellenőrizhető. Minden megállapítás nyitott, javítva
+vagy indokolva elfogadott. Átadható, ha nincs nyitott kritikus vagy
+fontos tétel, megvan a rajz, a BOM, a kényszerlista, a két jegyzőkönyv
+és a nyitott kérdések listája, és nincs blokkoló kérdés. A
+szenzormodulnál az átvizsgálás a 100 µF-os polimert 22 µF-ra cserélte
+(D-06), a K-09 árammérés pedig a 2. záróprojektig nyitva marad.</p>
+<h3 data-number="25.4.11" id="megoldások"><span
+class="header-section-number">25.4.11</span> Megoldások</h3>
+<h4 data-number="25.4.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">25.4.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>A kritikus károsodást, veszélyt vagy működésképtelenséget okozhat; a
+fontos követelményt sért vagy a megbízhatóságot rontja.</li>
+<li>Nincs nyitott kritikus vagy fontos tétel, minden dokumentum megvan,
+és nincs blokkoló nyitott kérdés.</li>
+<li>Például a sínek hullámossága és terhelésugrás-válasza, EMC-előmérés,
+első bekapcsolás, hőkamerás ellenőrzés.</li>
+<li>Hogy a gyártáskor is beszerezhető legyen, és egy kiesés ne
+kényszerítsen áttervezésre.</li>
+<li>Mert a megbeszélés célja a hibák megtalálása; a megoldás külön, a
+felelős gondos számításával készül.</li>
+</ol>
+<h4 data-number="25.4.11.2" id="feladatmegoldások"><span
+class="header-section-number">25.4.11.2</span> Feladatmegoldások</h4>
+<p><strong>1.</strong> b) kritikus (károsodás); c) fontos (a K-07
+igazolatlan); a) ajánlott (formai).</p>
+<p><strong>2.</strong> a) rajz; b) layout; c) prototípus (a rajzon csak
+számítás).</p>
+<p><strong>3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi>/</mi><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>=</mo><mn>79</mn></mrow><annotation encoding="application/x-tex">5/6{,}3 = 79</annotation></semantics></math>
+%, a mintairányelv MLCC-re legfeljebb 60 %-ot enged:
+<strong>fontos</strong> megállapítás. Ráadásul a DC-bias miatt a
+tényleges kapacitás jóval kisebb lehet (<a
+href="el024.html">Kondenzátorfajták és dielektrikumok</a>). Javaslat:
+legalább 10 V-os (50 %), inkább 16 V-os, nagyobb tokú X7R, és a
+tényleges kapacitás ellenőrzése az adatlapgörbén.</p>
+<p><strong>4.</strong> Nem: a blokkoló kérdés önmagában megakasztja az
+átadást; az „ajánlott” tétel nem.</p>
+<p><strong>5.</strong></p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>szigoru <span class="op">=</span> {kulcs: <span class="bu">dict</span>(v) <span class="cf">for</span> kulcs, v <span class="kw">in</span> review.SAMPLE_DERATING.items()}</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>szigoru[<span class="st">&quot;elko&quot;</span>][<span class="st">&quot;u&quot;</span>] <span class="op">=</span> <span class="fl">0.6</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>alap <span class="op">=</span> {(f.ref, f.code) <span class="cf">for</span> f <span class="kw">in</span> review.check_bom(bom)}</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>uj <span class="op">=</span> review.check_bom(bom, szigoru)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.format_findings([f <span class="cf">for</span> f <span class="kw">in</span> uj <span class="cf">if</span> (f.ref, f.code) <span class="kw">not</span> <span class="kw">in</span> alap]))</span></code></pre></div>
+<pre class="text"><code>fontos   C1     feszültség: 16/25 V = 64%, az irányelv szerint legfeljebb 60%
+összesen: 0 kritikus, 1 fontos, 0 ajánlott</code></pre>
+<p>A C1 bemeneti elektrolit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mi>/</mi><mn>25</mn><mo>=</mo><mn>64</mn></mrow><annotation encoding="application/x-tex">16/25 = 64</annotation></semantics></math>
+%-on dolgozik: az eredeti 80 %-os szabály szerint rendben volt, a
+szigorúbb szerint nem. Javaslat: 35 V-os típus (46 %), ami a tranziensre
+is tartalékot ad; a döntés a naplóba kerül.</p>
+<p><strong>6.</strong></p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> hivatkozo(section):</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [i <span class="cf">for</span> i <span class="kw">in</span> review.checklist() <span class="cf">if</span> section <span class="kw">in</span> i.sections]</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(review.format_checklist(hivatkozo(<span class="st">&quot;el072&quot;</span>)))</span></code></pre></div>
+<pre class="text"><code>== EMC ==
+[ ] EMC-02    A földhálózatok neve és közös pontja (csillagpont) rögzített-e a rajzon? (fontos,
+              rajz; el072)
+[ ] EMC-03    A forró hurkok és érzékeny vonalak kényszerei a kényszerlistán vannak-e? (fontos,
+              rajz; el071, el072)
+[ ] EMC-06    A layoutban rövidek-e a forró hurkok és a hidegítő hurkok, folytonos-e a
+              visszatérő út? (fontos, layout; el072, el077)</code></pre>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el080.html">← 25.3 Szimuláció és ellenőrzés</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el082.html">26.1 1. záróprojekt: védett tápegység 12 V-ról 5 V-ra és 3,3 V-ra →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

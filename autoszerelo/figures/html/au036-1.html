@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Görgős szabadonfutó</title>
+<title>Kétcsöves lengéscsillapító</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,14 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="irany">irány</label><select id="irany" aria-label="irány"><option value="zar" selected>záró irány</option><option value="szabad">szabadonfutó irány</option></select></div>
-<div class="row"><label for="fut">lejátszás</label><input id="fut" type="checkbox" checked aria-label="lejátszás"></div>
-<div class="row"><label for="alk">alkalmazás</label><select id="alk" aria-label="alkalmazás"><option value="indito" selected>indítómotor</option><option value="gen">generátor-szabadonfutó tárcsa</option></select></div>
+<div class="row"><label for="pos">dugattyúrúd helyzete</label><input id="pos" type="range" min="0" max="100" step="1" value="50" aria-label="dugattyúrúd helyzete"><output id="pos_o" for="pos"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 640 330" role="img" aria-label="Görgős szabadonfutó: egyik irányban a görgők az ékrésbe szorulnak és összekapcsolják a gyűrűket, másik irányban kiszabadulnak."></svg>
-<p class="small">Sematikus animáció; az ék emelkedése eltúlozva. A szabadonfutás iránya a beépítéstől függ.</p>
+<svg id="v" viewBox="0 0 620 300" role="img" aria-label="Kétcsöves lengéscsillapító metszete az olaj útjával összenyomáskor és kihúzáskor."></svg>
+<p class="small">Sematikus működési vázlat; a szelepek kialakítása gyártónként eltér.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={};
+const UN={"pos":"%"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -40,34 +38,32 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
 function draw(){FIG.svg.innerHTML="";const v=values();
 
 svg = FIG.svg;
-if (!window.T){ window.A=0; window.B=0; window.T=setInterval(draw,50); }
-const N=5, RI=60, RW=91, RN=80, RO=126, RR=12, SEC=72, RAMP=60, cx0=170, cy0=165;
-const lock = v.irany==="zar";
-if (v.fut){ window.A += lock? 3 : -3; if(lock) window.B += 3; }
-const A=window.A, B=window.B;   // fok: belső és külső gyűrű elfordulása
-const ln=css("--line"), fg=css("--fg");
-function rc(t){ let f=((t%SEC)+SEC)%SEC; return f<=RAMP ? RW-(RW-RN)*f/RAMP : RN+(RW-RN)*(f-RAMP)/(SEC-RAMP); }
-function P(r,t){ const a=-t*Math.PI/180; return [cx0+r*Math.cos(a), cy0+r*Math.sin(a)]; }
-// külső gyűrű
-let d=""; for(let i=0;i<=360;i+=2){ const p=P(rc(i),i+B); d+=(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1);}
-el("circle",{cx:cx0,cy:cy0,r:RO,fill:css("--grid"),stroke:ln,"stroke-width":2});
-el("path",{d:d+"Z",fill:css("--bg"),stroke:ln,"stroke-width":2});
-// belső gyűrű jelölővel
-el("circle",{cx:cx0,cy:cy0,r:RI,fill:"none",stroke:ln,"stroke-width":2});
-const m=P(RI-12,A); el("circle",{cx:m[0],cy:m[1],r:5,fill:css("--hl")});
-const mb=P(RO-8,B+36); el("circle",{cx:mb[0],cy:mb[1],r:5,fill:css("--hl2")});
-const a0 = lock ? (RW-(RI+2*RR))/(RW-RN)*RAMP : 20;
-for(let k=0;k<N;k++){ const t=k*SEC+a0+B; const p=P(RI+RR,t);
-  el("circle",{cx:p[0],cy:p[1],r:RR,fill:fg});
-  const s=P(RI+RR,k*SEC+2+B); el("line",{x1:s[0],y1:s[1],x2:p[0],y2:p[1],stroke:ln,"stroke-dasharray":"3 2","stroke-width":1.5}); }
-el("text",{x:330,y:40,"font-size":14,"font-weight":"bold"}, lock?"Záró irány":"Szabadonfutó irány");
-el("text",{x:330,y:62,"font-size":13}, lock?"belső gyűrű ↺: a görgők az ékbe szorulnak":"belső gyűrű ↻: a görgők a tág résbe gördülnek");
-el("text",{x:330,y:82,"font-size":13}, lock?"→ a külső gyűrű együtt forog":"→ a külső gyűrű áll, a rugók összenyomódnak");
-el("text",{x:330,y:118,"font-size":12,fill:css("--muted")},"kék pont: belső gyűrű, narancs pont: külső gyűrű");
-const app = {
- indito:"Indítómotor: indításkor az indítómotor fogaskereke hajtja a lendkereket (záró irány). Amikor a motor beindul, a lendkerék gyorsabban forgatja a fogaskereket – a szabadonfutó old, így a motor nem pörgeti túl az indítómotort.",
- gen:"Generátor-szabadonfutó tárcsa: gyorsításkor a szíjtárcsa hajtja a generátort (záró irány); lassításkor és a főtengely forgási egyenetlenségeinél a generátor forgórésze a tehetetlensége miatt tovább fut (szabadonfutó irány), így kisebb a szíj terhelése."};
-status(app[v.alk]);
+const ln=css("--line"), fg=css("--fg"), oil=css("--grid");
+const prev = (window.P===undefined)? v.pos : window.P; const dv = v.pos - prev; window.P = v.pos;
+if (dv!==0) window.D = dv<0 ? "nyom" : "huz";
+const mode = window.D || "";
+const x0=200, yb=270, Hh=200, RI=40, RO=60;   // SVG: y lefelé nő
+const yp = yb-40-(v.pos/100)*110;            // dugattyú felső éle
+el("rect",{x:x0-RO,y:yb-Hh,width:2*RO,height:Hh,fill:"none",stroke:ln,"stroke-width":3});
+el("rect",{x:x0-RO+2,y:yb-90,width:RO-RI-4,height:88,fill:oil});el("rect",{x:x0+RI+2,y:yb-90,width:RO-RI-4,height:88,fill:oil});
+el("text",{x:x0-RO-8,y:yb-130,"font-size":11,"text-anchor":"end"},"gáz");el("text",{x:x0-RO-8,y:yb-40,"font-size":11,"text-anchor":"end"},"olaj");
+el("rect",{x:x0-RI,y:yb-Hh+22,width:2*RI,height:Hh-34,fill:oil,stroke:ln,"stroke-width":2});
+el("rect",{x:x0-RI,y:yb-12,width:2*RI,height:8,fill:fg});
+el("rect",{x:x0-RI,y:yp,width:2*RI,height:14,fill:fg});
+el("rect",{x:x0-8,y:20,width:16,height:yp-20,fill:css("--bg"),stroke:ln,"stroke-width":2});
+el("rect",{x:x0-RO,y:yb-Hh,width:2*RO,height:20,fill:css("--muted")});
+function arr(x1,y1,x2,y2,c){el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:c,"stroke-width":3});
+  const a=Math.atan2(y2-y1,x2-x1);el("path",{d:`M${x2} ${y2} L${x2-10*Math.cos(a-0.4)} ${y2-10*Math.sin(a-0.4)} L${x2-10*Math.cos(a+0.4)} ${y2-10*Math.sin(a+0.4)}Z`,fill:c});}
+const c=css("--hl");
+if(mode==="nyom"){ arr(x0-20,yp+40,x0-20,yp-10,c);arr(x0+20,yp+40,x0+20,yp-10,c);arr(x0+20,yb-20,x0+20,yb+2,c);arr(x0+30,yb+2,x0+RI+12,yb-20,c);
+  status('<b>Összenyomás:</b> az olaj a dugattyúszelepen <b>felfelé</b> áramlik; a betolt rúd térfogatának megfelelő olaj a <b>fenékszelepen át a kiegyenlítő térbe</b> jut. A fojtás a mozgási energiát hővé alakítja.');}
+else if(mode==="huz"){ arr(x0-20,yp-30,x0-20,yp+30,c);arr(x0+20,yp-30,x0+20,yp+30,c);arr(x0+RI+12,yb-20,x0+30,yb+2,c);arr(x0+20,yb+2,x0+20,yb-20,c);
+  status('<b>Kihúzás:</b> az olaj a dugattyúszelepen <b>lefelé</b> áramlik; a hiányzó olajtérfogat a <b>kiegyenlítő térből a fenékszelepen át</b> visszaszívódik.');}
+else status("Mozgasd a csúszkát: lefelé (kisebb érték) = összenyomás, felfelé = kihúzás.");
+el("text",{x:330,y:60,"font-size":13},"dugattyúrúd, dugattyú szeleppel");
+el("text",{x:330,y:85,"font-size":13},"munkahenger, fenékszelep");
+el("text",{x:330,y:110,"font-size":13},"kiegyenlítő tér: alul olaj, felül gáz");
+el("text",{x:330,y:150,"font-size":12,fill:css("--muted")},"kék nyíl: az olaj áramlási iránya");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Szűk keresztmetszet kalkulátor</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="tn">tálca a sütőtérben</label><input id="tn" type="range" min="1" max="12" step="1" value="6" aria-label="tálca a sütőtérben"><output id="tn_o" for="tn"></output></div>
+<div class="row"><label for="td">darab tálcánként</label><input id="td" type="range" min="4" max="30" step="1" value="12" aria-label="darab tálcánként"><output id="td_o" for="td"></output></div>
+<div class="row"><label for="ts">sütési idő</label><input id="ts" type="range" min="10" max="60" step="1" value="32" aria-label="sütési idő"><output id="ts_o" for="ts"></output></div>
+<div class="row"><label for="tb">betöltés, lehúzás</label><input id="tb" type="range" min="0" max="5" step="1" value="0" aria-label="betöltés, lehúzás"><output id="tb_o" for="tb"></output></div>
+<div class="row"><label for="kg">dagasztó hasznos kapacitása</label><input id="kg" type="range" min="20" max="120" step="5" value="60" aria-label="dagasztó hasznos kapacitása"><output id="kg_o" for="kg"></output></div>
+<div class="row"><label for="tc">dagasztó ciklusidő</label><input id="tc" type="range" min="10" max="40" step="1" value="25" aria-label="dagasztó ciklusidő"><output id="tc_o" for="tc"></output></div>
+<div class="row"><label for="od">osztó</label><input id="od" type="range" min="10" max="60" step="1" value="40" aria-label="osztó"><output id="od_o" for="od"></output></div>
+<div class="row"><label for="vv">sütési-hűlési veszteség</label><input id="vv" type="range" min="0" max="20" step="1" value="12" aria-label="sütési-hűlési veszteség"><output id="vv_o" for="vv"></output></div>
+<div class="row"><label for="mk">késztömeg</label><input id="mk" type="range" min="0.2" max="1.0" step="0.05" value="0.5" aria-label="késztömeg"><output id="mk_o" for="mk"></output></div>
+<div class="row"><label for="od2">rendelés</label><input id="od2" type="range" min="100" max="1000" step="50" value="400" aria-label="rendelés"><output id="od2_o" for="od2"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 560 190" role="img" aria-label="Vízszintes oszlopok a kemence, dagasztó és osztó óránkénti darabkapacitásával; a legrövidebb oszlop kiemelve."></svg>
+<p class="small">Képletből számolt tanulási példa: C_kemence = tálca·db/tálca·60/(sütési idő + betöltés); C_dagasztó = kg·60/ciklusidő / m_f, m_f = m_kész/(1 − v); C_osztó = db/perc·60. A paraméterek tanulási példák (ellenőrizendő: gépkönyv, technológiai lap).</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"tn":"db", "td":"db", "ts":"perc", "tb":"perc", "kg":"kg", "tc":"perc", "od":"db/perc", "vv":"%", "mk":"kg", "od2":"db"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const fg=css("--fg"), mu=css("--muted"), hl=css("--hl"), gr=css("--grid");
+const cO=v.tn*v.td*60/(v.ts+v.tb), mf=v.mk/(1-v.vv/100), cK=v.kg*60/v.tc/mf, cD=v.od*60;
+const A=[["Kemence",cO],["Dagasztó",cK],["Osztó",cD]], mn=Math.min(cO,cK,cD), mx=Math.max(cO,cK,cD), X0=90, W=330;
+A.forEach((a,i)=>{const y=30+i*50, low=a[1]===mn;
+  el("text",{x:X0-8,y:y+16,"font-size":12,"text-anchor":"end",fill:fg},a[0]);
+  el("rect",{x:X0,y:y,width:Math.max(2,W*a[1]/mx),height:24,fill:low?hl:mu,opacity:low?0.9:0.45,stroke:fg,"stroke-width":low?3:1});
+  el("text",{x:X0+Math.max(2,W*a[1]/mx)+6,y:y+16,"font-size":12,fill:fg},fmt(a[1],0)+" db/óra"+(low?" – szűk keresztmetszet":""));});
+const T=v.od2/mn;
+status(`A sor kapacitása: <b>${fmt(mn,0)} db/óra</b> (a legkisebb elem). A ${fmt(v.od2,0)} db rendelés sütése/gyártása legalább <b>${fmt(T,2)} óra</b> (${Math.floor(T)} óra ${Math.round((T-Math.floor(T))*60)} perc). `+
+ `Feladási tömeg: ${fmt(v.mk,2)} / (1 − ${fmt(v.vv/100,2)}) = ${fmt(mf,3)} kg. Csak a legkisebb oszlop bővítése növeli a kibocsátást.`);
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

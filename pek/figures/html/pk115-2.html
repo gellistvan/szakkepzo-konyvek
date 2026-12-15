@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dagasztóvíz-kalkulátor tejes tésztához</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,170px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="lh">Liszt hőmérséklete</label><input id="lh" type="range" min="10" max="25" step="1" value="18" aria-label="Liszt hőmérséklete"><output id="lh_o" for="lh"></output></div>
+<div class="row"><label for="gep">Gépmelegedés Δt</label><input id="gep" type="range" min="0" max="12" step="1" value="6" aria-label="Gépmelegedés Δt"><output id="gep_o" for="gep"></output></div>
+<div class="row"><label for="cel">Cél tésztahőmérséklet</label><input id="cel" type="range" min="24" max="30" step="1" value="27" aria-label="Cél tésztahőmérséklet"><output id="cel_o" for="cel"></output></div>
+<div class="row"><label for="tej">Tej (a lisztre)</label><input id="tej" type="range" min="0" max="60" step="1" value="55" aria-label="Tej (a lisztre)"><output id="tej_o" for="tej"></output></div>
+<div class="row"><label for="w">Víz (a lisztre)</label><input id="w" type="range" min="0" max="20" step="1" value="5" aria-label="Víz (a lisztre)"><output id="w_o" for="w"></output></div>
+<div class="row"><label for="tt">Tej hőmérséklete</label><input id="tt" type="range" min="2" max="25" step="1" value="4" aria-label="Tej hőmérséklete"><output id="tt_o" for="tt"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 160" role="img" aria-label="Csúszkás kalkulátor, amely a tej hőmérsékletéből kiszámolja a szükséges vízhőmérsékletet és jelzi, ha az nem megvalósítható."></svg>
+<p class="small">Szemléltető, tanulási példa: t_folyadék = 2 t_tészta − t_liszt − Δt_gép (egyszerűsített szorzós szabály). Alapérték: a fejezet 4. feladata; hideg (4 °C) tejnél a víznek 316 °C-osnak kellene lennie, ezért a tejet temperálni kell.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", S=document.getElementById("v"), ST=document.getElementById("status");
+const UN={"lh": "°C", "gep": "°C", "cel": "°C", "tej": "%", "w": "%", "tt": "°C"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;S.appendChild(e);return e;}
+function status(h){ST.innerHTML=h;}
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?1:0))+" "+UN[i.id];});return v;}
+function draw(){S.innerHTML="";const v=values();
+
+const fg=css("--fg")||"#111";
+const tf=2*v.cel-v.lh-v.gep, tej=v.tej, w=v.w, tt=v.tt;
+const need=w>0?(tf*(tej+w)-tej*tt)/w:NaN;
+const ok=isFinite(need)&&need<=40&&need>=0;
+const tw=isFinite(need)?Math.max(0,Math.min(40,need)):40;
+const mix=(tej*tt+w*tw)/(tej+w);
+const tdough=(v.lh+mix+v.gep)/2;
+const rows=[["szükséges folyadékhőmérséklet (tej+víz keverék)",fmt(tf,1)+" °C"],["a víz szükséges hőmérséklete",isFinite(need)?fmt(need,0)+" °C":"–"],
+ ["a víz max. 40 °C-on: a keverék",fmt(mix,1)+" °C"],["a kapott tésztahőmérséklet",fmt(tdough,1)+" °C"]];
+rows.forEach((r,i)=>{el("text",{x:10,y:24+i*26,"font-size":14,fill:fg},r[0]);el("text",{x:420,y:24+i*26,"font-size":14,"font-weight":"bold",fill:(i==1&&!ok)?"#b71c1c":fg},r[1]);});
+el("rect",{x:10,y:120,width:620,height:14,fill:"none",stroke:fg});
+const x=(t)=>10+(t-15)/(40-15)*620;
+el("rect",{x:x(26),y:120,width:x(28)-x(26),height:14,fill:"#2e7d32","fill-opacity":0.5});
+el("circle",{cx:Math.max(10,Math.min(630,x(tdough))),cy:127,r:6,fill:"#c55a11"});
+el("text",{x:10,y:152,"font-size":12,fill:fg},"15 °C");el("text",{x:590,y:152,"font-size":12,fill:fg},"40 °C");el("text",{x:x(26),y:114,"font-size":12,fill:fg},"26–28 °C cél");
+status(ok?"A víz hőmérséklete megvalósítható: <b class=ok>"+fmt(need,0)+" °C</b>.":"<span class=bad>A víz szükséges hőmérséklete ("+(isFinite(need)?fmt(need,0)+" °C":"nincs víz")+") nem megvalósítható (0–40 °C)</span> – a tejet előbb temperálni kell; max. 40 °C-os vízzel a tészta "+fmt(tdough,1)+" °C lesz.");
+
+}
+document.querySelectorAll("input[type=range]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

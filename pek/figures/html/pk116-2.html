@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fonott kalács receptúra-átméretezése</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,170px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="mel">Liszt</label><input id="mel" type="range" min="1" max="50" step="0.5" value="10" aria-label="Liszt"><output id="mel_o" for="mel"></output></div>
+<div class="row"><label for="mk">Késztömeg</label><input id="mk" type="range" min="300" max="800" step="10" value="500" aria-label="Késztömeg"><output id="mk_o" for="mk"></output></div>
+<div class="row"><label for="vs">Sütési veszteség</label><input id="vs" type="range" min="8" max="16" step="0.5" value="12" aria-label="Sütési veszteség"><output id="vs_o" for="vs"></output></div>
+<div class="row"><label for="vh">Hűlési veszteség</label><input id="vh" type="range" min="1" max="4" step="0.5" value="2" aria-label="Hűlési veszteség"><output id="vh_o" for="vh"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 640 200" role="img" aria-label="Kalkulátor táblázat, amely a liszt mennyiségétől függően mutatja a nyersanyagok tömegét és a süthető darabszámot."></svg>
+<p class="small">Szemléltető, tanulási példa: a fejezet technológiai lapja (176,5%). 10 kg lisztből 30 db, 6 kg lisztből 18 db 500 g-os kalács.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", S=document.getElementById("v"), ST=document.getElementById("status");
+const UN={"mel": "kg", "mk": "g", "vs": "%", "vh": "%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;S.appendChild(e);return e;}
+function status(h){ST.innerHTML=h;}
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?1:0))+" "+UN[i.id];});return v;}
+function draw(){S.innerHTML="";const v=values();
+
+const fg=css("--fg")||"#111";
+const REC=[["liszt",100],["élesztő",5],["cukor",8],["vaj",12],["tojáslé",10],["tej",15],["víz",25],["só",1.5]];
+const T=v.mel*1.765, mf=v.mk/(1-(v.vs+v.vh)/100), n=Math.floor(T*1000/mf), used=n*mf/1000;
+REC.forEach((r,i)=>{el("text",{x:10,y:24+i*22,"font-size":14,fill:fg},r[0]+" ("+fmt(r[1],1)+"%)");el("text",{x:230,y:24+i*22,"font-size":14,"font-weight":"bold",fill:fg},fmt(v.mel*r[1]/100,3)+" kg");});
+const out=[["tésztatömeg",fmt(T,2)+" kg"],["feladási tömeg m_f",fmt(mf,1)+" g"],["darabszám",n+" db"],["maradék",fmt(T-used,2)+" kg"]];
+out.forEach((r,i)=>{el("text",{x:360,y:24+i*26,"font-size":14,fill:fg},r[0]);el("text",{x:500,y:24+i*26,"font-size":14,"font-weight":"bold",fill:fg},r[1]);});
+status("<b>"+fmt(v.mel,1)+" kg</b> lisztből <b>"+n+" db</b> "+v.mk+" g-os kalács süthető (tésztahozam 176,5 kg/100 kg liszt).");
+
+}
+document.querySelectorAll("input[type=range]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

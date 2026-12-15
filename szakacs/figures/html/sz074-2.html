@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kétlépcsős visszahűtés</title>
+<title>Sózás és bepárlás</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,16 +18,16 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="d">Rétegvastagság</label><input id="d" type="range" min="2" max="20" step="1" value="5" aria-label="Rétegvastagság"><output id="d_o" for="d"></output></div>
-<div class="row"><label for="mode">Hűtési mód</label><select id="mode" aria-label="Hűtési mód"><option value="sokk">sokkoló (−20 °C levegő)</option><option value="huto" selected>hűtőszekrény (3 °C)</option><option value="pult">konyhai pult (22 °C) – hibás</option></select></div>
-<div class="row"><label for="lid">Lefedve hűl</label><input id="lid" type="checkbox" aria-label="Lefedve hűl"></div>
+<div class="row"><label for="m">Kezdeti levestömeg</label><input id="m" type="range" min="5" max="20" step="1" value="10" aria-label="Kezdeti levestömeg"><output id="m_o" for="m"></output></div>
+<div class="row"><label for="e">Elpárolgott víz aránya</label><input id="e" type="range" min="0" max="40" step="1" value="25" aria-label="Elpárolgott víz aránya"><output id="e_o" for="e"></output></div>
+<div class="row"><label for="s">Az elején adott só (a tervezett %-a)</label><input id="s" type="range" min="0" max="100" step="1" value="100" aria-label="Az elején adott só (a tervezett %-a)"><output id="s_o" for="s"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 640 362" role="img" aria-label="Grafikon: a főzés végétől (85 °C) a sokkolóban hűtött sekély étel 2 órán belül 20 °C alá hűl, az 5 cm-es réteg a hűtőszekrényben nem, a lefedett nagy lábas órákig a veszélyes zónában marad."></svg>
-<p class="small">Szemléltető, Newton-lehűlési modellel számolt, nem mért adat. A határok tanulási értékek (ellenőrizendő: HACCP-terv / NÉBIH-útmutató). Az üzemben a maghőmérővel mért érték dönt.</p>
+<svg id="v" viewBox="0 0 640 250" role="img" aria-label="Csúszkás számoló: a bepárlás növelésével a leves sókoncentrációja 0,9%-ról 1,2% fölé emelkedik, ha a teljes sót az elején adjuk."></svg>
+<p class="small">Szemléltető számítás tanulási értékekkel: a tervezett só a kezdeti tömeg 0,9 %-a (10 kg-nál 90 g); c = m_só / (m_leves − m_elpárolgott). Alapérték: 90 g az elején, 25 % elpárolgás → 1,2 % (túlsózott); 67 %-nál (60 g) → 0,8 %, a végén 7,5 g-mal 0,9 %. Üzemben a receptúra az irányadó.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"d":"cm"};
+const UN={"m":"kg", "e":"%", "s":"%"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -39,20 +39,28 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const M={"sokk": ["sokkoló (−20 °C levegő)", -20.0, 0.015], "huto": ["hűtőszekrény (3 °C)", 3.0, 0.009], "pult": ["konyhai pult (22 °C) – hibás", 22.0, 0.006]};
-const m=M[v.mode],Ta=m[1],k=m[2]*Math.pow(5/v.d,1.5)*(v.lid?0.75:1);
-const T0=85, tt=Tc=>Tc<=Ta?Infinity:Math.log((T0-Ta)/(Tc-Ta))/k;
-const fg=css("--fg")||"#111",mu="#8a8a8a",X=h=>60+h*(560/6),Y=c=>320-c*(290/90);
-el("path",{d:`M${X(2)},${Y(90)} L${X(2)},${Y(20)} L${X(6)},${Y(20)} L${X(6)},${Y(5)} L${X(6.15)},${Y(5)} L${X(6.15)},${Y(90)} Z`,fill:"rgba(138,138,138,.22)",stroke:fg,"stroke-width":1});
-[0,5,20,40,60,80].forEach(c=>{el("line",{x1:60,x2:620,y1:Y(c),y2:Y(c),stroke:mu,"stroke-width":.4});el("text",{x:52,y:Y(c)+4,"text-anchor":"end","font-size":12,fill:fg},c);});
-for(let h=0;h<=6;h++)el("text",{x:X(h),y:338,"text-anchor":"middle","font-size":12,fill:fg},h);
-el("text",{x:340,y:356,"text-anchor":"middle","font-size":12,fill:fg},"idő a főzés végétől, 85 °C-tól (h)");
-let d="";for(let i=0;i<=360;i++){const c=Ta+(T0-Ta)*Math.exp(-k*i);d+=(i?"L":"M")+X(i/60)+","+Y(Math.max(0,Math.min(90,c)));}
-el("path",{d:d,fill:"none",stroke:fg,"stroke-width":2.6});
-const t20=tt(20),t5=tt(5),ok20=t20<=120,ok5=t5<=360,ok=ok20&&ok5;
-const f=x=>isFinite(x)?fmt(x/60,1)+" h":"soha (a környezet melegebb)";
-status(`<b>${ok?"MEGFELEL":"NEM FELEL MEG"}</b> a kétlépcsős tanulási szabálynak (2 órán belül 20 °C alá, további 4 órán belül 5 °C alá) – ${m[0]}, ${fmt(v.d,0)} cm réteg${v.lid?", lefedve":""}.<br>`+
- `Főzés vége → 20 °C: ${f(t20)} (határ: 2 h) ${ok20?"✓":"✗"}; főzés vége → 5 °C: ${f(t5)} (határ: összesen 6 h) ${ok5?"✓":"✗"}.`);
+const m0=v.m*1000, ev=v.e/100, sh=v.s/100, W=640, H=250;
+const plan=m0*0.009, s0=plan*sh, mf=m0*(1-ev), c=s0/mf*100, tgt=0.9, tsalt=mf*tgt/100, diff=s0-tsalt;
+const fg=css("--fg")||"#111", X=p=>50+p*(540/1.8);
+el("rect",{x:X(0.8),y:60,width:X(1.0)-X(0.8),height:60,fill:"rgba(46,125,50,.35)",stroke:"#2e7d32"});
+el("rect",{x:X(1.0),y:60,width:X(1.8)-X(1.0),height:60,fill:"rgba(183,28,28,.22)"});
+el("text",{x:(X(0.8)+X(1.0))/2,y:52,"text-anchor":"middle","font-size":12,fill:"#2e7d32"},"tanulási tartomány 0,8–1,0 %");
+el("text",{x:(X(1.0)+X(1.8))/2,y:52,"text-anchor":"middle","font-size":12,fill:"#b71c1c"},"túlsózott");
+el("line",{x1:50,x2:590,y1:120,y2:120,stroke:fg});
+for(let p=0;p<=1.8001;p+=0.2){el("line",{x1:X(p),x2:X(p),y1:120,y2:126,stroke:fg});el("text",{x:X(p),y:142,"text-anchor":"middle","font-size":12,fill:fg},fmt(p,1));}
+el("text",{x:320,y:160,"text-anchor":"middle","font-size":12,fill:fg},"sókoncentráció (%)");
+el("line",{x1:X(tgt),x2:X(tgt),y1:55,y2:125,stroke:fg,"stroke-dasharray":"5 3","stroke-width":2});
+el("text",{x:X(tgt),y:40,"text-anchor":"middle","font-size":12,"font-weight":"bold",fill:fg},"cél 0,9 %");
+const cx=X(Math.min(c,1.8));
+const col=c>1.0005?"#b71c1c":(c<0.7995?"#c55a11":"#2e7d32");
+el("rect",{x:50,y:78,width:Math.max(0,cx-50),height:24,fill:col,opacity:.75});
+el("circle",{cx:cx,cy:90,r:9,fill:col,stroke:fg,"stroke-width":2});
+el("text",{x:Math.min(cx,560),y:76,"text-anchor":"middle","font-size":13,"font-weight":"bold",fill:fg},fmt(c,2)+" %");
+const q=c>1.0005?"TÚLSÓZOTT":(c<0.7995?"híg (még sózható)":"a tanulási tartományban");
+el("text",{x:320,y:200,"text-anchor":"middle","font-size":13,fill:fg},"c = "+fmt(s0,1)+" g / "+fmt(mf/1000,2)+" kg = "+fmt(c,2)+" %");
+el("text",{x:320,y:222,"text-anchor":"middle","font-size":12,fill:fg},"a végső tömeg 0,9 %-a: "+fmt(tsalt,1)+" g só; az elején adott: "+fmt(s0,1)+" g");
+status("<b class='"+(c>1.0005?"bad":(c<0.7995?"":"ok"))+"'>"+q+"</b> – "+fmt(v.m,0)+" kg leves, "+fmt(v.e,0)+" % elpárolgás, a tervezett só "+fmt(v.s,0)+" %-a az elején ("+fmt(s0,1)+" g). Végső koncentráció: <b>"+fmt(c,2)+" %</b> (cél 0,9 %). "+
+ (diff>0.05?"Többlet a célhoz képest: <b>"+fmt(diff,1)+" g</b> – a leves sósabb a kelleténél.":(diff<-0.05?"Hiányzó só a célig: <b>"+fmt(-diff,1)+" g</b> – a végén kóstolva pótolható.":"A célnak megfelel.")));
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

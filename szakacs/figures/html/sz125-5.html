@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redukciós csúszka</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="v2">Végtérfogat V₂</label><input id="v2" type="range" min="100" max="500" step="10" value="250" aria-label="Végtérfogat V₂"><output id="v2_o" for="v2"></output></div>
+<div class="row"><label for="c1">Kezdő cukortartalom c₁</label><input id="c1" type="range" min="5" max="20" step="1" value="12" aria-label="Kezdő cukortartalom c₁"><output id="c1_o" for="c1"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 600 240" role="img" aria-label="Két oszlop mutatja, hogy a térfogat felére csökkenésekor a cukortartalom 12%-ról 24%-ra nő; csúszkával állítható végtérfogat és kezdő koncentráció, mellette a cseppteszt-sáv."></svg>
+<p class="small">c<sub>2</sub> = c<sub>1</sub> · V<sub>1</sub> / V<sub>2</sub> (V<sub>1</sub> = 500 ml, ρ = 1 g/ml, hozzáadott cukor nélkül). A cseppteszt-sáv küszöbei szemléltető tanulási értékek (ellenőrizendő): a valódi állagot a hideg tányéron végzett próba dönti el.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"v2":"ml", "c1":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const c2=v.c1*500/v.v2, fg=css("--fg")||"#111", mu="#8a8a8a";
+const mx=70, Y=c=>200-Math.min(c,mx)*(170/mx);
+[[ "kezdő",v.c1,40],["végső",c2,170]].forEach((o,i)=>{const x=60+i*130;
+ el("rect",{x:x,y:Y(o[1]),width:80,height:200-Y(o[1]),fill:i?"#8a8a8a":"#ececec",stroke:fg,"stroke-width":1.4});
+ el("text",{x:x+40,y:Y(o[1])-6,"text-anchor":"middle","font-size":14,"font-weight":"bold",fill:fg},fmt(o[1],o[1]===Math.round(o[1])?0:1)+" %");
+ el("text",{x:x+40,y:220,"text-anchor":"middle","font-size":12,fill:fg},o[0]+" ("+(i?v.v2:500)+" ml)");});
+[0,20,40,60].forEach(c=>{el("line",{x1:50,x2:300,y1:Y(c),y2:Y(c),stroke:mu,"stroke-width":.4});el("text",{x:46,y:Y(c)+4,"text-anchor":"end","font-size":11,fill:fg},c);});
+// cseppteszt-sáv (szemléltető küszöbök: ellenőrizendő)
+el("text",{x:330,y:36,"font-size":13,"font-weight":"bold",fill:fg},"cseppteszt a hideg tányéron");
+const zones=[["folyik, nem tart formát",0,20,"#ececec"],["megáll, de még folyik (cél)",20,50,"#c4c4c4"],["szirupos, túl sűrű",50,70,"#8a8a8a"]];
+let zi=c2<20?0:(c2<50?1:2);
+zones.forEach((z,i)=>{const y=50+i*44;el("rect",{x:330,y:y,width:240,height:36,fill:z[3],stroke:fg,"stroke-width":i===zi?4:1});
+ el("text",{x:340,y:y+23,"font-size":12.5,fill:i===2?"#fff":"#111"},(i===zi?"▶ ":"")+z[0]);});
+status(`<b>${fmt(v.c1,0)} %</b>-os, 500 ml-es alapból ${v.v2} ml-re redukálva: c<sub>2</sub> = ${fmt(v.c1,0)} % · 500 / ${v.v2} = <b>${fmt(c2,1)} %</b> (a térfogat ${fmt(100*v.v2/500,0)} %-a maradt, a koncentráció ${fmt(500/v.v2,2)}-szeresére nőtt).<br>`+
+ `Cseppteszt (szemléltető küszöbökkel): <b>${zones[zi][0]}</b>. Kóstold meg: a besűrített mártás édesebb, koncentráltabb.`);
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

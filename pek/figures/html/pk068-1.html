@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rendelésből anyagszükséglet – kalkulátor</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="n">Rendelés (darabszám)</label><input id="n" type="range" min="100" max="3000" step="50" value="1200" aria-label="Rendelés (darabszám)"><output id="n_o" for="n"></output></div>
+<div class="row"><label for="m1">Kész darabtömeg</label><input id="m1" type="range" min="0.2" max="1.5" step="0.05" value="0.5" aria-label="Kész darabtömeg"><output id="m1_o" for="m1"></output></div>
+<div class="row"><label for="ve">Veszteség v</label><input id="ve" type="range" min="5" max="20" step="0.5" value="12" aria-label="Veszteség v"><output id="ve_o" for="ve"></output></div>
+<div class="row"><label for="cap">Dagasztó hasznos kapacitása</label><input id="cap" type="range" min="20" max="120" step="5" value="45" aria-label="Dagasztó hasznos kapacitása"><output id="cap_o" for="cap"></output></div>
+<div class="row"><label for="w">Víz a lisztre vetítve</label><input id="w" type="range" min="55" max="70" step="1" value="62" aria-label="Víz a lisztre vetítve"><output id="w_o" for="w"></output></div>
+<div class="row"><label for="b">A veszteség alapja</label><select id="b" aria-label="A veszteség alapja"><option value="0" selected>helyes: késztömeg / (1 − v)</option><option value="1">hibás: késztömeg · (1 + v)</option></select></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 620 215" role="img" aria-label="Kalkulátor: rendelésből késztömeg, tésztatömeg, liszt és anyagok kg-ban, a dagasztások száma."></svg>
+<p class="small">Az alapértékek a kidolgozott példa adatai (1200 db, 0,5 kg, v = 12%, kapacitás 45 kg, norma 167,6). A hibás alap a tipikus hibát mutatja. Tanulási példa, nem üzemi előírás.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"n":"db", "m1":"kg", "ve":"%", "cap":"kg", "w":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const RC=[["liszt",100],["víz",v.w],["élesztő",1.8],["só",1.2],["sütőjavító",0.5],["margarin",1.5],["cukor",0.6]];
+const Pn=RC.reduce((a,b)=>a+b[1],0);
+const kesz=v.n*v.m1;
+const tesz=v.b==1 ? kesz*(1+v.ve/100) : kesz*100/(100-v.ve);
+const lisz=tesz*100/Pn, nd=Math.ceil(tesz/v.cap);
+const x0=20, W=580;
+const items=[["Késztömeg",kesz],["Tésztatömeg",tesz],["Liszt",lisz]];
+const mx=Math.max(...items.map(i=>i[1]));
+items.forEach((it,k)=>{const y=20+k*36, w=(it[1]/mx)*380;
+  el("rect",{x:x0+110,y:y,width:w,height:22,fill:k==2?css("--hl2"):css("--hl")});
+  el("text",{x:x0,y:y+16,"font-size":13},it[0]);
+  el("text",{x:x0+114+w,y:y+16,"font-size":12},fmt(it[1],1)+" kg");});
+let sum=0, row="";
+RC.forEach((r,k)=>{const q=lisz*r[1]/100; sum+=q;
+  el("text",{x:x0+(k%4)*145,y:150+Math.floor(k/4)*20,"font-size":12},r[0]+": "+fmt(q,2)+" kg");});
+el("text",{x:x0,y:200,"font-size":12},"anyagok összege: "+fmt(sum,1)+" kg (tésztatömeg: "+fmt(tesz,1)+" kg)");
+const lg=lisz/nd, tg=tesz/nd;
+status("<b>"+fmt(kesz,0)+" kg</b> késztermék → <b>"+fmt(tesz,1)+" kg</b> tészta → <b>"+fmt(lisz,1)+" kg</b> liszt; "+
+ "<b>"+nd+" dagasztás</b>, egyenként "+fmt(lg,2)+" kg liszt és "+fmt(tg,1)+" kg tészta"+(tg>v.cap?' <span class="bad">(meghaladja a kapacitást)</span>':"")+
+ (v.b==1?'<br><span class="bad">Hibás alap: a veszteséget a késztermékhez adtuk (×(1+v)); a helyes: késztömeg / (1 − v).</span>':""));
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

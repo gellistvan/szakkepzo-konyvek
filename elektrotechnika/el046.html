@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hu" xml:lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>15.2 MOSFET kapcsolóként: low-side és high-side – Elektronika
+és elektrotechnika kezdőknek</title>
+  <link rel="stylesheet" href="pandoc.css" />
+  <link rel="stylesheet" href="math.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="/counter.js" defer></script>
+</head>
+<body>
+<nav class="pagenav top" aria-label="Lapozás">
+<p class="crumbs"><a href="index.html#resz5">V. RÉSZ – Félvezetők és aktív áramkörök</a> › <a href="index.html#elch14">15 MOSFET</a></p>
+<div class="links"><a class="prev" rel="prev" href="el045.html">← 15.1 A MOSFET működése és adatlapja</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el047.html">15.3 Kapcsolási folyamat: gate-töltés, Miller-plató és meghajtás →</a></div>
+</nav>
+<h2 data-number="15.2" id="el046"><span
+class="header-section-number">15.2</span> MOSFET kapcsolóként: low-side
+és high-side</h2>
+<p>Ebben az alfejezetben MOSFET-ből <strong>kapcsolót tervezel</strong>:
+n-csatornás eszközzel a terhelés „alján” (low-side), p-csatornással a
+„tetején” (high-side), és megérted, miért kell egy n-csatornás high-side
+kapcsolóhoz a tápfeszültségnél magasabb gate-feszültség. A végén
+indokoltan tudsz választani, és minden alkatrésznek lesz mérete.</p>
+<h3 data-number="15.2.1" id="motiváció"><span
+class="header-section-number">15.2.1</span> Motiváció</h3>
+<p>A szenzormodul szolenoidját (12 V, 1 A) egy 3,3 V-os GPIO vezérli.
+Egy MOSFET és két ellenállás elegendő, de három kérdésre rosszul
+válaszolva a modul meghibásodhat: mi történik az indítás vagy a reset
+alatt, amikor a GPIO még nem hajt semmit; elég-e a 3,3 V a teljes
+bekapcsoláshoz; és mi legyen, ha a terhelésnek az egyik vége kötelezően
+a földön van (például a háza fémes és a vázhoz csatlakozik)?</p>
+<h3 data-number="15.2.2" id="szemlélet"><span
+class="header-section-number">15.2.2</span> Szemlélet</h3>
+<p>Két hely van a kapcsolónak: a terhelés és a föld között, vagy a táp
+és a terhelés között.</p>
+<figure>
+<img src="assets/el046-diagram-1.png"
+alt="Low-side és high-side kapcsolás - A kapcsoló a föld felőli vagy a táp felőli oldalon van" />
+<figcaption aria-hidden="true">Low-side és high-side kapcsolás - A
+kapcsoló a föld felőli vagy a táp felőli oldalon van</figcaption>
+</figure>
+<p><strong>Low-side</strong> kapcsolásnál a terhelés állandóan a tápon
+van, a kapcsoló a visszatérő utat szakítja meg.
+<strong>High-side</strong> kapcsolásnál a terhelés egyik vége állandóan
+a földön van, a kapcsoló a tápot adja rá. A háztartási analógia: a lámpa
+kapcsolója is a „táp felőli” vezetéket szakítja meg, hogy kikapcsolva a
+foglalatban ne legyen feszültség – a törpefeszültségű elektronikában
+ugyanez a megfontolás dönt, hogy mit jelent a „kikapcsolt” terhelés egy
+zárlatnál.</p>
+<p>Egy MOSFET-nél a döntő kérdés: <strong>hova van kötve a
+source</strong>, hiszen a gate-feszültség ahhoz képest számít. Low-side
+n-MOSFET-nél a source a földön van, a gate-et a GPIO közvetlenül
+hajthatja. High-side helyzetben a source feszültsége vagy a tápon van
+(p-MOSFET), vagy a terheléssel együtt mozog (n-MOSFET) – ezért
+bonyolultabb.</p>
+<h3 data-number="15.2.3" id="formalizmus"><span
+class="header-section-number">15.2.3</span> Formalizmus</h3>
+<h4 data-number="15.2.3.1" id="az-n-csatornás-low-side-kapcsoló"><span
+class="header-section-number">15.2.3.1</span> Az n-csatornás low-side
+kapcsoló</h4>
+<p><strong>Definíció.</strong> <strong>Low-side kapcsoló</strong> az a
+kapcsolóelem, amely a terhelés és a föld (a visszatérő vezeték) között
+van; <strong>high-side kapcsoló</strong> az, amely a tápsín és a
+terhelés között van.</p>
+<figure>
+<img src="assets/el046-diagram-2.png"
+alt="n-csatornás low-side kapcsoló GPIO-ról - R_G: gate-áramkorlát; R_PD: reset alatt zárva tart; D1: visszarúgás ellen" />
+<figcaption aria-hidden="true">n-csatornás low-side kapcsoló GPIO-ról -
+R_G: gate-áramkorlát; R_PD: reset alatt zárva tart; D1: visszarúgás
+ellen</figcaption>
+</figure>
+<p><strong>A működés.</strong> Magas GPIO-nál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>≈</mo><msub><mi>U</mi><mtext mathvariant="normal">GPIO</mtext></msub></mrow><annotation encoding="application/x-tex">U_{GS} \approx U_{\text{GPIO}}</annotation></semantics></math>,
+Q1 az ohmos tartományban vezet. Alacsony GPIO-nál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">U_{GS} \approx 0</annotation></semantics></math>,
+Q1 zárva. A D1 <strong>szabadonfutó dióda</strong> kikapcsoláskor
+átveszi a tekercs áramát (részletesen: <a href="el048.html">Biztonságos
+működési tartomány, lavina és induktív terhelés</a>); nélküle a drain
+feszültsége veszélyesen megugrik.</p>
+<p><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+(soros gate-ellenállás).</strong> A gate egy néhány száz pikofarados
+kondenzátor. Bekapcsoláskor a GPIO kimeneti ellenállása
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">R_{ki}</annotation></semantics></math>,
+a mintaadatból
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mo>−</mo><mn>2</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>8</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><mn>50</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">(3{,}3 - 2{,}9)/8\,\mathrm{mA} = 50\,\Omega</annotation></semantics></math>)
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+korlátozza a csúcsáramot:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>G</mi><mo>,</mo><mtext mathvariant="normal">cs</mtext></mrow></msub><mo>≈</mo><mfrac><msub><mi>U</mi><mtext mathvariant="normal">GPIO</mtext></msub><mrow><msub><mi>R</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mi>G</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">I_{G,\text{cs}} \approx \frac{U_{\text{GPIO}}}{R_{ki} + R_G}</annotation></semantics></math></p>
+<p>Itt 100 Ω-mal 22 mA. Ez néhány száz nanoszekundumig tartó
+töltőimpulzus, nem tartós áram; hogy a vezérlő elviseli-e, az adatlapja
+dönti el. Ha a 8 mA-t impulzusra is be kell tartani, nagyobb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+(kb. 470 Ω) kell – cserébe lassabb lesz a kapcsolás (a <a
+href="el047.html">Kapcsolási folyamat: gate-töltés, Miller-plató és
+meghajtás</a> témája).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+ezenkívül csillapítja a gate-hurok csengését.</p>
+<p><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+(lehúzó ellenállás).</strong> Reset alatt, indításkor vagy programozás
+közben a GPIO <strong>nagy impedanciájú</strong> (Hi-Z): nem hajt
+semmit. A szigetelt gate töltése ilyenkor ott marad, ahol volt, és
+szivárgó áram, zaj vagy a drain felőli átcsatolás feltöltheti. Az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+a source-ra (földre) köti a gate-et. Két ellenőrzés:</p>
+<ul>
+<li>Osztó hatás: ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+a gate-en van (az ábra szerint), a gate-feszültség
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mtext mathvariant="normal">GPIO</mtext></msub><mspace width="0.167em"></mspace><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mi>G</mi></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">U_{GS} = U_{\text{GPIO}}\,R_{PD}/(R_{PD} + R_G + R_{ki})</annotation></semantics></math>.
+100 kΩ mellett ez 3,3 V-ból 3,295 V – elhanyagolható. Ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+kicsi volna (pl. 1 kΩ), a gate-feszültség érezhetően csökkenne.</li>
+<li>Szivárgás: 1 µA szivárgóáram (mintaadat) 100 kΩ-on 0,1 V-ot ejt,
+jóval az MN1 legkisebb, 0,6 V-os küszöbe alatt.</li>
+</ul>
+<p>Egység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">A</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">Ω</mi><mo mathvariant="normal">=</mo><mi mathvariant="normal">V</mi></mrow><annotation encoding="application/x-tex">\mathrm{A\cdot\Omega = V}</annotation></semantics></math>.</p>
+<p><strong>A 100 kΩ feltétele:</strong> a GPIO reset alatt valóban nagy
+impedanciájú. Sok mikrovezérlő azonban reset alatt <strong>belső
+felhúzót</strong> kapcsolhat be (adatlapfüggő). Ha ez legalább 25 kΩ
+(mintaadat), a 100 kΩ-mal alkotott osztó a gate-et 3,3 V-ból 2,64 V-ra
+emeli, és a MOSFET bekapcsol. Ekkor a lehúzónak az osztót a legkisebb
+küszöb alatt kell tartania
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><mo>&lt;</mo><mn>5</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">R_{PD} \lt 5{,}6</annotation></semantics></math>
+kΩ, pl. 4,7 kΩ); a feltételt a <a href="el055.html">Mikrovezérlő GPIO
+illesztése terhelésekhez</a> alfejezet vezeti le. Mindig nézd meg a
+vezérlő adatlapjában a lábak reset alatti állapotát.</p>
+<h4 data-number="15.2.3.2" id="a-mosfet-kiválasztása"><span
+class="header-section-number">15.2.3.2</span> A MOSFET kiválasztása</h4>
+<p>A kapcsoló négy ellenőrzése (a 80 %-os kihasználtsági határ
+<strong>projektszabály</strong>, nem fizikai törvény):</p>
+<ol type="1">
+<li><strong>Feszültség.</strong> A drain csúcsa a legrosszabb esetben. A
+bemenet legfeljebb 16 V, az egyszerűsített tranziens 30 V; szabadonfutó
+diódával a drain ennél legfeljebb a dióda nyitófeszültségével magasabb:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>45</mn><mo>≈</mo><mn>30</mn><mtext mathvariant="normal">,</mtext><mn>45</mn></mrow><annotation encoding="application/x-tex">30 + 0{,}45 \approx 30{,}45</annotation></semantics></math>
+V.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>8</mn><mo>⋅</mo><mn>40</mn><mo>=</mo><mn>32</mn></mrow><annotation encoding="application/x-tex">0{,}8\cdot 40 = 32</annotation></semantics></math>
+V alatt van: a 40 V-os MN1 megfelel.</li>
+<li><strong>Bekapcsolás a tényleges gate-feszültségen.</strong> A GPIO
+magas szintje terhelve is legalább 2,9 V, ez az MN1 2,5 V-os tesztpontja
+fölött van: garantált
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo>≤</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">R_{DS(on)} \le 50</annotation></semantics></math>
+mΩ. A 10 V-os MN_STD 3,3 V-ról nem garantál semmit.</li>
+<li><strong>Áram:</strong> 1 A / 4 A = 25 %.</li>
+<li><strong>Hő:</strong> az <a href="el045.html">A MOSFET működése és
+adatlapja</a> számpéldája szerint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>67</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">T_J \approx 67{,}5</annotation></semantics></math>
+°C 60 °C-os környezetben.</li>
+</ol>
+<p>PWM-nél ehhez hozzájön a <strong>gate-töltés</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>g</mi></msub><annotation encoding="application/x-tex">Q_g</annotation></semantics></math>)
+és a kapcsolási veszteség (a következő alfejezet témája), a tok
+kiválasztásához pedig a hőellenállás.</p>
+<figure id="fig-el046-low-side">
+<div class="fig-interactive"><iframe src="figures/html/el046-low-side.html" title="Kapcsolási rajz és oszlopdiagram: 1,8 V-on csak az MN_LL18, 3,3 és 5 V-on az MN1 és az MN_LL18 garantál bekapcsolt ellenállást" loading="lazy" style="width:100%;border:0;height:525px"></iframe><noscript><img src="figures/img/el046-low-side.png" style="width:95.0%"
+alt="Kapcsolási rajz és oszlopdiagram: 1,8 V-on csak az MN_LL18, 3,3 és 5 V-on az MN1 és az MN_LL18 garantál bekapcsolt ellenállást" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el046-low-side.png" style="width:95.0%"
+alt="Kapcsolási rajz és oszlopdiagram: 1,8 V-on csak az MN_LL18, 3,3 és 5 V-on az MN1 és az MN_LL18 garantál bekapcsolt ellenállást" /></details></div>
+<figcaption>A low-side kapcsoló és a garantált
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+három GPIO-szintnél három mintatípusra; × = az adott szinten nincs
+garancia</figcaption>
+</figure>
+<p>Az ábra jobb oldala mutatja a buktatót: az 1,8 V-ról is garantált
+MN_LL18
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS,max}</annotation></semantics></math>
+értéke csak 20 V, ezért a 12 V-os modulban (30 V-os tranzienssel) nem
+használható. Egy paraméter javítása másikat ronthat.</p>
+<h4 data-number="15.2.3.3"
+id="high-side-kapcsoló-p-csatornás-mosfet-tel"><span
+class="header-section-number">15.2.3.3</span> High-side kapcsoló
+p-csatornás MOSFET-tel</h4>
+<p>A p-csatornás MOSFET source-a a tápon van, és akkor vezet, ha a gate
+<strong>alacsonyabb</strong> nála legalább a tesztpont feszültségével
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mi>S</mi></msub><mo>−</mo><msub><mi>U</mi><mi>G</mi></msub></mrow><annotation encoding="application/x-tex">U_{SG} = U_S - U_G</annotation></semantics></math>).
+Kikapcsolt állapotban a gate a tápfeszültségen van. A 3,3 V-os GPIO erre
+közvetlenül nem képes (12 V-os tápnál 3,3 V-os „magas” szinten is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>7</mn></mrow><annotation encoding="application/x-tex">U_{SG} = 8{,}7</annotation></semantics></math>
+V maradna: a MOSFET sosem zárna). Kell egy
+<strong>szintillesztő</strong>: egy kis n-csatornás MOSFET (vagy npn
+tranzisztor), amely a gate-et a föld felé húzza.</p>
+<figure id="fig-el046-high-side">
+<div class="fig-interactive"><iframe src="figures/html/el046-high-side.html" title="Kapcsolási rajz p-csatornás MOSFET-tel, Zenerrel és n-csatornás szintillesztővel, valamint grafikon a source-gate feszültségről" loading="lazy" style="width:100%;border:0;height:510px"></iframe><noscript><img src="figures/img/el046-high-side.png" style="width:95.0%"
+alt="Kapcsolási rajz p-csatornás MOSFET-tel, Zenerrel és n-csatornás szintillesztővel, valamint grafikon a source-gate feszültségről" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el046-high-side.png" style="width:95.0%"
+alt="Kapcsolási rajz p-csatornás MOSFET-tel, Zenerrel és n-csatornás szintillesztővel, valamint grafikon a source-gate feszültségről" /></details></div>
+<figcaption>p-MOSFET high-side kapcsoló gate-köre (bal), és a bekapcsolt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><annotation encoding="application/x-tex">U_{SG}</annotation></semantics></math>
+a tápfeszültség függvényében Zenerrel és anélkül (jobb), MP1
+mintaadat</figcaption>
+</figure>
+<ul>
+<li><strong>Q2 zárva</strong> (GPIO alacsony):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><annotation encoding="application/x-tex">R_{PU}</annotation></semantics></math>
+a gate-et a source-hoz húzza,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">U_{SG} = 0</annotation></semantics></math>,
+Q1 zárva. Ez a reset alatti állapot is: Q2 gate-jén
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+van.</li>
+<li><strong>Q2 vezet</strong> (GPIO magas):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><annotation encoding="application/x-tex">R_{PU}</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+osztója adja a gate-feszültséget:</li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mspace width="0.167em"></mspace><mfrac><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mi>S</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">U_{SG} = U_{be}\,\frac{R_{PU}}{R_{PU} + R_S}</annotation></semantics></math></p>
+<ul>
+<li><strong>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>2</mn></msub><annotation encoding="application/x-tex">D_2</annotation></semantics></math>
+Zener</strong> (katód a source-on)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><annotation encoding="application/x-tex">U_{SG}</annotation></semantics></math>-t
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mi>Z</mi></msub><annotation encoding="application/x-tex">U_Z</annotation></semantics></math>-re
+korlátozza. Ekkor a Zener árama
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>Z</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mi>Z</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mi>R</mi><mi>S</mi></msub><mo>−</mo><msub><mi>U</mi><mi>Z</mi></msub><mi>/</mi><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub></mrow><annotation encoding="application/x-tex">I_Z = (U_{be} - U_Z)/R_S - U_Z/R_{PU}</annotation></semantics></math>,
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+disszipációja
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>−</mo><msub><mi>U</mi><mi>Z</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mi>/</mi><msub><mi>R</mi><mi>S</mi></msub></mrow><annotation encoding="application/x-tex">(U_{be} - U_Z)^2/R_S</annotation></semantics></math>.</li>
+</ul>
+<p>A képletek feltétele: Q2 bekapcsolt ellenállása elhanyagolható
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>-hez
+képest (néhány ohm a 2,2 kΩ-hoz képest), a Zener ideális törtvonalas.
+Egység: ohm per ohm, tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><annotation encoding="application/x-tex">U_{SG}</annotation></semantics></math>
+volt.</p>
+<p>A statikus fogyasztás bekapcsolva
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mi>S</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">U_{be}/(R_{PU} + R_S) \approx 1</annotation></semantics></math>
+mA. A kapcsolás <strong>lassú</strong>: kikapcsoláskor a gate-et csak
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><annotation encoding="application/x-tex">R_{PU}</annotation></semantics></math>
+tölti vissza, a gate-töltés
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">Q_{gd}</annotation></semantics></math>
+= 3,5 nC, mintaadat) kb. 0,35 mA-rel vándorol, ami 10 µs nagyságrendű
+átmenetet ad. Be/ki kapcsolásra jó, 20 kHz-es PWM-re nem: oda meghajtó
+IC kell.</p>
+<h4 data-number="15.2.3.4"
+id="high-side-kapcsoló-n-csatornás-mosfet-tel-bootstrap"><span
+class="header-section-number">15.2.3.4</span> High-side kapcsoló
+n-csatornás MOSFET-tel: bootstrap</h4>
+<p>Az n-csatornás eszköz jobb (kisebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+azonos áron), de high-side helyzetben a source a terhelés tetején van:
+bekapcsolva a feszültsége közel a tápé, 12 V. A gate-nek tehát kb.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mo>+</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>5</mn><mo>=</mo><mn>16</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">12 + 4{,}5 = 16{,}5</annotation></semantics></math>
+V kell – több, mint bármelyik sín.</p>
+<p>A <strong>bootstrap</strong> (saját magát felemelő) megoldás egy
+kondenzátort és egy diódát használ:</p>
+<figure id="fig-el046-bootstrap">
+<div class="fig-interactive"><iframe src="figures/html/el046-bootstrap.html" title="Két kapcsolási rajz áramutakkal és a BOOT, a gate és a SW csomópont feszültség-idő diagramja" loading="lazy" style="width:100%;border:0;height:560px"></iframe><noscript><img src="figures/img/el046-bootstrap.png" style="width:95.0%"
+alt="Két kapcsolási rajz áramutakkal és a BOOT, a gate és a SW csomópont feszültség-idő diagramja" /></noscript><details class="fig-static"><summary>Statikus változat (mint a PDF-ben)</summary><img src="figures/img/el046-bootstrap.png" style="width:95.0%"
+alt="Két kapcsolási rajz áramutakkal és a BOOT, a gate és a SW csomópont feszültség-idő diagramja" /></details></div>
+<figcaption>Bootstrap-meghajtás: 1. alacsony oldali bekapcsoláskor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>B</mi></msub><annotation encoding="application/x-tex">C_B</annotation></semantics></math>
+az 5 V-os sínről töltődik; 2. a meghajtó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>B</mi></msub><annotation encoding="application/x-tex">C_B</annotation></semantics></math>-t
+a gate és a source közé kapcsolja, és a source-szal együtt
+felemelkedik</figcaption>
+</figure>
+<ol type="1">
+<li>Amíg a source (az SW csomópont) a földön van – mert az alsó Q2 vezet
+vagy a terhelés lehúzza –, a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>B</mi></msub><annotation encoding="application/x-tex">D_B</annotation></semantics></math>
+dióda az 5 V-os sínről
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>B</mi></msub><annotation encoding="application/x-tex">C_B</annotation></semantics></math>-t
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>4</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>6</mn></mrow><annotation encoding="application/x-tex">5 - 0{,}4 = 4{,}6</annotation></semantics></math>
+V-ra tölti.</li>
+<li>A meghajtó a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>B</mi></msub><annotation encoding="application/x-tex">C_B</annotation></semantics></math>-t
+a gate és a source közé kapcsolja. Q1 nyit, az SW felemelkedik 12 V-ra,
+a kondenzátor alsó vége vele megy, a felső (BOOT) vége 16,6 V-ra kerül.
+A dióda záróirányba kerül, a töltés nem folyik vissza az 5 V-os
+sínre.</li>
+</ol>
+<p>Bekapcsolás alatt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>B</mi></msub><annotation encoding="application/x-tex">C_B</annotation></semantics></math>
+feszültsége csökken: a gate feltöltése
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>g</mi></msub><annotation encoding="application/x-tex">Q_g</annotation></semantics></math>
+töltést vesz el, a meghajtó nyugalmi árama és a szivárgás
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mtext mathvariant="normal">sziv</mtext></msub><annotation encoding="application/x-tex">I_{\text{sziv}}</annotation></semantics></math>)
+pedig a bekapcsolási idő
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><annotation encoding="application/x-tex">t_{be}</annotation></semantics></math>)
+alatt folyamatosan fogyaszt. Ha a megengedett esés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi></mrow><annotation encoding="application/x-tex">\Delta U</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>B</mi></msub><mo>≥</mo><mfrac><mrow><msub><mi>Q</mi><mi>g</mi></msub><mo>+</mo><msub><mi>I</mi><mtext mathvariant="normal">sziv</mtext></msub><mspace width="0.167em"></mspace><msub><mi>t</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">C_B \ge \frac{Q_g + I_{\text{sziv}}\,t_{be}}{\Delta U}</annotation></semantics></math></p>
+<p>Egység:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">V</mi><mo mathvariant="normal">=</mo><mi mathvariant="normal">F</mi></mrow><annotation encoding="application/x-tex">\mathrm{C/V = F}</annotation></semantics></math>.
+Az MN1-nél
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>g</mi></msub><annotation encoding="application/x-tex">Q_g</annotation></semantics></math>
+= 8 nC, 100 µA, 20 kHz-es PWM, legfeljebb 45 µs bekapcsolás)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">\Delta U = 0{,}1</annotation></semantics></math>
+V-ra
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>B</mi></msub><mo>≥</mo><mn>125</mn></mrow><annotation encoding="application/x-tex">C_B \ge 125</annotation></semantics></math>
+nF; <strong>220 nF</strong> esetén az esés 57 mV, és a gate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>6</mn><mo>−</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>057</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>54</mn></mrow><annotation encoding="application/x-tex">4{,}6 - 0{,}057 = 4{,}54</annotation></semantics></math>
+V, a 4,5 V-os tesztpont fölött. Következmény: a bootstrap-es high-side
+kapcsoló <strong>nem maradhat tartósan bekapcsolva</strong> (1 ms alatt
+már 0,49 V-ot esne); a kondenzátort időnként újra kell tölteni. Tartós
+bekapcsoláshoz <strong>töltéspumpa</strong> (kapcsolgatott
+kondenzátorokkal előállított magasabb feszültség) kell. A gyakorlatban
+kész <strong>high-side meghajtó IC</strong> vagy <strong>intelligens
+kapcsoló</strong> (smart high-side switch: MOSFET, meghajtó, áramkorlát,
+hővédelem és hibajelzés egy tokban) a megoldás.</p>
+<h4 data-number="15.2.3.5" id="terhelésfajták"><span
+class="header-section-number">15.2.3.5</span> Terhelésfajták</h4>
+<ul>
+<li><strong>Ohmos</strong> (fűtőellenállás): a legegyszerűbb, csak a
+vezetési veszteség és a hő.</li>
+<li><strong>LED-sor:</strong> áramkorlát kell (soros ellenállás vagy
+áramgenerátor); a MOSFET csak kapcsol.</li>
+<li><strong>Induktív</strong> (relé, szolenoid, motor): szabadonfutó
+dióda vagy fogóáramkör <strong>kötelező</strong> (<a
+href="el048.html">Biztonságos működési tartomány, lavina és induktív
+terhelés</a>).</li>
+<li><strong>Kapacitív</strong> (nagy kondenzátor a kimeneten):
+bekapcsoláskor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mi>C</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">d</mi><mi>u</mi><mi>/</mi><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">i = C\,\mathrm{d}u/\mathrm{d}t</annotation></semantics></math>
+áramlökés. 100 µF-ot 1 µs alatt 12 V-ra tölteni
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">F</mi><mo>⋅</mo><mn>12</mn><mspace width="0.167em"></mspace><mi mathvariant="normal">V</mi><mi>/</mi><mn>1</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi><mo>=</mo><mn>1200</mn></mrow><annotation encoding="application/x-tex">100\,\mu\mathrm{F}\cdot 12\,\mathrm{V}/1\,\mu\mathrm{s} = 1200</annotation></semantics></math>
+A volna – a valóságban a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+és az ESR korlátozza, de így is nagy. Lassított gate-felfutás vagy
+lágyindítás kell (<a href="el057.html">Tápbemeneti védelmek: biztosíték,
+polaritás, túlfeszültség, áramlökés</a>), és ekkor a MOSFET ideiglenesen
+a veszélyes lineáris üzemben van (az SOA szóhasználatában: a <a
+href="el045.html">A MOSFET működése és adatlapja</a> telítési,
+áramforrás-szerű tartományában, nagy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS}</annotation></semantics></math>-sel),
+ahol a biztonságos működési tartományt kell ellenőrizni.</li>
+</ul>
+<h4 data-number="15.2.3.6" id="low-side-vagy-high-side"><span
+class="header-section-number">15.2.3.6</span> Low-side vagy
+high-side?</h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Szempont</th>
+<th>Low-side</th>
+<th>High-side</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vezérlés</td>
+<td>közvetlenül GPIO-ról</td>
+<td>szintillesztő vagy meghajtó kell</td>
+</tr>
+<tr>
+<td>Eszköz</td>
+<td>n-MOSFET (olcsó, kis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>)</td>
+<td>p-MOSFET, vagy n-MOSFET + bootstrap</td>
+</tr>
+<tr>
+<td>Terhelés a földhöz képest</td>
+<td>kikapcsolva is a tápon lebeg</td>
+<td>kikapcsolva a földön van</td>
+</tr>
+<tr>
+<td>Terhelésvezeték zárlata a vázra</td>
+<td>a terhelés bekapcsol, a kapcsoló nem tud segíteni</td>
+<td>a kapcsoló megszakítja</td>
+</tr>
+<tr>
+<td>Áramérzékelés</td>
+<td>a söntet a source és a föld közé teheted</td>
+<td>magas oldali mérő kell</td>
+</tr>
+</tbody>
+</table>
+<p>Egyszerű, a panelen belüli terhelésnél a low-side a természetes. Ha a
+terhelés vezetéken kimegy a modulból, a váza földelt, vagy a vezeték
+sérülése veszélyes, a high-side a biztonságosabb.</p>
+<p><strong>Továbbvitt eredmény.</strong> Low-side n-MOSFET:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS}</annotation></semantics></math>
+a legrosszabb csúcsra tartalékkal,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+a tényleges (legkisebb) gate-feszültségen garantáltan, soros
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>,
+gate–source
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>.
+High-side p-MOSFET:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mo>+</mo><msub><mi>R</mi><mi>S</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">U_{SG} = U_{be}R_{PU}/(R_{PU} + R_S)</annotation></semantics></math>,
+Zenerrel korlátozva. n-csatornás high-side: a source fölötti
+gate-feszültség bootstrappel
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>B</mi></msub><mo>≥</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>Q</mi><mi>g</mi></msub><mo>+</mo><msub><mi>I</mi><mtext mathvariant="normal">sziv</mtext></msub><msub><mi>t</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi mathvariant="normal">Δ</mi><mi>U</mi></mrow><annotation encoding="application/x-tex">C_B \ge (Q_g + I_{\text{sziv}}t_{be})/\Delta U</annotation></semantics></math>)
+vagy töltéspumpával. Erre épít a <a href="el055.html">Mikrovezérlő GPIO
+illesztése terhelésekhez</a>, a <a href="el057.html">Tápbemeneti
+védelmek: biztosíték, polaritás, túlfeszültség, áramlökés</a> (kapacitív
+bekapcsolás) és a <a href="el084.html">3. záróprojekt: MOSFET-es
+meghajtó induktív terheléshez</a>.</p>
+<h3 data-number="15.2.4" id="kézi-számpélda"><span
+class="header-section-number">15.2.4</span> Kézi számpélda</h3>
+<p><strong>Feladat.</strong> A szolenoidot high-side kapcsolóval kell
+vezérelni (a váza földelt). MP1 (mintaadat: 85 mΩ @ 4,5 V, 55 mΩ @ 10 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo stretchy="false" form="prefix">|</mo><mo>≤</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">|U_{GS}| \le 20</annotation></semantics></math>
+V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS,max}</annotation></semantics></math>
+= 40 V,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>θ</mi><mi>J</mi><mi>A</mi></mrow></msub><annotation encoding="application/x-tex">R_{\theta JA}</annotation></semantics></math>
+= 100 K/W),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><annotation encoding="application/x-tex">R_{PU}</annotation></semantics></math>
+= 10 kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+= 2,2 kΩ, 12 V-os Zener. A bemenet 9–16 V, a tranziens 30 V.</p>
+<ol type="1">
+<li><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><annotation encoding="application/x-tex">U_{SG}</annotation></semantics></math>
+Zener nélkül:</strong> az osztó tényezője
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mi>/</mi><mn>12</mn><mtext mathvariant="normal">,</mtext><mn>2</mn><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>820</mn></mrow><annotation encoding="application/x-tex">10/12{,}2 = 0{,}820</annotation></semantics></math>.
+9 V-on 7,38 V; 12 V-on 9,84 V; 16 V-on 13,1 V; 30 V-on <strong>24,6
+V</strong> – ez a 20 V-os határ fölött van, a gate-oxid átüthet.</li>
+<li><strong>Zenerrel:</strong> 16 és 30 V-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><annotation encoding="application/x-tex">U_{SG}</annotation></semantics></math>
+= 12 V.</li>
+<li><strong>Zener-áram és disszipáció 30 V-on:</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><msub><mi>R</mi><mi>S</mi></msub></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>30</mn><mo>−</mo><mn>12</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2200</mn><mo>=</mo><mn>8</mn><mtext mathvariant="normal">,</mtext><mn>18</mn></mrow><annotation encoding="application/x-tex">I_{R_S} = (30 - 12)/2200 = 8{,}18</annotation></semantics></math>
+mA, az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><annotation encoding="application/x-tex">R_{PU}</annotation></semantics></math>
+árama
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mi>/</mi><mn>10</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">12/10\,000 = 1{,}2</annotation></semantics></math>
+mA, tehát
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>Z</mi></msub><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>98</mn></mrow><annotation encoding="application/x-tex">I_Z = 6{,}98</annotation></semantics></math>
+mA;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><msub><mi>R</mi><mi>S</mi></msub></msub><mo>=</mo><msup><mn>18</mn><mn>2</mn></msup><mi>/</mi><mn>2200</mn><mo>=</mo><mn>147</mn></mrow><annotation encoding="application/x-tex">P_{R_S} = 18^2/2200 = 147</annotation></semantics></math>
+mW. Mivel a tranziens 1 ms-os, ez rövid ideig tart (tartós 30 V-nál
+nagyobb teljesítményű ellenállás kellene).</li>
+<li><strong>Bekapcsolás:</strong> 9 V-on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><annotation encoding="application/x-tex">U_{SG}</annotation></semantics></math>
+= 7,38 V ≥ 4,5 V, a garantált ellenállás 85 mΩ (25 °C). Az 55 mΩ-hoz 10
+V kellene, ami névleges 12 V-on sem teljesül (9,84 V), ezért 85 mΩ-mal
+számolunk.</li>
+<li><strong>Veszteség és hő</strong> 60 °C-on:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>≈</mo><msup><mn>1</mn><mn>2</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>085</mn><mo>=</mo><mn>85</mn></mrow><annotation encoding="application/x-tex">P \approx 1^2\cdot 0{,}085 = 85</annotation></semantics></math>
+mW, ebből
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>J</mi></msub><mo>≈</mo><mn>60</mn><mo>+</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>085</mn><mo>⋅</mo><mn>100</mn><mo>≈</mo><mn>68</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">T_J \approx 60 + 0{,}085\cdot 100 \approx 68{,}5</annotation></semantics></math>
+°C; a hőfokszorzóval (kb. 1,2)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>102</mn></mrow><annotation encoding="application/x-tex">\approx 0{,}102</annotation></semantics></math>
+W és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>70</mn></mrow><annotation encoding="application/x-tex">\approx 70</annotation></semantics></math>
+°C.</li>
+<li><strong>Feszültség:</strong> kikapcsolva
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>D</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mi>F</mi></msub><mo>≈</mo><mn>30</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">U_{SD} = U_{be} + U_F \approx 30{,}5</annotation></semantics></math>
+V (a terhelésen lévő szabadonfutó dióda miatt a drain a föld alá
+húzódhat),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>32</mn></mrow><annotation encoding="application/x-tex">\le 32</annotation></semantics></math>
+V: rendben.</li>
+</ol>
+<p>Józanész: a szintillesztő bekapcsolva kb. 1 mA-t fogyaszt, a terhelés
+1 A-ének ezrede – elfogadható.</p>
+<h3 data-number="15.2.5" id="kód"><span
+class="header-section-number">15.2.5</span> Kód</h3>
+<p>Az <code>elkit.power</code> a low-side ellenőrzést és a high-side
+gate-kört is elvégzi.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> power <span class="im">as</span> pw, devices <span class="im">as</span> dv, units</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m, u_gpio <span class="kw">in</span> ((dv.MN1, <span class="fl">3.3</span>), (dv.MN_STD, <span class="fl">3.3</span>), (dv.MN_LL18, <span class="fl">1.8</span>)):</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> pw.size_low_side_switch(m, u_gpio<span class="op">=</span>u_gpio, i_load<span class="op">=</span><span class="fl">1.0</span>, u_peak<span class="op">=</span><span class="fl">30.45</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>m<span class="sc">.</span>name<span class="sc">:8s}</span><span class="ss"> </span><span class="sc">{</span>u_gpio<span class="sc">}</span><span class="ss"> V: </span><span class="sc">{</span><span class="st">&#39;rendben&#39;</span> <span class="cf">if</span> r<span class="sc">.</span>ok <span class="cf">else</span> <span class="st">&#39;NEM megfelelő&#39;</span><span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> r.ok:</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;         R_DS(on) = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(r.r_ds_on, <span class="st">&#39;Ω&#39;</span>)<span class="sc">}</span><span class="ss">, T_J = </span><span class="sc">{</span>r<span class="sc">.</span>t_j<span class="sc">:.1f}</span><span class="ss"> °C&quot;</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> w <span class="kw">in</span> r.warnings:</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;        &quot;</span>, w.split(<span class="st">&quot; – &quot;</span>)[<span class="dv">0</span>])</span></code></pre></div>
+<pre class="text"><code>MN1      3.3 V: rendben
+         R_DS(on) = 59.7 mΩ, T_J = 67.5 °C
+MN_STD   3.3 V: NEM megfelelő
+         MN_STD: |U_GS| = 3.3 V-on nincs garantált R_DS(on) (a legkisebb tesztpont 10 V)
+MN_LL18  1.8 V: NEM megfelelő
+         U_DS kihasználtság 152 % &gt; 80 %</code></pre>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> u <span class="kw">in</span> (<span class="dv">9</span>, <span class="dv">12</span>, <span class="dv">16</span>, <span class="dv">30</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    a <span class="op">=</span> pw.highside_pmos_gate(u, <span class="fl">10e3</span>, <span class="fl">2.2e3</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    b <span class="op">=</span> pw.highside_pmos_gate(u, <span class="fl">10e3</span>, <span class="fl">2.2e3</span>, u_zener<span class="op">=</span><span class="fl">12.0</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>u<span class="sc">:2d}</span><span class="ss"> V: Zener nélkül </span><span class="sc">{</span>a<span class="sc">.</span>u_sg<span class="sc">:5.2f}</span><span class="ss"> V (</span><span class="sc">{</span><span class="st">&#39;ok&#39;</span> <span class="cf">if</span> a<span class="sc">.</span>ok <span class="cf">else</span> <span class="st">&#39;TÚL&#39;</span><span class="sc">}</span><span class="ss">), &quot;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f&quot;Zenerrel </span><span class="sc">{</span>b<span class="sc">.</span>u_sg<span class="sc">:5.2f}</span><span class="ss"> V, I_Z = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(b.i_zener, <span class="st">&#39;A&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> extra_elch14 <span class="im">as</span> x14</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>c <span class="op">=</span> x14.bootstrap_capacitor(<span class="fl">8e-9</span>, <span class="fl">0.1</span>, <span class="fl">100e-6</span>, <span class="fl">45e-6</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;C_B legalább </span><span class="sc">{</span>units<span class="sc">.</span>fmt(c, <span class="st">&#39;F&#39;</span>)<span class="sc">}</span><span class="ss">; 220 nF-dal ΔU = &quot;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f&quot;</span><span class="sc">{</span>units<span class="sc">.</span>fmt(x14.bootstrap_droop(<span class="fl">220e-9</span>, <span class="fl">8e-9</span>, <span class="fl">100e-6</span>, <span class="fl">45e-6</span>), <span class="st">&#39;V&#39;</span>)<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code> 9 V: Zener nélkül  7.38 V (ok), Zenerrel  7.38 V, I_Z = 0 A
+12 V: Zener nélkül  9.84 V (ok), Zenerrel  9.84 V, I_Z = 0 A
+16 V: Zener nélkül 13.11 V (ok), Zenerrel 12.00 V, I_Z = 618 µA
+30 V: Zener nélkül 24.59 V (TÚL), Zenerrel 12.00 V, I_Z = 6.98 mA
+C_B legalább 125 nF; 220 nF-dal ΔU = 56.8 mV</code></pre>
+<h3 data-number="15.2.6" id="próbáld-ki"><span
+class="header-section-number">15.2.6</span> Próbáld ki</h3>
+<ol type="1">
+<li><strong>Low-side lap:</strong> válassz „reset” GPIO-állapotot, és
+kapcsold ki
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>-t.
+Mit jelez a lap, és miért nem lehet megjósolni a terhelés állapotát?
+Kapcsold vissza, és figyeld meg a különbséget.</li>
+<li>Ugyanott állítsd 1,8 V-ra a logikai szintet, és próbáld ki mindhárom
+MOSFET-et. Melyik garantál bekapcsolást, és melyik ellenőrzés bukik meg
+nála?</li>
+<li><strong>High-side lap:</strong> vedd ki a Zenert, és emeld
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><annotation encoding="application/x-tex">U_{be}</annotation></semantics></math>-t.
+Hány voltnál lép át a 20 V-os határ? Ellenőrizd az osztóképlettel. Utána
+keress olyan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>-t,
+amellyel Zener nélkül 9 V-on is legalább 4,5 V, 30 V-on pedig legfeljebb
+20 V az
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><annotation encoding="application/x-tex">U_{SG}</annotation></semantics></math>.</li>
+<li><strong>Bootstrap-animáció:</strong> 100 nF-dal indítva figyeld a
+hibaüzenetet, növeld
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>B</mi></msub><annotation encoding="application/x-tex">C_B</annotation></semantics></math>-t
+220 nF-ra, majd emeld
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><annotation encoding="application/x-tex">t_{be}</annotation></semantics></math>-t
+1 ms-ig. Melyik tag nő meg az esésben?</li>
+</ol>
+<h3 data-number="15.2.7" id="tipikus-hibák"><span
+class="header-section-number">15.2.7</span> Tipikus hibák</h3>
+<ul>
+<li><strong>Hiányzó vagy gyenge lehúzó.</strong> <em>Tünet:</em>
+bekapcsoláskor vagy programozás közben a terhelés felrándul.
+<em>Ok:</em> a GPIO Hi-Z és a gate lebeg, vagy belső felhúzó emeli a
+gate-et. <em>Javítás:</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+a gate és a source közé, a reset alatti lábállapot szerint méretezve;
+p-MOSFET-nél felhúzó a source-hoz.</li>
+<li><strong>p-MOSFET közvetlenül GPIO-ról.</strong> <em>Tünet:</em> a
+kapcsoló nem tud kikapcsolni 12 V-os tápnál. <em>Ok:</em> a 3,3 V-os
+„magas” szint még mindig 8,7 V-tal a source alatt van. <em>Javítás:</em>
+szintillesztő.</li>
+<li><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS}</annotation></semantics></math>-túllépés.</strong>
+<em>Tünet:</em> a modul egy tranziens után tartósan hibás, a kapcsoló
+vezet. <em>Ok:</em> a high-side gate-kör a teljes bemenetet a gate-re
+adta. <em>Javítás:</em> Zener vagy olyan osztó, amely a legnagyobb
+bemenetnél is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS,max}</annotation></semantics></math>
+alatt marad.</li>
+<li><strong>n-MOSFET high-side meghajtás nélkül.</strong>
+<em>Tünet:</em> a kimenet csak kb. 2 V-ig megy, a MOSFET forró.
+<em>Ok:</em> ahogy a source emelkedik, a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS}</annotation></semantics></math>
+csökken, az eszköz telítésben (áramforrás-tartományban) marad.
+<em>Javítás:</em> bootstrap, töltéspumpa vagy high-side meghajtó.</li>
+<li><strong>Fordítva bekötött MOSFET.</strong> <em>Tünet:</em> a
+terhelés mindig be van kapcsolva. <em>Ok:</em> drain és source
+felcserélve, a test-dióda vezet. <em>Javítás:</em> n-MOSFET low-side:
+source a földön.</li>
+</ul>
+<h3 data-number="15.2.8" id="önellenőrzés"><span
+class="header-section-number">15.2.8</span> Önellenőrzés</h3>
+<ol type="1">
+<li>Miért a source-hoz képest számít a gate-feszültség, és miért baj ez
+high-side helyzetben?</li>
+<li>Mire való
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+és
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>?
+Mi történik, ha
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+túl kicsi?</li>
+<li>Miért kell a p-MOSFET high-side kapcsolóhoz szintillesztő?</li>
+<li>Mitől „emeli fel magát” a bootstrap-kondenzátor, és mi a feltétele a
+töltődésének?</li>
+<li>Mondj egy helyzetet, ahol a high-side kapcsolás indokolt.</li>
+</ol>
+<h3 data-number="15.2.9" id="feladatok"><span
+class="header-section-number">15.2.9</span> Feladatok</h3>
+<p><strong>A1.</strong> A GPIO kimeneti ellenállása 50 Ω. Mekkora a gate
+csúcsárama
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+= 100 Ω-nál és 470 Ω-nál? Melyik fér bele a 8 mA-es ajánlásba?</p>
+<p><strong>A2.</strong> Egy rajzon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+= 1 kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+= 10 kΩ (a gate-en),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">R_{ki}</annotation></semantics></math>
+elhanyagolható. Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS}</annotation></semantics></math>
+3,3 V-os, illetve a legrosszabb 2,9 V-os GPIO-szintnél? Mit jelent ez az
+MN1 garanciájára?</p>
+<p><strong>B3.</strong> p-MOSFET high-side kapcsoló Zener nélkül:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><mo>=</mo><msub><mi>R</mi><mi>S</mi></msub></mrow><annotation encoding="application/x-tex">R_{PU} = R_S</annotation></semantics></math>
+= 10 kΩ. Számold ki
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><annotation encoding="application/x-tex">U_{SG}</annotation></semantics></math>-t
+9 V és 30 V bemenetnél. Megfelel-e MP1-nek? Mit okoz az 1 %-os
+ellenállástűrés?</p>
+<p><strong>B4.</strong> Bootstrap-meghajtás MN1-gyel 50 kHz-es PWM-nél
+(legfeljebb 19 µs bekapcsolás), 100 µA fogyasztás,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>U</mi><mo>≤</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn></mrow><annotation encoding="application/x-tex">\Delta U \le 0{,}1</annotation></semantics></math>
+V. Mekkora
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>B</mi></msub><annotation encoding="application/x-tex">C_B</annotation></semantics></math>
+kell, és melyik E6-os értéket választod?</p>
+<p><strong>B5.</strong> 5 V-os sínen 0,3 A-es LED-szalagot kell
+kapcsolni 1,8 V-os GPIO-ról. Válassz mintatípust, és számold ki a
+vezetési veszteséget.</p>
+<p><strong>C6.</strong> (Programozás)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><annotation encoding="application/x-tex">R_{PU}</annotation></semantics></math>
+= 10 kΩ mellett keresd meg az E24-sor azon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+értékeit, amelyekkel Zener nélkül 9 V bemeneten
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><mo>≥</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">U_{SG} \ge 4{,}5</annotation></semantics></math>
+V, 30 V-on pedig
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><mo>≤</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">U_{SG} \le 16</annotation></semantics></math>
+V (20 % tartalék a 20 V-os határhoz).</p>
+<p><strong>C7.</strong> A terhelés egy hosszú vezetéken, fémházban van.
+A vezeték megsérül, és a <strong>kapcsolt</strong> ér a vázhoz (földhöz)
+ér. Mi történik low-side és high-side kapcsolásnál?</p>
+<h3 data-number="15.2.10" id="rövid-összefoglaló"><span
+class="header-section-number">15.2.10</span> Rövid összefoglaló</h3>
+<p>A low-side n-MOSFET közvetlenül hajtható: a feszültségtartalék, a
+tényleges gate-feszültségen garantált
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>D</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>o</mi><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">R_{DS(on)}</annotation></semantics></math>
+és a hő dönt; soros
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+korlátozza a gate-áramlökést, a gate–source
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+reset alatt zárva tart. A high-side p-MOSFET szintillesztőt kér;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><annotation encoding="application/x-tex">U_{SG}</annotation></semantics></math>-t
+osztó állítja be, és Zener védi a gate-et a legnagyobb bemenetnél is. A
+high-side n-MOSFET gate-je a source fölé kell: bootstrap
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>B</mi></msub><mo>≥</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>Q</mi><mi>g</mi></msub><mo>+</mo><msub><mi>I</mi><mtext mathvariant="normal">sziv</mtext></msub><msub><mi>t</mi><mrow><mi>b</mi><mi>e</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi mathvariant="normal">Δ</mi><mi>U</mi></mrow><annotation encoding="application/x-tex">C_B \ge (Q_g + I_{\text{sziv}} t_{be})/\Delta U</annotation></semantics></math>,
+nem lehet tartósan bekapcsolva), töltéspumpa vagy kész meghajtó.
+Induktív terheléshez szabadonfutó út kell, kapacitívhoz áramkorlát. A
+low/high-side választást a terhelés földelése és a vezetékhibák
+viselkedése dönti el. Minden esetben ellenőrizd a legrosszabb
+feszültségcsúcsot (tranzienssel együtt) és a legkisebb
+vezérlőfeszültséget, valamint a vezérlő reset alatti lábállapotát: aktív
+belső felhúzónál a 100 kΩ-os lehúzó már nem elég.</p>
+<h3 data-number="15.2.11" id="megoldások"><span
+class="header-section-number">15.2.11</span> Megoldások</h3>
+<h4 data-number="15.2.11.1"
+id="válaszok-az-önellenőrző-kérdésekre"><span
+class="header-section-number">15.2.11.1</span> Válaszok az önellenőrző
+kérdésekre</h4>
+<ol type="1">
+<li>A csatorna a gate és a source közti elektromos tértől függ.
+High-side helyzetben a source magas és (n-MOSFET-nél) mozgó potenciálon
+van, ezért a gate-nek még magasabbnak kell lennie.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>G</mi></msub><annotation encoding="application/x-tex">R_G</annotation></semantics></math>
+korlátozza a töltőáramot és csillapítja a csengést;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+meghatározott zárt állapotot ad, ha a vezérlő nem hajt. Túl kicsi
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+osztóként csökkenti
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">U_{GS}</annotation></semantics></math>-t
+és terheli a GPIO-t.</li>
+<li>A p-MOSFET zárásához a gate-nek a tápfeszültségre kell jutnia, a
+nyitásához jóval alá: a 3,3 V-os GPIO egyiket sem tudja 12 V-os
+tápnál.</li>
+<li>Amíg a source a földön van, a diódán át töltődik; bekapcsoláskor a
+source felemelkedik, és a kondenzátor megtartja a feszültségkülönbséget,
+így a felső vége a tápnál magasabbra kerül. Feltétel: rendszeresen
+legyen olyan időszak, amikor a source alacsony.</li>
+<li>Földelt vázú terhelés, kivezetett vezeték, ahol a testzárlatnál is
+le kell tudni kapcsolni.</li>
+</ol>
+<p><strong>A1.</strong> 100 Ω-nál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>150</mn><mo>=</mo><mn>22</mn></mrow><annotation encoding="application/x-tex">3{,}3/150 = 22</annotation></semantics></math>
+mA; 470 Ω-nál
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext mathvariant="normal">,</mtext><mn>3</mn><mi>/</mi><mn>520</mn><mo>=</mo><mn>6</mn><mtext mathvariant="normal">,</mtext><mn>3</mn></mrow><annotation encoding="application/x-tex">3{,}3/520 = 6{,}3</annotation></semantics></math>
+mA, ez fér bele a 8 mA-be. A nagyobb ellenállás lassabb kapcsolást
+ad.</p>
+<p><strong>A2.</strong> Az osztó
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mi>/</mi><mn>11</mn></mrow><annotation encoding="application/x-tex">10/11</annotation></semantics></math>:
+3,3 V-ból 3,0 V, 2,9 V-ból 2,64 V. Ez még a 2,5 V-os tesztpont fölött
+van, de a tartalék kicsi (a küszöb- és ellenállás-szórás mellett is);
+célszerűbb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">R_{PD}</annotation></semantics></math>
+= 100 kΩ.</p>
+<p><strong>B3.</strong> 9 V:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">U_{SG} = 4{,}5</annotation></semantics></math>
+V; 30 V: 15 V. A 20 V-os határ alatt, de 9 V-on pontosan a tesztponton:
+1 %-os tűrésnél legrosszabb esetben
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>P</mi><mi>U</mi></mrow></msub><annotation encoding="application/x-tex">R_{PU}</annotation></semantics></math>
+= 9,9 kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+= 10,1 kΩ,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>S</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>9</mn><mo>⋅</mo><mn>9</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mi>/</mi><mn>20</mn><mo>=</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>455</mn></mrow><annotation encoding="application/x-tex">U_{SG} = 9\cdot 9{,}9/20 = 4{,}455</annotation></semantics></math>
+V
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&lt;</mo><mn>4</mn><mtext mathvariant="normal">,</mtext><mn>5</mn></mrow><annotation encoding="application/x-tex">\lt 4{,}5</annotation></semantics></math>
+V. Nem garantált: kisebb
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>S</mi></msub><annotation encoding="application/x-tex">R_S</annotation></semantics></math>
+(pl. 9,1 kΩ) kell.</p>
+<p><strong>B4.</strong> A képletbe helyettesítve (nC/V = nF):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>B</mi></msub><mo>≥</mo><mo stretchy="false" form="prefix">(</mo><mn>8</mn><mo>+</mo><mn>100</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">A</mi><mo>⋅</mo><mn>19</mn><mspace width="0.167em"></mspace><mi>μ</mi><mi mathvariant="normal">s</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>8</mn><mo>+</mo><mn>1</mn><mtext mathvariant="normal">,</mtext><mn>9</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>1</mn><mo>=</mo><mn>99</mn></mrow><annotation encoding="application/x-tex">C_B \ge (8 + 100\,\mu\mathrm{A}\cdot 19\,\mu\mathrm{s})/0{,}1 = (8 + 1{,}9)/0{,}1 = 99</annotation></semantics></math>
+nF. 100 nF éppen a határon lenne (tűrés, DC-bias miatt kevesebb lehet),
+ezért <strong>220 nF</strong> a jó választás.</p>
+<p><strong>B5.</strong> Az MN_LL18 1,8 V-on garantál (80 mΩ),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>D</mi><mi>S</mi><mo>,</mo><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">U_{DS,max}</annotation></semantics></math>
+= 20 V bőven elég 5 V-ra.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><msup><mn>3</mn><mn>2</mn></msup><mo>⋅</mo><mn>0</mn><mtext mathvariant="normal">,</mtext><mn>080</mn><mo>=</mo><mn>7</mn><mtext mathvariant="normal">,</mtext><mn>2</mn></mrow><annotation encoding="application/x-tex">P = 0{,}3^2\cdot 0{,}080 = 7{,}2</annotation></semantics></math>
+mW. Szabadonfutó dióda itt nem kell (nem induktív terhelés), de a hosszú
+vezeték induktivitása miatt védelem hasznos lehet.</p>
+<p><strong>C6.</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> elkit <span class="im">import</span> eseries</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>good <span class="op">=</span> []</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> decade <span class="kw">in</span> (<span class="fl">1e3</span>, <span class="fl">1e4</span>):</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> base <span class="kw">in</span> eseries.series_values(<span class="st">&quot;E24&quot;</span>):</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        rs <span class="op">=</span> base <span class="op">*</span> decade</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        lo <span class="op">=</span> pw.highside_pmos_gate(<span class="fl">9.0</span>, <span class="fl">10e3</span>, rs).u_sg</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        hi <span class="op">=</span> pw.highside_pmos_gate(<span class="fl">30.0</span>, <span class="fl">10e3</span>, rs).u_sg</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> lo <span class="op">&gt;=</span> <span class="fl">4.5</span> <span class="kw">and</span> hi <span class="op">&lt;=</span> <span class="fl">16.0</span>:</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            good.append((rs, lo, hi))</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> rs, lo, hi <span class="kw">in</span> good:</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;R_S = </span><span class="sc">{</span>units<span class="sc">.</span>fmt(rs, <span class="st">&#39;Ω&#39;</span>)<span class="sc">:&gt;7}</span><span class="ss">: 9 V-on </span><span class="sc">{</span>lo<span class="sc">:.2f}</span><span class="ss"> V, 30 V-on </span><span class="sc">{</span>hi<span class="sc">:.2f}</span><span class="ss"> V&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>R_S =  9.1 kΩ: 9 V-on 4.71 V, 30 V-on 15.71 V
+R_S =   10 kΩ: 9 V-on 4.50 V, 30 V-on 15.00 V</code></pre>
+<p>A 9,1 kΩ ad tartalékot mindkét oldalon; a 10 kΩ a B3 szerint tűréssel
+nem megfelelő.</p>
+<p><strong>C7.</strong> Low-side kapcsolásnál a kapcsolt ér a drain: a
+vázhoz érve a terhelés alsó vége a földre kerül, a terhelés a kapcsoló
+állapotától függetlenül bekapcsol, és a MOSFET nem tudja megszakítani.
+High-side kapcsolásnál a kapcsolt ér a kapcsoló kimenete: a zárlat a
+bekapcsolt kapcsolón át nagy áramot okoz, de a kapcsoló kikapcsolásával
+(áramkorlát, biztosíték) megszüntethető, kikapcsolva a terhelés
+feszültségmentes.</p>
+<nav class="pagenav bottom" aria-label="Lapozás">
+<div class="links"><a class="prev" rel="prev" href="el045.html">← 15.1 A MOSFET működése és adatlapja</a><a class="home" href="index.html">Tartalomjegyzék</a><a class="next" rel="next" href="el047.html">15.3 Kapcsolási folyamat: gate-töltés, Miller-plató és meghajtás →</a></div>
+</nav>
+<script>addEventListener("message",function(e){var d=e.data;if(!d||typeof d.figResize!=="number"||d.figResize<20)return;document.querySelectorAll(".fig-interactive iframe").forEach(function(f){if(f.contentWindow===e.source)f.style.height=(d.figResize+4)+"px"})})</script></body>
+</html>

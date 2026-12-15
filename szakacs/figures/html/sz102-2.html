@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kagyló- és garnélakihozatal</title>
+<style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(70px,110px);gap:8px;align-items:center;margin:4px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}select{font:inherit;padding:2px 6px}
+#status{margin:8px 0;min-height:3em}
+.ok{color:var(--ok);font-weight:bold}.bad{color:var(--bad);font-weight:bold}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
+.small{font-size:12px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="row"><label for="mode">Fül</label><select id="mode" aria-label="Fül"><option value="0" selected>Kagyló</option><option value="1">Garnéla</option></select></div>
+<div class="row"><label for="n">Adagszám</label><input id="n" type="range" min="2" max="60" step="1" value="10" aria-label="Adagszám"><output id="n_o" for="n"></output></div>
+<div class="row"><label for="b">Kagyló: bruttó mennyiség</label><input id="b" type="range" min="0.5" max="10" step="0.1" value="3.0" aria-label="Kagyló: bruttó mennyiség"><output id="b_o" for="b"></output></div>
+<div class="row"><label for="s">Kagyló: selejt</label><input id="s" type="range" min="0" max="20" step="1" value="8" aria-label="Kagyló: selejt"><output id="s_o" for="s"></output></div>
+<div class="row"><label for="y">Kagyló: húskihozatal</label><input id="y" type="range" min="15" max="35" step="1" value="25" aria-label="Kagyló: húskihozatal"><output id="y_o" for="y"></output></div>
+<div class="row"><label for="rev">Kagyló: fordított számítás (a szükséges bruttó adott adagszámhoz)</label><input id="rev" type="checkbox" aria-label="Kagyló: fordított számítás (a szükséges bruttó adott adagszámhoz)"></div>
+<div class="row"><label for="t">Kagyló: kívánt hús adagonként (fordított számításhoz)</label><input id="t" type="range" min="30" max="150" step="1" value="69" aria-label="Kagyló: kívánt hús adagonként (fordított számításhoz)"><output id="t_o" for="t"></output></div>
+<div class="row"><label for="a">Garnéla: tisztított adag</label><input id="a" type="range" min="60" max="150" step="5" value="100" aria-label="Garnéla: tisztított adag"><output id="a_o" for="a"></output></div>
+<div class="row"><label for="l">Garnéla: tisztítási veszteség</label><input id="l" type="range" min="30" max="50" step="1" value="40" aria-label="Garnéla: tisztítási veszteség"><output id="l_o" for="l"></output></div>
+<div id="status" aria-live="polite"></div>
+<svg id="v" viewBox="0 0 680 262" role="img" aria-label="Lépcsős oszlopdiagram: 3,0 kg élő kagylóból 8 % selejt után 2,76 kg marad, ebből 25 % kagylóhús, azaz 690 g; mellette a garnéla bruttó–nettó oszlopai."></svg>
+<p class="small">Tanulási értékek (ellenőrizendő: üzemi anyaghányad, beszállítói specifikáció). Kagyló: m_hús = m_bruttó · (1 − selejt) · kihozatal; garnéla: m_bruttó = adagszám · adag / (1 − veszteség). Alapérték: 3,0 kg → 2,76 kg → 0,69 kg (69 g/adag); 10 × 100 g garnéla, 40 % veszteség → 1 667 g.</p>
+<script>
+const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
+const S=FIG.svg, ST=FIG.st;
+const UN={"n":"adag", "b":"kg", "s":"%", "y":"%", "t":"g", "a":"g", "l":"%"};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
+function status(h){FIG.st.innerHTML=h;}
+FIG.el=el;FIG.css=css;FIG.status=status;
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace(".",",");
+function values(){const v={};document.querySelectorAll("input[type=range]").forEach(i=>{v[i.id]=+i.value;
+  document.getElementById(i.id+"_o").textContent=fmt(i.value,(+i.step<1?2:0))+" "+UN[i.id];});
+  document.querySelectorAll("select").forEach(i=>{v[i.id]=isNaN(+i.value)?i.value:+i.value;});
+  document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
+function draw(){FIG.svg.innerHTML="";const v=values();
+
+const m=v.mode,n=v.n,fg=css("--fg")||"#111",rev=v.rev===1;
+const g=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+let bars,lines,msg;
+if(m===0){
+  const s=v.s/100,y=v.y/100,per=v.t;
+  const br=rev?(n*per/1000)/(y*(1-s)):v.b, ne=br*(1-s), hu=ne*y, pa=hu*1000/n;
+  bars=[["bruttó",br,"#bdbdbd",""],["selejt után",ne,"#e8e8e8","6 3"],["kagylóhús",hu,"#fff","2 2"]];
+  msg="<b>Kagyló, "+n+" adag:</b> "+(rev?"a kívánt "+fmt(per,0)+" g hús/adaghoz ":"")+fmt(br,2)+" kg bruttó → "+fmt(ne,2)+" kg ("+fmt(v.s,0)+" % selejt után) → "+g(hu*1000)+" g kagylóhús = <b>"+fmt(pa,0)+" g/adag</b>."+(rev?" (Szükséges bruttó: <b>"+fmt(br,2)+" kg</b>.)":"");
+  lines=[fmt(br,2)+" kg","−"+fmt(br-ne,2)+" kg selejt","−"+fmt(ne-hu,2)+" kg héj, belsőség, lé"];
+}else{
+  const l=v.l/100,ad=v.a,br=n*ad/(1-l)/1000,net=n*ad/1000;
+  bars=[["bruttó",br,"#bdbdbd",""],["veszteség",br-net,"#e8e8e8","6 3"],["tisztított",net,"#fff","2 2"]];
+  msg="<b>Garnéla, "+n+" adag × "+fmt(ad,0)+" g:</b> "+fmt(net*1000,0)+" g tisztított garnélához "+fmt(v.l,0)+" % tisztítási veszteséggel <b>"+g(br*1000)+" g ("+fmt(br,2)+" kg) bruttó</b> kell.";
+  lines=[fmt(br,3)+" kg","−"+fmt(br-net,3)+" kg","= "+fmt(net,2)+" kg"];
+}
+const mx=Math.max(...bars.map(b=>b[1]))*1.15,S=190/mx,y0=230,bw=110;
+bars.forEach((b,i)=>{const x=60+i*190;
+  el("rect",{x:x,y:y0-b[1]*S,width:bw,height:b[1]*S,fill:b[2],stroke:fg,"stroke-width":2,"stroke-dasharray":b[3]});
+  el("text",{x:x+bw/2,y:y0-b[1]*S-8,"text-anchor":"middle","font-size":13,"font-weight":"bold",fill:fg},fmt(b[1],m===0&&i===2?2:(m===1?3:2))+" kg");
+  el("text",{x:x+bw/2,y:y0+18,"text-anchor":"middle","font-size":12,fill:fg},b[0]);
+  if(i<2)el("text",{x:x+bw+40,y:y0-60,"text-anchor":"middle","font-size":11,fill:fg},"→");});
+el("line",{x1:40,x2:640,y1:y0,y2:y0,stroke:fg});
+status(msg);
+
+}
+document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+draw();
+</script>
+<script>(function(){function s(){var b=document.body;parent.postMessage({figResize:Math.ceil(b.getBoundingClientRect().height)},"*")}addEventListener("load",s);addEventListener("resize",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);s()})()</script></body>
+</html>

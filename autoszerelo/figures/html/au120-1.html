@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CP-jel és kitöltési tényező</title>
+<title>Fék-blending kalkulátor</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,15 +18,19 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="dd">Kitöltési tényező D</label><input id="dd" type="range" min="3" max="96" step="0.1" value="26.7" aria-label="Kitöltési tényező D"><output id="dd_o" for="dd"></output></div>
-<div class="row"><label for="st">Állapot</label><select id="st" aria-label="Állapot"><option value="A">A – nincs jármű</option><option value="B">B – csatlakoztatva</option><option value="C" selected>C – töltés</option><option value="E">E – hiba (0 V)</option></select></div>
+<div class="row"><label for="areq">Kért lassulás</label><input id="areq" type="range" min="0.5" max="6" step="0.1" value="2" aria-label="Kért lassulás"><output id="areq_o" for="areq"></output></div>
+<div class="row"><label for="vv">Pillanatnyi sebesség</label><input id="vv" type="range" min="0" max="130" step="1" value="80" aria-label="Pillanatnyi sebesség"><output id="vv_o" for="vv"></output></div>
+<div class="row"><label for="soc">Töltöttség (SoC)</label><input id="soc" type="range" min="20" max="100" step="1" value="60" aria-label="Töltöttség (SoC)"><output id="soc_o" for="soc"></output></div>
+<div class="row"><label for="tt">Akkumulátor-hőmérséklet</label><input id="tt" type="range" min="-15" max="40" step="1" value="20" aria-label="Akkumulátor-hőmérséklet"><output id="tt_o" for="tt"></output></div>
+<div class="row"><label for="pk">Rekuperációs teljesítményhatár</label><input id="pk" type="range" min="20" max="150" step="5" value="60" aria-label="Rekuperációs teljesítményhatár"><output id="pk_o" for="pk"></output></div>
+<div class="row"><label for="mm">Járműtömeg</label><input id="mm" type="range" min="1000" max="2500" step="50" value="1600" aria-label="Járműtömeg"><output id="mm_o" for="mm"></output></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 560 270" role="img" aria-label="A Control Pilot jel A, B és C állapota és a kitöltési tényező"></svg>
-<p class="small">Szemléltető modell. Áram–kitöltés: 10–85 % között I = 0,6 A/% · D, 85–96 % között I = (D − 64) · 2,5 A; névlegesen 5 % kitöltés: digitális kommunikáció. Szintek: A +12 V, B +9 V, C +6 V (ellenőrizendő: IEC 61851-1).</p>
+<svg id="v" viewBox="0 0 560 300" role="img" aria-label="A kért lassulás megosztása rekuperatív és súrlódó fékezés között a sebesség függvényében"></svg>
+<p class="small">Tanulási modell, nem gyártói stratégia: a_reku = min(k·P/(m·v); 3 m/s²; kért lassulás), 10 km/h alatt lecseng; SoC 90 % fölött és hideg akkumulátornál k < 1. A valós határokat a gyártó adja (ellenőrizendő: gyártói adat).</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"dd":"%"};
+const UN={"areq":"m/s²", "vv":"km/h", "soc":"%", "tt":"°C", "pk":"kW", "mm":"kg"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -38,24 +42,23 @@ function values(){const v={};document.querySelectorAll("input[type=range]").forE
   document.querySelectorAll("input[type=checkbox]").forEach(i=>{v[i.id]=i.checked?1:0;});return v;}
 function draw(){FIG.svg.innerHTML="";const v=values();
 
-const hi={A:12,B:9,C:6,E:0}[v.st], pwm=(v.st==="B"||v.st==="C"), D=v.dd;
-const X0=50,X1=545,Y0=20,Y1=230,X=t=>X0+(X1-X0)*t/4,Y=u=>Y1-(Y1-Y0)*(u+14)/28;
+const ks=Math.min(1,Math.max(0,(100-v.soc)/10)), kt=v.tt<0?0.3:(v.tt<10?0.6:1.0), k=ks*kt;
+function ar(vk){const vm=Math.max(vk/3.6,1e-6);let a=Math.min(k*v.pk*1000/(v.mm*vm),3.0);
+  const f=Math.min(1,Math.max(0,(vk-3)/7));return Math.min(a*f,v.areq);}
+const X0=50,X1=545,Y0=15,Y1=255,ymax=Math.max(3,v.areq*1.15),X=s=>X0+(X1-X0)*s/130,Y=a=>Y1-(Y1-Y0)*a/ymax;
 el("rect",{x:X0,y:Y0,width:X1-X0,height:Y1-Y0,fill:"none",stroke:css("--line")});
-[-12,0,6,9,12].forEach(u=>{el("line",{x1:X0,x2:X1,y1:Y(u),y2:Y(u),stroke:css("--grid")});el("text",{x:X0-6,y:Y(u)+4,"font-size":11,"text-anchor":"end"},String(u).replace("-","−"));});
-let d="";
-if(!pwm){d="M"+X0+" "+Y(hi)+" L"+X1+" "+Y(hi);}
-else{d="M"+X(0)+" "+Y(hi);for(let k=0;k<4;k++){const a=k,b=k+D/100;d+=" L"+X(b)+" "+Y(hi)+" L"+X(b)+" "+Y(-12)+" L"+X(k+1)+" "+Y(-12)+(k<3?" L"+X(k+1)+" "+Y(hi):"");}}
-el("path",{d:d,fill:"none",stroke:css("--fg"),"stroke-width":2.2});
-el("text",{x:(X0+X1)/2,y:258,"font-size":12,"text-anchor":"middle"},"idő: 4 periódus (T = 1 ms); feszültség V-ban a PE-hez képest");
-let I=null; if(D>=10&&D<=85)I=0.6*D; else if(D>85&&D<=96)I=(D-64)*2.5;
-let msg="<b>"+v.st+" állapot</b>: CP felső szint <b>"+hi+" V</b>"+(pwm?", alsó szint −12 V. ":". ");
-if(v.st==="A")msg+="Nincs jármű: a töltő állandó +12 V-ot ad, PWM nélkül.";
-else if(v.st==="E")msg+="Hiba (pl. CP–PE zárlat): a töltés nem indul.";
-else if(D>=3&&D<=7)msg+="Kitöltés "+fmt(D,1)+" %: <b>digitális kommunikáció</b> (DC-töltés / ISO 15118).";
-else if(I!==null)msg+="Kitöltés "+fmt(D,1)+" % → engedélyezett áram <b>"+fmt(I,1)+" A</b>"+(D<=85?" (0,6 A/% · D)":" ((D − 64) · 2,5 A)")+".";
-else msg+="Kitöltés "+fmt(D,1)+" %: <span class='bad'>nem érvényes áramjel</span> (töltés nem engedélyezett).";
-if(v.st==="B")msg+=" A jármű még nem kér töltést (S2 nyitva).";
-status(msg);
+let d="M"+X(0)+" "+Y(0);for(let s=0;s<=130;s+=1)d+=" L"+X(s)+" "+Y(ar(s));d+=" L"+X(130)+" "+Y(0)+" Z";
+el("path",{d:d,fill:css("--hl"),opacity:0.35});
+let e="M"+X(0)+" "+Y(v.areq);for(let s=130;s>=0;s-=1)e+=" L"+X(s)+" "+Y(ar(s));e+=" Z";
+el("path",{d:e,fill:css("--hl2"),opacity:0.3});
+el("line",{x1:X0,x2:X1,y1:Y(v.areq),y2:Y(v.areq),stroke:css("--fg"),"stroke-width":2,"stroke-dasharray":"8 3 2 3"});
+el("line",{x1:X(v.vv),x2:X(v.vv),y1:Y0,y2:Y1,stroke:css("--fg"),"stroke-width":1.5});
+for(let s=0;s<=130;s+=20)el("text",{x:X(s),y:Y1+16,"font-size":11,"text-anchor":"middle"},String(s));
+for(let a=0;a<=ymax;a+=1)el("text",{x:X0-6,y:Y(a)+4,"font-size":11,"text-anchor":"end"},fmt(a,0));
+el("text",{x:(X0+X1)/2,y:292,"font-size":12,"text-anchor":"middle"},"sebesség (km/h) – kék: rekuperatív, narancs: súrlódó fék; függőleges vonal: pillanatnyi sebesség");
+const a1=ar(v.vv), pr=v.mm*a1*v.vv/3.6/1000, share=v.areq>0?100*(1-a1/v.areq):0;
+status("v = "+fmt(v.vv,0)+" km/h-nál: rekuperatív lassulás <b>"+fmt(a1,2)+" m/s²</b>, rekuperált teljesítmény ≈ <b>"+fmt(pr,1)+" kW</b>, "+
+ "a súrlódó fék részaránya <b>"+fmt(share,0)+" %</b>. Korlátozó tényező: SoC "+fmt(ks*100,0)+" %, hőmérséklet "+fmt(kt*100,0)+" %.");
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));

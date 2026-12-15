@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kiegyenlítőmű: fordulatszám- és nyomatékmegosztás</title>
+<title>Kardáncsukló szöghibája</title>
 <style>:root{--fg:#111;--bg:#fff;--muted:#666;--hl:#1f4e79;--hl2:#c55a11;--ok:#2e7d32;--bad:#b71c1c;--line:#000;--grid:#d9d9d9}
 @media (prefers-color-scheme:dark){:root{--fg:#eee;--bg:#1b1b1b;--muted:#aaa;--hl:#8fb8e8;--hl2:#f0a060;--ok:#81c784;--bad:#ef9a9a;--line:#ddd;--grid:#4a4a4a}}
 *{box-sizing:border-box}
@@ -18,21 +18,15 @@ svg text{font-family:system-ui,sans-serif} svg text:not([fill]){fill:var(--fg)}
 .small{font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
-<div class="row"><label for="typ">Típus</label><select id="typ" aria-label="Típus"><option value="open" selected>nyitott</option><option value="lsd">lemezes önzáró (S)</option><option value="locked">zárt (differenciálzár)</option><option value="torsen">Torsen (TBR)</option></select></div>
-<div class="row"><label for="nbe">Kosár fordulatszáma n_be</label><input id="nbe" type="range" min="100" max="1200" step="10" value="800" aria-label="Kosár fordulatszáma n_be"><output id="nbe_o" for="nbe"></output></div>
-<div class="row"><label for="nin">Belső (bal) kerék fordulatszáma</label><input id="nin" type="range" min="0" max="1200" step="10" value="760" aria-label="Belső (bal) kerék fordulatszáma"><output id="nin_o" for="nin"></output></div>
-<div class="row"><label for="M">Bemenő nyomaték</label><input id="M" type="range" min="200" max="3000" step="50" value="2500" aria-label="Bemenő nyomaték"><output id="M_o" for="M"></output></div>
-<div class="row"><label for="mul">Tapadás bal μ</label><input id="mul" type="range" min="0.05" max="1.0" step="0.01" value="0.15" aria-label="Tapadás bal μ"><output id="mul_o" for="mul"></output></div>
-<div class="row"><label for="mur">Tapadás jobb μ</label><input id="mur" type="range" min="0.05" max="1.0" step="0.01" value="0.15" aria-label="Tapadás jobb μ"><output id="mur_o" for="mur"></output></div>
-<div class="row"><label for="S">Zárási tényező S</label><input id="S" type="range" min="0.1" max="0.8" step="0.05" value="0.35" aria-label="Zárási tényező S"><output id="S_o" for="S"></output></div>
-<div class="row"><label for="tbr">Torsen TBR</label><input id="tbr" type="range" min="1.5" max="5" step="0.1" value="2.5" aria-label="Torsen TBR"><output id="tbr_o" for="tbr"></output></div>
+<div class="row"><label for="beta">Csuklószög β</label><input id="beta" type="range" min="0" max="45" step="1" value="30" aria-label="Csuklószög β"><output id="beta_o" for="beta"></output></div>
+<div class="row"><label for="dbl">Elrendezés</label><select id="dbl" aria-label="Elrendezés"><option value="0" selected>egy kardáncsukló</option><option value="1">kettős kardán, azonos villasík (Z)</option><option value="2">kettős kardán, 90°-kal elforgatott villa</option></select></div>
 <div id="status" aria-live="polite"></div>
-<svg id="v" viewBox="0 0 620 300" role="img" aria-label="Kiegyenlítőmű animált vázlata: a kosár, a bolygókerekek saját forgása és a két kerék fordulatszáma; választható típus és tapadás, kiírt keréknyomatékok."></svg>
-<p class="small">Kerékterhelés 4 500 N, gördülési sugár 0,32 m (3. példa): μ = 0,15 → 216 Nm keréknként, nyitott kiegyenlítőnél összesen 432 Nm. 4. feladat: S = 0,35, 1200 Nm (a gyengébb kerék korlátja 390 Nm) → 810 / 390 Nm. Szemléltető modell; a valós zárási jellemzők gyártói adatok (ellenőrizendő).</p>
+<svg id="v" viewBox="0 0 640 330" role="img" aria-label="A kimenő és bemenő szögsebesség aránya a bemenő villa elfordulásának függvényében; β-csúszka és kettős kardán választó, animált futópont."></svg>
+<p class="small">ω₂/ω₁ = cos β / (1 − sin²β·sin²φ₁); β = 30°-nál 0,866 és 1,155. A kettős kardánnál mindkét csukló β szöget zár be, a bemenő és kimenő tengely párhuzamos (Z-elrendezés). Számolt görbe, nem mérés.</p>
 <script>
 const NS="http://www.w3.org/2000/svg", FIG={svg:document.getElementById("v"), st:document.getElementById("status")};
 const S=FIG.svg, ST=FIG.st;
-const UN={"nbe":"1/min", "nin":"1/min", "M":"Nm", "mul":"", "mur":"", "S":"", "tbr":""};
+const UN={"beta":"°"};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;FIG.svg.appendChild(e);return e;}
 function status(h){FIG.st.innerHTML=h;}
@@ -46,35 +40,28 @@ function draw(){FIG.svg.innerHTML="";const v=values();
 
 if(!window.__t0){window.__t0=performance.now();}
 if(!window.__an){window.__an=setInterval(draw,60);}
-const FN=4500, RD=0.32, S=v.S, TBR=v.tbr, Mbe=v.M;
-const nb=v.nbe, nl=v.nin, nr=2*nb-nl;
-const ml=v.mul*FN*RD, mr=v.mur*FN*RD, lo=Math.min(ml,mr), hi=Math.max(ml,mr);
-let a,b;
-if(v.typ==="open"){const k=Math.min(Mbe/2,lo);a=k;b=k;}
-else if(Mbe/2<=lo){a=Mbe/2;b=Mbe/2;}
-else{const ratio={lsd:(1+S)/(1-S),torsen:TBR,locked:1e9}[v.typ];a=lo;b=Math.min(Mbe-a,a*ratio,hi);}
-const Ml=ml<=mr?a:b, Mr=ml<=mr?b:a, tot=Ml+Mr;
-const t=(performance.now()-window.__t0)/1000, w=2*Math.PI*0.6/800;
-el("rect",{x:0,y:0,width:620,height:300,fill:"#fff"});
-function wheel(x,n,M,lab,mu){el("rect",{x:x-25,y:70,width:50,height:150,rx:8,fill:"#ddd",stroke:"#000"});
- const ph=(t*w*n*60)%80;for(let k=-1;k<3;k++){const y=70+ph+k*40;if(y>70&&y<220)el("line",{x1:x-25,y1:y,x2:x+25,y2:y,stroke:"#000","stroke-width":3});}
- el("text",{x:x,y:60,"text-anchor":"middle","font-size":13,fill:"#000"},lab+": "+fmt(n,0)+" 1/min");
- el("text",{x:x,y:242,"text-anchor":"middle","font-size":13,fill:"#000","font-weight":"bold"},fmt(M,0)+" Nm");
- el("text",{x:x,y:260,"text-anchor":"middle","font-size":12,fill:"#555"},"μ = "+fmt(mu,2)+" → max "+fmt(mu*FN*RD,0)+" Nm");}
-wheel(70,nl,Ml,"bal (belső)",v.mul);wheel(550,nr,Mr,"jobb (külső)",v.mur);
-el("line",{x1:95,y1:145,x2:230,y2:145,stroke:"#000","stroke-width":6});el("line",{x1:390,y1:145,x2:525,y2:145,stroke:"#000","stroke-width":6});
-el("rect",{x:230,y:85,width:160,height:120,fill:"#fff",stroke:"#000","stroke-width":2});
-const ang=t*w*nb*6, pang=t*w*(nr-nl)/2*6;
-el("circle",{cx:310,cy:145,r:52,fill:"none",stroke:"#999","stroke-dasharray":"4 4"});
-for(const s of [1,-1]){const px=310+40*Math.cos(ang)*0, py=145+s*38;
- el("circle",{cx:310,cy:py,r:16,fill:"#eee",stroke:"#000"});
- el("line",{x1:310,y1:py,x2:310+14*Math.cos(pang*s),y2:py+14*Math.sin(pang*s),stroke:"#000","stroke-width":2});}
-for(const s of [1,-1]){el("rect",{x:310+s*45-8,y:120,width:16,height:50,fill:"#fff",stroke:"#000"});}
-el("line",{x1:310,y1:110+20*Math.sin(ang),x2:310,y2:180+20*Math.sin(ang),stroke:"#000","stroke-width":2});
-el("text",{x:310,y:80,"text-anchor":"middle","font-size":13,fill:"#000"},"kosár: "+fmt(nb,0)+" 1/min");
-el("text",{x:310,y:225,"text-anchor":"middle","font-size":12,fill:"#555"},"bolygókerék saját forgása ~ "+fmt(Math.abs(nr-nl)/2,0)+" 1/min");
-const nm={open:"nyitott",lsd:"lemezes önzáró (S = "+fmt(S,2)+")",locked:"zárt",torsen:"Torsen (TBR = "+fmt(TBR,1)+")"}[v.typ];
-status("<b>"+nm+"</b>: n<sub>jobb</sub> = 2·n<sub>be</sub> − n<sub>bal</sub> = "+fmt(nr,0)+" 1/min (kanyar). Keréknyomatékok: bal <b>"+fmt(Ml,0)+" Nm</b>, jobb <b>"+fmt(Mr,0)+" Nm</b>, összesen <b>"+fmt(tot,0)+" Nm</b> a "+fmt(Mbe,0)+" Nm-ből"+(tot<Mbe-0.5?" – a többi nem adódik át, a kerék kipörög.":"."));
+const b=v.beta*Math.PI/180, cb=Math.cos(b), sb2=Math.sin(b)**2;
+const T=x=>Math.atan2(Math.sin(x),Math.cos(x)*cb), Ti=x=>Math.atan2(Math.sin(x)*cb,Math.cos(x));
+const unw=(a,ref)=>{while(a-ref>Math.PI)a-=2*Math.PI;while(a-ref<-Math.PI)a+=2*Math.PI;return a;};
+const del=v.dbl==2?Math.PI/2:0;
+function out(p){const p2=T(p);if(!v.dbl)return unw(p2,p);return unw(Ti(p2-del)+del,p);}
+function rat(p){const h=1e-4;return (out(p+h)-out(p-h))/(2*h);}
+el("rect",{x:0,y:0,width:640,height:330,fill:"#fff"});
+const X0=60,X1=620,Y0=290,Y1=20,lo=0.6,hi=1.45;
+const X=d=>X0+(X1-X0)*d/360, Y=r=>Y0-(Y0-Y1)*(r-lo)/(hi-lo);
+el("line",{x1:X0,y1:Y0,x2:X1,y2:Y0,stroke:"#000"});el("line",{x1:X0,y1:Y0,x2:X0,y2:Y1,stroke:"#000"});
+for(let d=0;d<=360;d+=90){el("text",{x:X(d),y:Y0+16,"font-size":12,"text-anchor":"middle",fill:"#000"},d+"°");}
+for(let r=0.6;r<=1.41;r+=0.2){el("line",{x1:X0-4,y1:Y(r),x2:X1,y2:Y(r),stroke:"#ddd"});el("text",{x:X0-7,y:Y(r)+4,"font-size":12,"text-anchor":"end",fill:"#000"},fmt(r,1));}
+el("text",{x:(X0+X1)/2,y:Y0+34,"font-size":12,"text-anchor":"middle",fill:"#000"},"φ₁ (°)");
+el("text",{x:16,y:(Y0+Y1)/2,"font-size":12,"text-anchor":"middle",fill:"#000",transform:"rotate(-90 16 "+(Y0+Y1)/2+")"},"kimenő/bemenő szögsebesség");
+let d1="",mn=9,mx=0;for(let k=0;k<=360;k++){const r=rat(k*Math.PI/180);mn=Math.min(mn,r);mx=Math.max(mx,r);d1+=(k?"L":"M")+X(k)+" "+Y(Math.max(lo,Math.min(hi,r)));}
+el("path",{d:d1,fill:"none",stroke:"#000","stroke-width":2.5});
+el("line",{x1:X0,y1:Y(1),x2:X1,y2:Y(1),stroke:"#888","stroke-dasharray":"5 4"});
+const ph=((performance.now()-window.__t0)/1000*60)%360, rp=rat(ph*Math.PI/180);
+el("circle",{cx:X(ph),cy:Y(Math.max(lo,Math.min(hi,rp))),r:6,fill:"#000"});
+const kind=["egy kardáncsukló","kettős kardán, Z-elrendezés, azonos villasík (helyes)","kettős kardán, 90°-kal elforgatott középső villa (HIBÁS)"][v.dbl];
+status("<b>"+kind+"</b>, β = "+fmt(v.beta,0)+"° · φ₁ = "+fmt(ph,0)+"° → ω<sub>ki</sub>/ω<sub>be</sub> = <b>"+fmt(rp,3)+"</b> · szélsőértékek: "+fmt(mn,3)+" … "+fmt(mx,3)+
+ (v.dbl==0?" (cos β = "+fmt(cb,3)+", 1/cos β = "+fmt(1/cb,3)+")":(v.dbl==1?" – az ingadozás kiegyenlítődik.":" – az ingadozás összeadódik.")));
 
 }
 document.querySelectorAll("input[type=range],select,input[type=checkbox]").forEach(i=>i.addEventListener("input",draw));
